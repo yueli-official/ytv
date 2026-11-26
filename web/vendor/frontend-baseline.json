@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "baselineSha256": "4586d789008f21cea23a003d438b99240725bf91fb4ece5cd7670c560da2bd0b",
+  "baselineSha256": "13e1be489777fc51f26d0ab6922f7a79097fb7b0c3338ef80bdc15da252b379c",
   "packages": {
     "@yueli/asset-nuxt": {
       "repository": "asset",
@@ -9,8 +9,8 @@
     },
     "@yueli/content-nuxt": {
       "repository": "foundation",
-      "version": "0.3.6-preview.20261124.contacts.1",
-      "sha256": "1a70332ea7f12c2c28996bc24e4e859d7658a7e2418082176efe5d50a9c5b46b"
+      "version": "0.3.7-preview.20261127.mobile-nav.1",
+      "sha256": "52ef5f619d67f83ee8eb7dc3d3f5267218c026cac9f04a31461583c1eb85810a"
     },
     "@yueli/discovery-nuxt": {
       "repository": "foundation",
@@ -29,8 +29,8 @@
     },
     "@yueli/identity-nuxt": {
       "repository": "identity",
-      "version": "0.2.8-preview.20261124.contacts.1",
-      "sha256": "7c124a0904558d446b88b464ecd163aa65503e013cfab43a6d080b416a79b433"
+      "version": "0.2.9-preview.20261127.mobile-nav.1",
+      "sha256": "889f3edc98388a3eeeeba103083ea0638e5248bcee790e077ecaf9734d6a0764"
     },
     "@yueli/nuxt-runtime": {
       "repository": "foundation",
@@ -47,10 +47,15 @@
       "version": "0.1.0",
       "sha256": "dbf0895c0e8b381f0f29482ceb9fe425828cddf348a2417d189124d9b8bba580"
     },
+    "@yueli/traffic-nuxt": {
+      "repository": "foundation",
+      "version": "0.1.2",
+      "sha256": "602f0caabda50ce58000fac4aaa21148145ac4c9c0e9159b5bef41dbaded7d94"
+    },
     "@yueli/ui": {
       "repository": "foundation",
-      "version": "0.10.4-preview.20261124.contacts.1",
-      "sha256": "19a724432a5b16bbecbb9a7c2917c472958f378cc3f4138927751a2241e94068"
+      "version": "0.10.5-preview.20261127.mobile-nav.1",
+      "sha256": "b88d4aa6e5a4ad914616cabf6616e6cd2b7d36ca5cd057ce4c5c5573fd0c48ac"
     }
   }
 }
