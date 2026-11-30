@@ -6,6 +6,31 @@ from pathlib import Path
 import re
 
 
+def validate_runtime_proof(role, candidate, previous):
+    proof = candidate.get("runtimeImage")
+    if not isinstance(proof, dict) or proof.get("imageId") != candidate["imageId"]:
+        raise ValueError(f"{role}: verified runtime image proof must match the candidate image ID")
+
+    def digest(value, pattern=r"sha256:[a-f0-9]{64}"):
+        return isinstance(value, str) and re.fullmatch(pattern, value)
+
+    if not all(digest(proof.get(key)) for key in ("imageId", "baseImageId")):
+        raise ValueError(f"{role}: full candidate and runtime base image IDs are required")
+    if not digest(proof.get("runtimeBase"), r"(?:[^\s@]+@)?sha256:[a-f0-9]{64}"):
+        raise ValueError(f"{role}: runtime base must be pinned by digest or image ID")
+    if proof["baseImageId"] == proof["imageId"] or any(
+        type(proof.get(key)) is not int or proof[key] < 1
+        for key in ("baseLayers", "releaseLayers", "imageSizeBytes")
+    ):
+        raise ValueError(f"{role}: runtime base and release layers must be present")
+
+    old_id = proof.get("previousImageId")
+    if "previousImageId" not in proof or (old_id is not None and not digest(old_id)) or old_id == proof["imageId"]:
+        raise ValueError(f"{role}: invalid previous production image identity")
+    if isinstance(previous, dict) and previous.get("imageId") and previous["imageId"] != old_id:
+        raise ValueError(f"{role}: runtime proof does not match the previous production image")
+
+
 def validate_release(manifest, phase="package", root=None, baseline=None):
     if not baseline or baseline.get("schemaVersion") != 1 or not baseline.get("packages"):
         raise ValueError("approved frontend baseline is required")
@@ -67,6 +92,9 @@ def validate_release(manifest, phase="package", root=None, baseline=None):
                 raise ValueError(f"{role}: candidate validation is incomplete")
             if action == "reuse" and result["imageId"] != component["original"]["imageId"]:
                 raise ValueError(f"{role}: running reuse image changed")
+            if action == "deploy":
+                previous = manifest.get("previous") or {}
+                validate_runtime_proof(role, result, previous.get(role) if isinstance(previous, dict) else None)
     return True
 
 

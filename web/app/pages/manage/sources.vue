@@ -1,8 +1,7 @@
 <script setup lang="ts">
 
 import { ytvFailureMessage } from "~/utils/ytv-failure";
-import { ManagePage } from "@yueli/ui/admin";
-import { AdminRowActions } from "@yueli/ui/admin";
+import { AdminPageTemplate } from "@yueli/ui/templates";
 import type { AdminRowActionItem } from "@yueli/ui/admin";
 import { CollectionPanel, type CollectionPanelMessages, type CollectionPanelState } from "@yueli/ui/collection/pattern";
 import { createJsonCollectionQueryPolicy, type CollectionControl, type CollectionControlValue, type CollectionWorkflow } from "@yueli/ui/collection";
@@ -353,7 +352,7 @@ const sourceToolItems = computed(() => [[
 </script>
 
 <template>
-  <ManagePage id="ytv-source-settings" title="数据源" icon="i-tabler-plug-connected">
+  <AdminPageTemplate id="ytv-source-settings" title="数据源" icon="i-tabler-plug-connected">
 
     <template #subtitle>管理已批准的来源，字段修改后自动保存。</template>
     <template #actions>
@@ -420,7 +419,7 @@ const sourceToolItems = computed(() => [[
             <span class="mb-1 block text-xs text-muted xl:hidden">优先级</span>
             <UInput v-model.number="drafts[source.key]!.priority" class="w-full" type="number" min="0" max="100000" :aria-label="`${source.name} 优先级`" @update:model-value="schedulePersist(source.key, true)" />
           </div>
-          <AdminRowActions data-source-cell="actions" class="sm:col-span-2 xl:col-span-1" :label="`${source.name} 的操作`" :items="sourceRowActions(source)" presentation="overflow" />
+          <AdminActionMenu data-source-cell="actions" class="sm:col-span-2 xl:col-span-1" :label="`${source.name} 的操作`" :items="sourceRowActions(source)" presentation="overflow" />
         </div>
       </template>
     </CollectionPanel>
@@ -472,5 +471,5 @@ const sourceToolItems = computed(() => [[
         </div>
       </template>
     </UModal>
-  </ManagePage>
+  </AdminPageTemplate>
 </template>

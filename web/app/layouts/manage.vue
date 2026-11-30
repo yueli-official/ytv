@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { AdminConsoleLayout, type AdminNavigationItem, type AdminShellMessages } from "@yueli/ui/admin";
+import type { AdminNavigationItem, AdminShellMessages } from "@yueli/ui/admin";
 
 const route = useRoute();
 useHead({ bodyAttrs: { class: "ytv-manage-active" } });
@@ -21,7 +21,7 @@ const { loggedIn: headerLoggedIn } = useAuth();
 </script>
 
 <template>
-  <AdminConsoleLayout
+  <YAdminConsoleLayout
     class="yueli-admin-branded"
     :navigation="navigation"
     :search-groups="[]"
@@ -40,5 +40,5 @@ const { loggedIn: headerLoggedIn } = useAuth();
       <ConsumerManageAccountControl :trigger-mode="headerLoggedIn ? 'collapsed' : 'inline'" home-to="" show-appearance />
     </template>
     <slot />
-  </AdminConsoleLayout>
+  </YAdminConsoleLayout>
 </template>

@@ -2,9 +2,8 @@
 import { ytvFailureFeedback } from "~/utils/ytv-failure";
 import type { FormSubmitEvent } from "@nuxt/ui";
 import { z } from "zod";
-import { ManagePage } from "@yueli/ui/admin";
+import { AdminPageTemplate } from "@yueli/ui/templates";
 import { ActionFeedbackButton } from "@yueli/ui/feedback/pattern";
-import { SettingSection } from "@yueli/ui/settings/pattern";
 
 definePageMeta({ layout: "manage", middleware: ["auth", "manage"] });
 useSeoMeta({ title: "站点设置" });
@@ -50,7 +49,7 @@ async function saveProfile(_event?: FormSubmitEvent<z.output<typeof schema>>) {
 </script>
 
 <template>
-  <ManagePage id="ytv-site-settings" title="站点设置" icon="i-tabler-adjustments-horizontal">
+  <AdminPageTemplate id="ytv-site-settings" title="站点设置" icon="i-tabler-adjustments-horizontal">
     <template #actions>
       <ActionFeedbackButton
         form="ytv-site-profile-form"
@@ -64,7 +63,7 @@ async function saveProfile(_event?: FormSubmitEvent<z.output<typeof schema>>) {
       />
     </template>
 
-    <SettingSection title="公开资料">
+    <AdminFieldGroup title="公开资料">
       <UAlert v-if="error" class="mb-4" color="error" variant="subtle" title="站点资料暂时不可用"><template #actions><UButton label="重试" color="error" variant="soft" @click="() => refresh()" /></template></UAlert>
       <UForm id="ytv-site-profile-form" :schema="schema" :state="form" class="grid gap-4" @submit="saveProfile">
         <UFormField label="站点名称" name="name" :error="fieldErrors.name?.[0]"><UInput v-model="form.name" class="w-full" maxlength="80" /></UFormField>
@@ -74,6 +73,6 @@ async function saveProfile(_event?: FormSubmitEvent<z.output<typeof schema>>) {
         <p v-if="saveError" class="text-sm text-error" role="alert">{{ saveError }}</p>
       <details v-if="technical" class="text-xs text-muted"><summary>技术详情</summary><code class="break-all select-all">{{ technical.code }} {{ technical.traceId }}</code></details>
       </UForm>
-    </SettingSection>
-  </ManagePage>
+    </AdminFieldGroup>
+  </AdminPageTemplate>
 </template>
