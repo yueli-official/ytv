@@ -1,4 +1,4 @@
-import { resolveFailureFeedback } from "@yueli/http-runtime";
+import { resolveChineseFailureFeedback } from "@yueli/http-runtime";
 import { ytvFailurePresentation, type YtvFailureCode } from "../generated/ytvFailure";
 
 const messages: Record<YtvFailureCode, string> = {
@@ -21,7 +21,7 @@ const messages: Record<YtvFailureCode, string> = {
 };
 
 export function ytvFailureFeedback(reason: unknown, fallback = "请求未完成，请稍后重试。", fields?: Readonly<Record<string, string>>) {
-  return resolveFailureFeedback(reason, { fallback, fields, resolveText(code) {
+  return resolveChineseFailureFeedback(reason, { fallback, fields, resolveText(code) {
     if (Object.hasOwn(ytvFailurePresentation, code)) return { message: messages[code as YtvFailureCode] };
     if (code === "common.validation_failed") return { message: "请检查填写内容后重试。" };
     if (code === "common.rate_limited") return { message: "操作过于频繁，请稍后再试。" };

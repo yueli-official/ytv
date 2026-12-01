@@ -67,6 +67,9 @@ export default defineNuxtConfig({
     }
   },
   nitro: {
+    publicAssets: process.env.YTV_DEV_FIXTURE === "true"
+      ? [{ baseURL: "/demo", dir: fileURLToPath(new URL("./test/fixtures/demo", import.meta.url)) }]
+      : [],
     esbuild: { options: { target: "es2022", exclude: /node_modules(?!.*(?:@yueli\+|@yueli[\\/]))/ } }
   },
   buildDir: process.env.NUXT_BUILD_DIR || ".nuxt",

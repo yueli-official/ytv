@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "baselineSha256": "bc0237526748bfcdd8f676e25138e212e397c23f7b37c745f089a5659487404f",
+  "baselineSha256": "553533e045e6cc7b7ed3ab1b79850866535dc7a652fd44624f35b494582d63f3",
   "packages": {
     "@yueli/asset-nuxt": {
       "repository": "asset",
-      "version": "0.8.0-preview.20261129.diagnostics.5",
-      "sha256": "84c79b6df7991dd374b2b059337b72ea3c18225ba80ebaf60fad6e997c8648e8"
+      "version": "0.8.1-preview.20261202.diagnostics.1",
+      "sha256": "ef9bbe5fd944c8dc6aa1d59218ef0a0847a8b4adbec41816e2e141eef10a374e"
     },
     "@yueli/content-nuxt": {
       "repository": "foundation",
-      "version": "0.3.9-preview.20261129.diagnostics.5",
-      "sha256": "767ebb9a9ea605e92ad567aab8f9b8ed6dcedcd8c0adfc6a1a45e88b7b9d5e43"
+      "version": "0.3.10-preview.20261201.directory.1",
+      "sha256": "eb495577207dd9c14a5953be6ed62a33897b9743f84e3ef6b3e5e859dea36751"
     },
     "@yueli/discovery-nuxt": {
       "repository": "foundation",
@@ -19,8 +19,8 @@
     },
     "@yueli/http-runtime": {
       "repository": "foundation",
-      "version": "0.3.0",
-      "sha256": "d11dc1afab980427ce85d0d101ff21460bb27ddec4abce925a4897131492dac7"
+      "version": "0.3.1",
+      "sha256": "75416bbecece6f22eae539bef4d4b76822aae61ca52e40c1e49a85574fb6a09a"
     },
     "@yueli/identifier": {
       "repository": "foundation",
@@ -29,8 +29,8 @@
     },
     "@yueli/identity-nuxt": {
       "repository": "identity",
-      "version": "0.4.0-preview.20261129.diagnostics.5",
-      "sha256": "566c09210901ff23d50bc80730eb95fca055904d7c883895daac57727ef360a7"
+      "version": "0.4.1-preview.20261201.directory.1",
+      "sha256": "1b8f97d76e578cb6080ca65c14f436e78e994073dcc3eef16e1f40fe13b93dde"
     },
     "@yueli/nuxt-runtime": {
       "repository": "foundation",
@@ -54,8 +54,8 @@
     },
     "@yueli/ui": {
       "repository": "foundation",
-      "version": "0.17.0-preview.20261129.diagnostics.5",
-      "sha256": "ff804f02f2c5245ebcc640e77e5c44f052f5f761580c7f1a3fc71b71cba3d90f"
+      "version": "0.17.1-preview.20261201.directory.1",
+      "sha256": "c620aa28d6840a1b5ceba7a12ce5a3f14812ea4ce7d67b6193d3a916ecf79165"
     }
   }
 }

@@ -26,12 +26,13 @@ func MustAPIMiddleware() *api.Middleware {
 	}
 	limiter := ratelimit.MustNew(ratelimit.Policy{Limit: limit, Window: time.Minute})
 	middleware, err := api.New(api.Options{
-		TraceHeader: TraceHeader,
-		RateLimited: apierr.RateLimited,
-		Validation:  apierr.Validation,
-		Internal:    apierr.Internal,
-		Limiter:     limiter,
-		ClientKey:   func(request *ghttp.Request) string { return request.GetClientIp() },
+		DiagnosticService: "ytv",
+		TraceHeader:       TraceHeader,
+		RateLimited:       apierr.RateLimited,
+		Validation:        apierr.Validation,
+		Internal:          apierr.Internal,
+		Limiter:           limiter,
+		ClientKey:         func(request *ghttp.Request) string { return request.GetClientIp() },
 	})
 	if err != nil {
 		panic(err)

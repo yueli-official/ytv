@@ -20,7 +20,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
-          go-version: 1.26.10
+          go-version: 1.27.4
           cache-dependency-path: api/go.sum
       - run: go test ./...
       - run: go vet ./...
@@ -64,7 +64,7 @@ jobs:
           version: 10.28.2
       - uses: actions/setup-node@v4
         with:
-          node-version: 24.22.1
+          node-version: 24.23.0
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile

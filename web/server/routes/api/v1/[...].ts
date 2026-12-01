@@ -3,6 +3,7 @@ import { withYtvBffErrors } from "../../../utils/ytv-bff";
 
 // Opening the review editor establishes a visitor session before its first write.
 const handler = createBffHandler({
+  diagnosticService: "ytv-gateway",
   mountPath: "/api/v1",
   resolveTarget({ event }) {
     return identityBffTarget(oidcConfig(event).downstreamBase);

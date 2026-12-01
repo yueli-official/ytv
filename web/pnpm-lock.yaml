@@ -16,8 +16,8 @@ importers:
         specifier: 1.2.35
         version: 1.2.35
       '@nuxt/icon':
-        specifier: 2.4.1
-        version: 2.4.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
+        specifier: 2.6.3
+        version: 2.6.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1)(rolldown@1.2.19)(srvx@1.0.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       '@nuxt/ui':
         specifier: 4.11.2
         version: 4.11.2(be7ceda514b5b6693a99fec498f02e15)
@@ -34,20 +34,20 @@ importers:
         specifier: ^0.1.74
         version: 0.1.74
       '@yueli/http-runtime':
-        specifier: file:vendor/yueli-http-runtime-0.3.0.tgz
-        version: file:vendor/yueli-http-runtime-0.3.0.tgz
+        specifier: file:vendor/yueli-http-runtime-0.3.1.tgz
+        version: file:vendor/yueli-http-runtime-0.3.1.tgz
       '@yueli/identity-nuxt':
-        specifier: file:vendor/yueli-identity-nuxt-0.4.0-preview.20261129.diagnostics.5.tgz
-        version: file:vendor/yueli-identity-nuxt-0.4.0-preview.20261129.diagnostics.5.tgz(cf3419638d0bf0f5a5973e63850dccbe)
+        specifier: file:vendor/yueli-identity-nuxt-0.4.1-preview.20261201.directory.1.tgz
+        version: file:vendor/yueli-identity-nuxt-0.4.1-preview.20261201.directory.1.tgz(624fb3a5c6563638f68b82989b31e799)
       '@yueli/nuxt-runtime':
         specifier: file:vendor/yueli-nuxt-runtime-0.2.0.tgz
-        version: file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.0.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+        version: file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.1.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@yueli/traffic-nuxt':
         specifier: file:vendor/yueli-traffic-nuxt-0.1.2.tgz
         version: file:vendor/yueli-traffic-nuxt-0.1.2.tgz(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@yueli/ui':
-        specifier: file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz
-        version: file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz(aa88419ef55d18b70f7e9549aecd8baf)
+        specifier: file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz
+        version: file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz(e8788ab20418cf61f7166cf403e8516a)
       anime4k-webgpu:
         specifier: 1.0.0
         version: 1.0.0(@webgpu/types@0.1.74)
@@ -91,9 +91,6 @@ packages:
   '@alloc/quick-lru@5.2.0':
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
-
-  '@antfu/install-pkg@1.1.0':
-    resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
 
   '@antfu/install-pkg@2.1.0':
     resolution: {integrity: sha512-sdg9NxU3zR4Mnawfbc/x6GB5Wf17WYud5qOuEuxXjaKpYpMkISSJEjItGebXJ2bQ4DIcly4NYH23mtkGJjvKUw==}
@@ -631,25 +628,14 @@ packages:
   '@iconify-json/tabler@1.2.35':
     resolution: {integrity: sha512-/sJMqHvh5ZWrEERVfDCT5NjVDeKJdhosFtKjJofAVl+P/3AzLiryOQw7WvrfDF25Xa5N/eoOQ15Y1jnhYXxBoQ==}
 
-  '@iconify/collections@1.0.730':
-    resolution: {integrity: sha512-vuSS1r5FVWH5Oo6vEnAYvCd4u13sr95s0uDjfOaSFdF15EvLAaUKA2yDpufc5KbFLBVvwzE5pIFt0dIM2kjYWA==}
-
   '@iconify/collections@1.0.771':
     resolution: {integrity: sha512-AazpOQjXjBaUeybDqiiEWPkNeRdJVi1jES9P6MDrlq200+o+kMuxlHefBbWh/yeB3n4AH0leABhNxuzPFGSZ+Q==}
 
   '@iconify/types@2.0.0':
     resolution: {integrity: sha512-+wluvCrRhXrhyOmRDJ3q8mux9JkKy5SJ/v8ol2tu4FVjyYvtEzkc/3pK15ET6RKg4b4w4BmTk1+gsCUhf21Ykg==}
 
-  '@iconify/utils@3.1.4':
-    resolution: {integrity: sha512-b1S7B1k9ohZ+iNTi2ATxbRYG9fTrJmUT0rc46bvVnNxqNRGW7dyo/vRREwyniI5IRN2RSJHDcm+s3BjWrSAjHw==}
-
   '@iconify/utils@3.1.7':
     resolution: {integrity: sha512-JZHlwdID+dy+lTgbYC8NEC4zeugqeYsc6jewvzb4c58kHauJn+X7rNwQjxz5p2qSjqaEeQoLkCIQ9v/H4PK0/w==}
-
-  '@iconify/vue@5.0.1':
-    resolution: {integrity: sha512-aumwwooJlFJ5H5qYWB6ZTAyM0C8hpfcSVLB9/a3qnH1GGvIJ+FEbpEs4s/HfErYe/M5qZeLjwmESR5fFm3lXEw==}
-    peerDependencies:
-      vue: 3.5.46
 
   '@iconify/vue@5.0.5':
     resolution: {integrity: sha512-O4SHjEKCQ2KTupa0tOd7MIuDdi8Pg6y9fCvsqccX8nYW8Wuy+ZbEgpzw7gZTN3ThyFjY9uo29ZLZ8MQjjMJRBw==}
@@ -801,9 +787,6 @@ packages:
 
   '@nuxt/fonts@0.14.0':
     resolution: {integrity: sha512-4uXQl9fa5F4ibdgU8zomoOcyMdnwgdem+Pi8JEqeDYI5yPR32Kam6HnuRr47dTb97CstaepAvXPWQUUHMtjsFQ==}
-
-  '@nuxt/icon@2.4.1':
-    resolution: {integrity: sha512-fOY3kiT6OoL4bWXVmMLc1VgoCm1PxIGSBmsSaLO090NEgtd1ub441dZ7MEoOD5UIilWzba1kCWdwJcAkGCOwLg==}
 
   '@nuxt/icon@2.6.3':
     resolution: {integrity: sha512-bJ1AnMz+sX4G3+CwWoh6mwVb3ghDJjivzpIsoIqFMPr/j8ou++acU/C4LoK3SClta7cpxYi7G3MC0bjFmvDfRA==}
@@ -2042,20 +2025,20 @@ packages:
   '@webgpu/types@0.1.74':
     resolution: {integrity: sha512-lgiI4hbuLcI9unnm2cL/tvCaQU45dp0xcLWJh5uB/9MBGvIA4F8XIk7nSiBeg+K4xWGYwgZKn80LmERI5CxoTA==}
 
-  '@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.0.tgz':
-    resolution: {integrity: sha512-VyYgL45zym0GW+C+Ue9OsF+vncZX3jPNRWiJgZQhmVZmqsceYnlxnsbDiZKWOn+ANcnPGqWWor5bciyDxONByQ==, tarball: file:vendor/yueli-http-runtime-0.3.0.tgz}
-    version: 0.3.0
+  '@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.1.tgz':
+    resolution: {integrity: sha512-r41ZRoNOTyX95bC68rgNa9SoDjlc/tzPjuBkkcGp25XW1L7AiV1DRjRL4X4d3q2iNOcwykwchgx9EOsuqoV2OA==, tarball: file:vendor/yueli-http-runtime-0.3.1.tgz}
+    version: 0.3.1
 
-  '@yueli/identity-nuxt@file:vendor/yueli-identity-nuxt-0.4.0-preview.20261129.diagnostics.5.tgz':
-    resolution: {integrity: sha512-zLI+gcfSRVnO4AAjqJud5R52o3/ivWAW6MnvcGAHZ8J0o+g663gwTnwC2RcF7llPNKDDXD6PVyeoO4/AczvOcw==, tarball: file:vendor/yueli-identity-nuxt-0.4.0-preview.20261129.diagnostics.5.tgz}
-    version: 0.4.0-preview.20261129.diagnostics.5
+  '@yueli/identity-nuxt@file:vendor/yueli-identity-nuxt-0.4.1-preview.20261201.directory.1.tgz':
+    resolution: {integrity: sha512-yBnu/W7mPiTHLriYwtNpIl1agIGL2UH34y+TFFh3wkD40ekUxV+PeJ10wfaisGa4XrpgcAMIPJYb2L3URKa+OQ==, tarball: file:vendor/yueli-identity-nuxt-0.4.1-preview.20261201.directory.1.tgz}
+    version: 0.4.1-preview.20261201.directory.1
     engines: {node: '>=24.22.1 <25', pnpm: 10.28.x}
     peerDependencies:
       '@nuxt/icon': ^2.4.1
       '@nuxt/ui': ^4.11.2
       '@yueli/http-runtime': ^0.3.0
       '@yueli/nuxt-runtime': ^0.2.0
-      '@yueli/ui': 0.17.0-preview.20261129.diagnostics.5
+      '@yueli/ui': 0.17.1-preview.20261201.directory.1
       nuxt: ^4.5.1
       vue: 3.5.46
 
@@ -2072,9 +2055,9 @@ packages:
     peerDependencies:
       nuxt: ^4.7.0
 
-  '@yueli/ui@file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz':
-    resolution: {integrity: sha512-GRpNyGOXk80c20lIFsHlEdgUYSXTfRDe3Gy699RztYFrtKRPZ1kBMN4PSQbnzH0Py10B43Jo4DixFzEuHJQIPg==, tarball: file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz}
-    version: 0.17.0-preview.20261129.diagnostics.5
+  '@yueli/ui@file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz':
+    resolution: {integrity: sha512-voidBzn920cMqQNCq5aTB6oK9eW3rT4W/niU4gs05iuauOmL+aAhfqSTYAwwebwyFUfKJji7AOcc4ijdE+XXsQ==, tarball: file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz}
+    version: 0.17.1-preview.20261201.directory.1
     hasBin: true
     peerDependencies:
       '@iconify-json/tabler': 1.2.35
@@ -4552,11 +4535,6 @@ snapshots:
 
   '@alloc/quick-lru@5.2.0': {}
 
-  '@antfu/install-pkg@1.1.0':
-    dependencies:
-      package-manager-detector: 1.9.0
-      tinyexec: 1.4.0
-
   '@antfu/install-pkg@2.1.0':
     dependencies:
       package-manager-detector: 1.9.0
@@ -5031,32 +5009,17 @@ snapshots:
     dependencies:
       '@iconify/types': 2.0.0
 
-  '@iconify/collections@1.0.730':
-    dependencies:
-      '@iconify/types': 2.0.0
-
   '@iconify/collections@1.0.771':
     dependencies:
       '@iconify/types': 2.0.0
 
   '@iconify/types@2.0.0': {}
 
-  '@iconify/utils@3.1.4':
-    dependencies:
-      '@antfu/install-pkg': 1.1.0
-      '@iconify/types': 2.0.0
-      import-meta-resolve: 4.2.0
-
   '@iconify/utils@3.1.7':
     dependencies:
       '@antfu/install-pkg': 2.1.0
       '@iconify/types': 2.0.0
       import-meta-resolve: 4.2.0
-
-  '@iconify/vue@5.0.1(vue@3.5.46(typescript@6.0.3))':
-    dependencies:
-      '@iconify/types': 2.0.0
-      vue: 3.5.46(typescript@6.0.3)
 
   '@iconify/vue@5.0.5(vue@3.5.46(typescript@6.0.3))':
     dependencies:
@@ -5363,36 +5326,6 @@ snapshots:
       - uploadthing
       - vite
       - webpack
-
-  '@nuxt/icon@2.4.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))':
-    dependencies:
-      '@iconify/collections': 1.0.730
-      '@iconify/types': 2.0.0
-      '@iconify/utils': 3.1.4
-      '@iconify/vue': 5.0.1(vue@3.5.46(typescript@6.0.3))
-      '@nuxt/devtools-kit': 3.4.2(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))
-      '@nuxt/kit': 4.5.2(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
-      consola: 3.4.2
-      local-pkg: 1.2.1
-      mlly: 1.8.2
-      ohash: 2.0.12
-      picomatch: 4.0.7
-      std-env: 4.2.0
-      tinyglobby: 0.2.17
-      ufo: 1.6.4
-    transitivePeerDependencies:
-      - '@nuxt/schema'
-      - confbox
-      - dotenv
-      - giget
-      - jiti
-      - magic-string
-      - magicast
-      - oxc-parser
-      - rolldown
-      - unplugin
-      - vite
-      - vue
 
   '@nuxt/icon@2.6.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1)(rolldown@1.2.19)(srvx@1.0.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))':
     dependencies:
@@ -6893,22 +6826,22 @@ snapshots:
 
   '@webgpu/types@0.1.74': {}
 
-  '@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.0.tgz': {}
+  '@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.1.tgz': {}
 
-  '@yueli/identity-nuxt@file:vendor/yueli-identity-nuxt-0.4.0-preview.20261129.diagnostics.5.tgz(cf3419638d0bf0f5a5973e63850dccbe)':
+  '@yueli/identity-nuxt@file:vendor/yueli-identity-nuxt-0.4.1-preview.20261201.directory.1.tgz(624fb3a5c6563638f68b82989b31e799)':
     dependencies:
-      '@nuxt/icon': 2.4.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
+      '@nuxt/icon': 2.6.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1)(rolldown@1.2.19)(srvx@1.0.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       '@nuxt/ui': 4.11.2(be7ceda514b5b6693a99fec498f02e15)
-      '@yueli/http-runtime': file:vendor/yueli-http-runtime-0.3.0.tgz
-      '@yueli/nuxt-runtime': file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.0.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
-      '@yueli/ui': file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz(aa88419ef55d18b70f7e9549aecd8baf)
+      '@yueli/http-runtime': file:vendor/yueli-http-runtime-0.3.1.tgz
+      '@yueli/nuxt-runtime': file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.1.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
+      '@yueli/ui': file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz(e8788ab20418cf61f7166cf403e8516a)
       nuxt: 4.7.0(1cc64810315da6afdefe54c04ac9ce7f)
       vue: 3.5.46(typescript@6.0.3)
 
-  '@yueli/nuxt-runtime@file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.0.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))':
+  '@yueli/nuxt-runtime@file:vendor/yueli-nuxt-runtime-0.2.0.tgz(@yueli/http-runtime@file:vendor/yueli-http-runtime-0.3.1.tgz)(magic-string@1.4.5)(magicast@0.5.5)(nuxt@4.7.0(1cc64810315da6afdefe54c04ac9ce7f))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))':
     dependencies:
       '@nuxt/kit': 4.5.2(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
-      '@yueli/http-runtime': file:vendor/yueli-http-runtime-0.3.0.tgz
+      '@yueli/http-runtime': file:vendor/yueli-http-runtime-0.3.1.tgz
       h3: 1.15.11
       nuxt: 4.7.0(1cc64810315da6afdefe54c04ac9ce7f)
     transitivePeerDependencies:
@@ -6935,11 +6868,11 @@ snapshots:
       - rolldown
       - unplugin
 
-  '@yueli/ui@file:vendor/yueli-ui-0.17.0-preview.20261129.diagnostics.5.tgz(aa88419ef55d18b70f7e9549aecd8baf)':
+  '@yueli/ui@file:vendor/yueli-ui-0.17.1-preview.20261201.directory.1.tgz(e8788ab20418cf61f7166cf403e8516a)':
     dependencies:
       '@iconify-json/tabler': 1.2.35
       '@iconify/vue': 5.0.5(vue@3.5.46(typescript@6.0.3))
-      '@nuxt/icon': 2.4.1(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(magicast@0.5.5)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
+      '@nuxt/icon': 2.6.3(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(nitropack@2.14.0(acorn@8.18.0)(ioredis@5.11.1)(rolldown@1.2.19)(srvx@1.0.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0))(vue@3.5.46(typescript@6.0.3))
       '@nuxt/kit': 4.7.0(@nuxt/schema@4.7.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(rolldown@1.2.19)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.2.19)(rollup@4.68.8)(vite@8.3.8(@types/node@24.13.3)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(yaml@2.9.0)))
       '@nuxt/ui': 4.11.2(be7ceda514b5b6693a99fec498f02e15)
       '@tailwindcss/typography': 0.5.20(tailwindcss@4.3.1)

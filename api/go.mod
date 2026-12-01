@@ -2,7 +2,7 @@ module github.com/yueli-official/ytv/api
 
 go 1.26.0
 
-toolchain go1.26.10
+toolchain go1.27.4
 
 require (
 	github.com/antchfx/htmlquery v1.3.6
@@ -10,7 +10,7 @@ require (
 	github.com/chromedp/chromedp v0.14.2
 	github.com/gogf/gf/v2 v2.10.3
 	github.com/lib/pq v1.12.3
-	github.com/yueli-official/foundation/go v0.5.1-0.20261125124240-b39c3cd15f9d
+	github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa
 	golang.org/x/net v0.55.0
 )
 
@@ -26,7 +26,7 @@ require (
 	github.com/emirpasic/gods/v2 v2.0.0-alpha // indirect
 	github.com/fatih/color v1.18.0 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
-	github.com/go-jose/go-jose/v4 v4.1.5 // indirect
+	github.com/go-jose/go-jose/v4 v4.1.6 // indirect
 	github.com/go-json-experiment/json v0.0.0-20250725192818-e39067aee2d2 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
