@@ -1,6 +1,7 @@
-/* Approved public cinema composition. Foundation owns administration styling. */
+:root { --ytv-accent: #ffc533; --ui-primary: color-mix(in srgb, var(--ytv-accent) 49%, black); }
+:root.dark { --ui-primary: var(--ytv-accent); }
 .ytv-public {
- --ui-primary:#ffc533; --ui-bg:#080b10; --ui-bg-muted:#10151d; --ui-bg-elevated:#181f29;
+ --ui-primary:var(--ytv-accent); --ui-bg:#080b10; --ui-bg-muted:#10151d; --ui-bg-elevated:#181f29;
  --ui-text:#dce2ea; --ui-text-muted:#9aa5b5; --ui-text-highlighted:#f3f5f8; --ui-border:#28313e;
  --ytv-canvas:#080b10; --ytv-panel:#10151d; --ytv-line:rgb(161 180 205 / .14); --ytv-accent-hover:#ffd45d; --ytv-on-accent:#17130b; --ytv-selected:color-mix(in srgb,var(--ui-primary) 12%,var(--ui-bg));
  --font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;

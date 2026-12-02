@@ -3,7 +3,7 @@ import { ytvFailurePresentation, type YtvFailureCode } from "../generated/ytvFai
 
 const messages: Record<YtvFailureCode, string> = {
   "ytv.not_authenticated": "请先登录后继续。",
-  "ytv.forbidden": "当前账户没有执行此操作的权限。",
+  "ytv.forbidden": "当前账号没有此权限，请切换至已获授权的账号或联系本站管理员。",
   "ytv.not_found": "内容或来源不存在，请刷新后核对。",
   "ytv.conflict": "内容状态已变化，请刷新后重试。",
   "ytv.invalid_input": "填写的信息不符合要求，请检查后重试。",
@@ -31,5 +31,5 @@ export function ytvFailureFeedback(reason: unknown, fallback = "请求未完成�
 
 export function ytvFailureMessage(reason: unknown, fallback?: string) {
   const feedback = ytvFailureFeedback(reason, fallback);
-  return [feedback.message, ...feedback.summary].join(" ");
+  return [feedback.message, feedback.recovery, ...feedback.summary].filter(Boolean).join(" ");
 }
