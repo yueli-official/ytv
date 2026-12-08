@@ -240,6 +240,25 @@ type vodItem struct {
 
 func mapTitle(definition source.Definition, item vodItem) source.Title {
 	episodes := parseLines(item.PlayURL, item.PlayFrom)
+	// Assign locators before filtering. Some catalogs put an HTML share page
+	// first, or repeat the same stream under two different line names.
+	if definition.DirectMediaOnly {
+		seen := make(map[string]bool, len(episodes))
+		direct := episodes[:0]
+		for _, episode := range episodes {
+			raw := episode.PlaybackURL
+			if seen[raw] || !isDirectMedia(raw) {
+				continue
+			}
+			u, err := url.Parse(raw)
+			if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+				continue
+			}
+			seen[raw] = true
+			direct = append(direct, episode)
+		}
+		episodes = direct
+	}
 	return source.Title{
 		Locator:    source.TitleLocator{SourceKey: definition.Key, ExternalID: strings.TrimSpace(string(item.ID))},
 		SourceName: definition.Name,

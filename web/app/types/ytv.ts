@@ -133,7 +133,7 @@ export interface AvailableSource {
   compatibility: SourceCompatibilityNotice[];
 }
 
-export interface SourceReviewSummary { total: number; adsFew: number; adsMany: number; hd: number; normal: number; blurry: number; }
+export interface SourceReviewSummary { total: number; adsFew: number; adsNormal: number; adsMany: number; hd: number; normal: number; blurry: number; }
 export interface SourceReview { ads: string; quality: string; updatedAt: string; }
 
 export interface PublicSource {

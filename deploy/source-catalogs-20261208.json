@@ -1,0 +1,74 @@
+[
+  {
+    "key": "ryzy",
+    "name": "如意资源",
+    "kind": "json_catalog",
+    "endpoint": "https://www.ryzyw.com/api.php/provide/vod/",
+    "directMediaOnly": true,
+    "imageHosts": [
+      "pic.ry-pic.com",
+      "ry-pic.com"
+    ],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 70
+  },
+  {
+    "key": "ffzy",
+    "name": "非凡资源",
+    "kind": "json_catalog",
+    "endpoint": "https://api.ffzyapi.com/api.php/provide/vod",
+    "directMediaOnly": true,
+    "imageHosts": [
+      "fffgood.com",
+      "pic.feifeixiang.com"
+    ],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 75
+  },
+  {
+    "key": "bfzy",
+    "name": "暴风资源",
+    "kind": "json_catalog",
+    "endpoint": "https://apibfzy.com/api.php/provide/vod",
+    "directMediaOnly": true,
+    "imageHosts": [
+      "p.bfp261112.com"
+    ],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 77
+  },
+  {
+    "key": "lzi",
+    "name": "量子资源",
+    "kind": "json_catalog",
+    "endpoint": "https://lzzyapi.com/api.php/provide/vod/",
+    "directMediaOnly": true,
+    "imageHosts": [
+      "p.lzp261118.com"
+    ],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 180
+  },
+  {
+    "key": "dytt",
+    "name": "电影天堂",
+    "kind": "json_catalog",
+    "endpoint": "https://api.dyttcj.com/api.php/provide/vod/from/dyttm3u8",
+    "directMediaOnly": true,
+    "imageHosts": [
+      "img.dytt-tupian.com"
+    ],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 76
+  }
+]

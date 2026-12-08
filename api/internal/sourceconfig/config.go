@@ -11,18 +11,19 @@ import (
 )
 
 type definition struct {
-	Key           string          `json:"key"`
-	Name          string          `json:"name"`
-	Kind          source.Kind     `json:"kind"`
-	Endpoint      string          `json:"endpoint"`
-	PlaybackHosts []string        `json:"playbackHosts"`
-	ImageHosts    []string        `json:"imageHosts"`
-	Installed     *bool           `json:"installed"`
-	Enabled       bool            `json:"enabled"`
-	HomeVisible   *bool           `json:"homeVisible"`
-	Priority      int             `json:"priority"`
-	RuleFormat    string          `json:"ruleFormat"`
-	Rule          json.RawMessage `json:"rule"`
+	Key             string          `json:"key"`
+	Name            string          `json:"name"`
+	Kind            source.Kind     `json:"kind"`
+	Endpoint        string          `json:"endpoint"`
+	PlaybackHosts   []string        `json:"playbackHosts"`
+	DirectMediaOnly bool            `json:"directMediaOnly"`
+	ImageHosts      []string        `json:"imageHosts"`
+	Installed       *bool           `json:"installed"`
+	Enabled         bool            `json:"enabled"`
+	HomeVisible     *bool           `json:"homeVisible"`
+	Priority        int             `json:"priority"`
+	RuleFormat      string          `json:"ruleFormat"`
+	Rule            json.RawMessage `json:"rule"`
 }
 
 func Load(raw string, includeFixture bool) ([]source.Definition, error) {
@@ -45,7 +46,8 @@ func Load(raw string, includeFixture bool) ([]source.Definition, error) {
 			}
 			definition := source.Definition{
 				Key: value.Key, Name: value.Name, Kind: value.Kind, Endpoint: value.Endpoint,
-				PlaybackHosts: value.PlaybackHosts, ImageHosts: value.ImageHosts,
+				DirectMediaOnly: value.DirectMediaOnly,
+				PlaybackHosts:   value.PlaybackHosts, ImageHosts: value.ImageHosts,
 				InitiallyUninstalled: value.Installed != nil && !*value.Installed,
 				Enabled:              value.Enabled, HomeVisible: homeVisible, Priority: value.Priority,
 			}

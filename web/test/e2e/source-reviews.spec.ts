@@ -11,7 +11,7 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
   await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
   } else { await page.goto('/'); }
   const sources = (await (await page.request.get('/api/v1/sources')).json()).items;
-  const source = sources.find((s: { key: string }) => s.key === 'zuid') || sources[0];
+  const source = sources.find((s: { key: string }) => s.key === 'fixture') || sources[0];
   const endpoint = '/api/v1/me/source-reviews/' + source.key;
   const original = (await (await page.request.get(endpoint)).json()).review;
   const put = (ads: string, quality: string) => page.evaluate(async ({ endpoint, ads, quality }) => {
@@ -53,19 +53,30 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
         await expect.poll(() => retry.evaluate(el => Boolean((el as unknown as { __vueParentComponent?: { isMounted?: boolean } }).__vueParentComponent?.isMounted))).toBe(true);
         await retry.click();
       }
-      await expect(page.getByRole('region', { name: '当前来源评价' })).toBeVisible();
+      await expect(page.getByRole('region', { name: '评价当前来源' })).toBeVisible();
     };
+    const editor = page.getByRole('region', { name: '评价当前来源' });
+    const button = (name: string) => editor.getByRole('button', { name, exact: true });
     await openWatch();
-    await page.getByRole('button', { name: `评价 ${source.name}`, exact: true }).click();
-    const dialog = page.getByRole('dialog');
-    await dialog.getByRole('radio', { name: '广告少', exact: true }).check();
-    await dialog.getByRole('radio', { name: '高清', exact: true }).check();
-    await dialog.getByRole('button', { name: '保存评价', exact: true }).click();
-    await expect(dialog.getByText('已保存评价', { exact: true })).toBeVisible();
+    await button('广告少').click();
+    await button('高清').click();
+    await button('提交评价').click();
+    await expect(button('重新评价')).toBeVisible();
     await expect.poll(summary).toEqual({ ...baseline, total: baseline.total + 1, adsFew: baseline.adsFew + 1, hd: baseline.hd + 1 });
     await page.screenshot({ path: info.outputPath('review-editor.png'), animations: 'disabled' });
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toBeVisible();
+    await button('重新评价').click();
+    await button('广告一般').click();
+    await button('一般').click();
+    await expect(button('广告少')).toHaveAttribute('aria-pressed', 'false');
+    await page.screenshot({ path: info.outputPath('review-normal.jpg'), quality: 88 });
+    await button('更新评价').click();
+    await expect.poll(summary).toEqual({ ...baseline, total: baseline.total + 1, adsNormal: baseline.adsNormal + 1, normal: baseline.normal + 1 });
+    await openWatch();
+    await expect(editor.getByText('广告一般', { exact: true })).toBeVisible();
+    await expect(editor.getByText('画质一般', { exact: true })).toBeVisible();
+    await button('重新评价').click();
+    await expect(button('广告一般')).toHaveAttribute('aria-pressed', 'true');
+    await button('取消').click();
     await page.screenshot({ path: info.outputPath('review-watch.png'), animations: 'disabled' });
     await page.goto('/search');
     await expect.poll(() => input.evaluate(el => Boolean((el as unknown as { __vueParentComponent?: { isMounted?: boolean } }).__vueParentComponent?.isMounted))).toBe(true);
@@ -74,8 +85,8 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     await expect(card).toBeVisible();
     if (!(await details.evaluate(el => el.open))) await details.locator('summary').click();
     await expect(card.getByRole('button', { name: `评价 ${source.name}`, exact: true })).toHaveCount(0);
-    await expect(card.getByLabel(`广告少，${baseline.adsFew + 1} 人`, { exact: true })).toBeVisible();
-    await expect(card.getByLabel(`高清，${baseline.hd + 1} 人`, { exact: true })).toBeVisible();
+    await expect(card.getByLabel(`广告一般，${baseline.adsNormal + 1} 人`, { exact: true })).toBeVisible();
+    await expect(card.getByLabel(`画质一般，${baseline.normal + 1} 人`, { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath('review-badges.png'), animations: 'disabled' });
     for (const theme of ['light', 'dark'] as const) {
       await page.emulateMedia({ colorScheme: theme });
@@ -88,10 +99,12 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     expect((await put('made-up', 'hd')).status).toBe(400);
     expect((await (await page.request.get(endpoint)).json()).review).toMatchObject({ ads: 'many', quality: 'blurry' });
     await openWatch();
-    await page.getByRole('button', { name: `评价 ${source.name}`, exact: true }).click();
-    await expect(dialog.getByRole('radio', { name: '广告多', exact: true })).toBeChecked();
-    await dialog.getByRole('button', { name: '撤回评价', exact: true }).click();
-    await expect(dialog.getByText('已撤回评价', { exact: true })).toBeVisible();
+    await button('重新评价').click();
+    await expect(button('广告多')).toHaveAttribute('aria-pressed', 'true');
+    await button('广告多').click();
+    await button('模糊').click();
+    await button('撤回评价').click();
+    await expect(editor.getByText('已撤回评价', { exact: true })).toBeVisible();
     await expect.poll(summary).toEqual(baseline);
     expect((await page.request.get('/api/v1/me/source-reviews/no-such-source')).status()).toBe(404);
   } finally {

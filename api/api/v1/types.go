@@ -462,12 +462,13 @@ type GetAuthorizationOverviewRes struct {
 }
 
 type SourceReviewSummary struct {
-	Total   int `json:"total"`
-	AdsFew  int `json:"adsFew"`
-	AdsMany int `json:"adsMany"`
-	HD      int `json:"hd"`
-	Normal  int `json:"normal"`
-	Blurry  int `json:"blurry"`
+	Total     int `json:"total"`
+	AdsFew    int `json:"adsFew"`
+	AdsNormal int `json:"adsNormal"`
+	AdsMany   int `json:"adsMany"`
+	HD        int `json:"hd"`
+	Normal    int `json:"normal"`
+	Blurry    int `json:"blurry"`
 }
 type SourceReviewView struct {
 	Ads       string    `json:"ads"`

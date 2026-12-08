@@ -32,6 +32,23 @@ export function bindPlayerGestures(surface: HTMLElement, media: GestureMedia, on
     time: number; duration: number; target: number; brightness: number; volume: number;
   } | null = null;
   const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+  const changeVolume = (value: number) => {
+    media.volume = value;
+    media.muted = value === 0;
+    const supported = Math.abs(media.volume - value) < 0.01;
+    onChange({ kind: 'volume', value: media.muted ? 0 : media.volume, supported });
+  };
+  surface.addEventListener('wheel', event => {
+    if (pointer || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
+        Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    if (event.composedPath().some(node => node instanceof Element &&
+      node.matches('.ytv-player-panels, media-menu, [role="menu"], [role="dialog"], [role="listbox"], input, textarea, select'))) return;
+    event.preventDefault();
+    const percent = Math.round((media.muted ? 0 : media.volume) * 100);
+    changeVolume(clamp(percent - Math.sign(event.deltaY) * 5, 0, 100) / 100);
+    clearTimeout(feedbackTimer);
+    feedbackTimer = setTimeout(() => onChange(null), 650);
+  }, { passive: false, signal: events.signal });
   // SDK custom controls expose some roles through ElementInternals, so role
   // attribute selectors alone miss their slider hit areas and play buttons.
   const interactive = (event: Event) => event.composedPath().some(node => node instanceof Element && node.matches('button, a, input, select, textarea, media-controls, media-play-button, media-menu, media-error-dialog, [role="button"], [role="slider"], [role="menu"], [role="menuitem"], [role="dialog"], [contenteditable="true"]'));
@@ -115,11 +132,7 @@ export function bindPlayerGestures(surface: HTMLElement, media: GestureMedia, on
       picture.setBrightness(brightness);
       onChange({ kind: 'brightness', value: brightness });
     } else if (pointer.mode === 'volume') {
-      const volume = clamp(pointer.volume - beyondThreshold(dy) / pointer.height, 0, 1);
-      media.volume = volume;
-      media.muted = volume === 0;
-      const supported = Math.abs(media.volume - volume) < 0.01;
-      onChange({ kind: 'volume', value: media.muted ? 0 : media.volume, supported });
+      changeVolume(clamp(pointer.volume - beyondThreshold(dy) / pointer.height, 0, 1));
     }
   }, { ...capture, passive: false });
   const release = (event: PointerEvent, commit: boolean) => {

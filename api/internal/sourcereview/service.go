@@ -19,12 +19,13 @@ type Review struct {
 }
 
 type Summary struct {
-	Total   int `json:"total"`
-	AdsFew  int `json:"adsFew"`
-	AdsMany int `json:"adsMany"`
-	HD      int `json:"hd"`
-	Normal  int `json:"normal"`
-	Blurry  int `json:"blurry"`
+	Total     int `json:"total"`
+	AdsFew    int `json:"adsFew"`
+	AdsNormal int `json:"adsNormal"`
+	AdsMany   int `json:"adsMany"`
+	HD        int `json:"hd"`
+	Normal    int `json:"normal"`
+	Blurry    int `json:"blurry"`
 }
 
 type Store interface {
@@ -42,7 +43,7 @@ func (s *Service) Summaries(ctx context.Context) (map[string]Summary, error) {
 	return s.store.Summaries(ctx)
 }
 func (s *Service) Save(ctx context.Context, user, key, ads, quality string) (Review, error) {
-	if strings.TrimSpace(user) == "" || key == "" || !slices.Contains([]string{"", "few", "many"}, ads) || !slices.Contains([]string{"", "hd", "normal", "blurry"}, quality) {
+	if strings.TrimSpace(user) == "" || key == "" || !slices.Contains([]string{"", "few", "normal", "many"}, ads) || !slices.Contains([]string{"", "hd", "normal", "blurry"}, quality) {
 		return Review{}, fmt.Errorf("%w: invalid source assessment", source.ErrInvalid)
 	}
 	review := Review{Ads: ads, Quality: quality, UpdatedAt: time.Now().UTC()}
@@ -74,7 +75,7 @@ func (s *PostgresStore) Save(ctx context.Context, user, key string, r Review) er
 	return err
 }
 func (s *PostgresStore) Summaries(ctx context.Context) (map[string]Summary, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT source_key,count(*),count(*) FILTER(WHERE ads='few'),count(*) FILTER(WHERE ads='many'),count(*) FILTER(WHERE quality='hd'),count(*) FILTER(WHERE quality='normal'),count(*) FILTER(WHERE quality='blurry') FROM ytv_source_reviews GROUP BY source_key`)
+	rows, err := s.db.QueryContext(ctx, `SELECT source_key,count(*),count(*) FILTER(WHERE ads='few'),count(*) FILTER(WHERE ads='normal'),count(*) FILTER(WHERE ads='many'),count(*) FILTER(WHERE quality='hd'),count(*) FILTER(WHERE quality='normal'),count(*) FILTER(WHERE quality='blurry') FROM ytv_source_reviews GROUP BY source_key`)
 	if err != nil {
 		return nil, err
 	}
@@ -83,7 +84,7 @@ func (s *PostgresStore) Summaries(ctx context.Context) (map[string]Summary, erro
 	for rows.Next() {
 		var key string
 		var v Summary
-		if err := rows.Scan(&key, &v.Total, &v.AdsFew, &v.AdsMany, &v.HD, &v.Normal, &v.Blurry); err != nil {
+		if err := rows.Scan(&key, &v.Total, &v.AdsFew, &v.AdsNormal, &v.AdsMany, &v.HD, &v.Normal, &v.Blurry); err != nil {
 			return nil, err
 		}
 		result[key] = v

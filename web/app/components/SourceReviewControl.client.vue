@@ -12,11 +12,12 @@ const ads = ref("");
 const quality = ref("");
 const storedReview = ref({ ads: "", quality: "" });
 const editing = ref(true);
-const adsOptions = [{ value: "few", label: "广告少" }, { value: "many", label: "广告多" }];
+const adsOptions = [{ value: "few", label: "广告少" }, { value: "normal", label: "广告一般" }, { value: "many", label: "广告多" }];
 const qualityOptions = [{ value: "hd", label: "高清" }, { value: "normal", label: "一般" }, { value: "blurry", label: "模糊" }];
 const hasReview = computed(() => Boolean(storedReview.value.ads || storedReview.value.quality));
-const canSubmit = computed(() => Boolean(ads.value || quality.value) && (ads.value !== storedReview.value.ads || quality.value !== storedReview.value.quality));
-const storedLabels = computed(() => [qualityOptions.find(option => option.value === storedReview.value.quality)?.label, adsOptions.find(option => option.value === storedReview.value.ads)?.label].filter(Boolean));
+const canSubmit = computed(() => ads.value !== storedReview.value.ads || quality.value !== storedReview.value.quality);
+const withdrawing = computed(() => hasReview.value && !ads.value && !quality.value);
+const storedLabels = computed(() => [storedReview.value.quality === "normal" ? "画质一般" : qualityOptions.find(option => option.value === storedReview.value.quality)?.label, adsOptions.find(option => option.value === storedReview.value.ads)?.label].filter(Boolean));
 function resetDraft() { ads.value = storedReview.value.ads; quality.value = storedReview.value.quality; }
 function startEditing() { resetDraft(); editing.value = true; error.value = ""; saved.value = ""; }
 function cancelEditing() { resetDraft(); editing.value = false; error.value = ""; saved.value = ""; }
@@ -34,9 +35,9 @@ async function submit() {
   saving.value = true; error.value = ""; saved.value = "";
   try {
     const result = await api.saveSourceReview(props.sourceKey, { ads: ads.value, quality: quality.value });
-    storedReview.value = { ads: result.review.ads, quality: result.review.quality }; resetDraft(); editing.value = false;
-    saved.value = "已保存评价";
-    try { await refreshNuxtData("ytv-public-sources"); } catch { error.value = "评价已保存，统计刷新失败，请刷新页面查看。"; }
+    storedReview.value = { ads: result.review.ads, quality: result.review.quality }; resetDraft(); editing.value = !hasReview.value;
+    saved.value = hasReview.value ? "已保存评价" : "已撤回评价";
+    try { await refreshNuxtData("ytv-public-sources"); } catch { error.value = "评价已更新，统计刷新失败，请刷新页面查看。"; }
   } catch (e) { error.value = ytvFailureMessage(e, "保存评价失败，请重试。"); }
   finally { saving.value = false; }
 }
@@ -59,7 +60,7 @@ async function submit() {
         <fieldset :disabled="saving"><legend>画质怎么样</legend><div class="source-vote-options"><button v-for="option in qualityOptions" :key="option.value" type="button" class="source-vote-option" :aria-pressed="quality === option.value" @click="chooseQuality(option.value)">{{ option.label }}</button></div></fieldset>
         <fieldset :disabled="saving"><legend>广告多不多</legend><div class="source-vote-options"><button v-for="option in adsOptions" :key="option.value" type="button" class="source-vote-option" :aria-pressed="ads === option.value" @click="chooseAds(option.value)">{{ option.label }}</button></div></fieldset>
       </div>
-      <div class="source-vote-actions"><UButton type="submit" :label="hasReview ? '更新评价' : '提交评价'" icon="i-tabler-check" class="ytv-primary" :disabled="!canSubmit" :loading="saving" /><UButton v-if="hasReview" type="button" label="取消" size="sm" variant="ghost" color="neutral" :disabled="saving" @click="cancelEditing" /></div>
+      <div class="source-vote-actions"><UButton type="submit" :label="withdrawing ? '撤回评价' : hasReview ? '更新评价' : '提交评价'" icon="i-tabler-check" class="ytv-primary" :disabled="!canSubmit" :loading="saving" /><UButton v-if="hasReview" type="button" label="取消" size="sm" variant="ghost" color="neutral" :disabled="saving" @click="cancelEditing" /></div>
     </form>
     <p v-if="saved" role="status" class="sr-only">{{ saved }}</p>
     <div v-if="error" class="space-y-2"><p role="alert" class="text-sm text-error">{{ error }}</p><UButton v-if="!loaded" label="重试" size="sm" variant="outline" @click="load" /></div>
@@ -75,8 +76,9 @@ async function submit() {
 .source-vote-form{display:grid;gap:20px}
 .source-vote-groups{display:flex;flex-wrap:wrap;gap:22px 48px}
 .source-vote-groups legend{font-size:13px;font-weight:500;margin-bottom:10px}
-.source-vote-options{display:flex;flex-wrap:wrap;gap:8px}
-.source-vote-option{padding:7px 14px;min-height:36px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-bg);font-size:13px;color:var(--ui-text-muted);cursor:pointer}
+.source-vote-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.source-vote-groups fieldset{min-width:0;width:280px;max-width:100%}
+.source-vote-option{padding:7px 4px;min-height:36px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-bg);font-size:13px;color:var(--ui-text-muted);cursor:pointer}
 .source-vote-option[aria-pressed="true"]{border-color:var(--ui-primary);background:var(--ytv-selected);color:var(--ui-primary)}
 .source-vote-option:focus-visible{outline:2px solid var(--ui-primary);outline-offset:3px}
 .source-vote-option:hover{border-color:var(--ui-primary)}
@@ -85,5 +87,5 @@ async function submit() {
 .source-vote-summary{display:flex;flex-wrap:wrap;gap:8px}
 .source-vote-summary>span{padding:7px 12px;border:1px solid color-mix(in srgb,var(--ui-primary) 22%,transparent);border-radius:7px;background:var(--ytv-selected);color:var(--ui-primary);font-size:13px}
 .source-vote-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-@media(max-width:767px){.source-vote{padding:16px;gap:12px}.source-vote-intro h3{font-size:15px}.source-vote-groups{gap:16px}.source-vote-option{padding:7px 11px}.source-vote-actions{gap:8px}}
+@media(max-width:767px){.source-vote{padding:16px;gap:12px}.source-vote-intro h3{font-size:15px}.source-vote-groups{gap:16px}.source-vote-groups fieldset{width:100%}.source-vote-actions{gap:8px}}
 </style>

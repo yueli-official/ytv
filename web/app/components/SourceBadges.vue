@@ -2,7 +2,7 @@
 import type { SourceReviewSummary } from "~/types/ytv";
 const props = defineProps<{ recommended?: boolean; reviews?: SourceReviewSummary }>();
 const badges = computed(() => [
- {label:"广告少", count:props.reviews?.adsFew || 0}, {label:"广告多", count:props.reviews?.adsMany || 0},
+ {label:"广告少", count:props.reviews?.adsFew || 0}, {label:"广告一般", count:props.reviews?.adsNormal || 0}, {label:"广告多", count:props.reviews?.adsMany || 0},
  {label:"高清", count:props.reviews?.hd || 0}, {label:"画质一般", count:props.reviews?.normal || 0}, {label:"画质模糊", count:props.reviews?.blurry || 0}
 ].filter(item => item.count > 0));
 </script>

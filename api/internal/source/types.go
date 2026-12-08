@@ -25,13 +25,14 @@ const (
 )
 
 type Definition struct {
-	Key            string
-	Name           string
-	Kind           Kind
-	Catalog        string
-	CatalogVersion string
-	Endpoint       string
-	PlaybackHosts  []string
+	Key             string
+	Name            string
+	Kind            Kind
+	Catalog         string
+	CatalogVersion  string
+	Endpoint        string
+	PlaybackHosts   []string
+	DirectMediaOnly bool
 	// TrustPlaybackURL is set by approved parser catalogs, not viewer input.
 	TrustPlaybackURL     bool
 	ImageHosts           []string

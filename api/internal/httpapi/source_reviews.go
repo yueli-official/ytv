@@ -57,7 +57,7 @@ func reviewView(r sourcereview.Review) v1.SourceReviewView {
 	return v1.SourceReviewView{Ads: r.Ads, Quality: r.Quality, UpdatedAt: r.UpdatedAt}
 }
 func reviewSummaryView(r sourcereview.Summary) v1.SourceReviewSummary {
-	return v1.SourceReviewSummary{Total: r.Total, AdsFew: r.AdsFew, AdsMany: r.AdsMany, HD: r.HD, Normal: r.Normal, Blurry: r.Blurry}
+	return v1.SourceReviewSummary{Total: r.Total, AdsFew: r.AdsFew, AdsNormal: r.AdsNormal, AdsMany: r.AdsMany, HD: r.HD, Normal: r.Normal, Blurry: r.Blurry}
 }
 
 // Reviews belong to the verified visitor or account, never a caller-supplied ID.
