@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import "~/utils/video-player-element";
+import { readMasks, type MaskBox, type MaskMode, type MaskSettings } from '~/utils/video-masks';
 import type { YtvVideoPlayerElement } from "~/utils/video-player-element";
 import "@videojs/html/video/neutral-skin";
 import "@videojs/html/media/hlsjs-video";
@@ -41,6 +42,40 @@ const volume = ref(1), volumeSupported = ref(true), pipAvailable = ref(false);
 const audioMode = ref<AudioBalanceMode>('off'), audioAvailable = ref(false), audioBusy = ref(false), audioError = ref('');
 type PlayerMedia = HTMLElement & PlaybackMedia & { playbackRate: number; volume: number; muted: boolean; loop: boolean; engine?: { media: HTMLMediaElement | null } };
 let currentMedia: PlayerMedia | null = null;
+const maskMedia = shallowRef<PlayerMedia | null>(null);
+const maskKey = computed(() => 'ytv:masks:' + JSON.stringify([props.sourceKey, props.externalId, props.lineKey || '']));
+const masks = ref<MaskSettings>({ mode: 'off', boxes: [] });
+const editingMasks = ref(false), maskUnavailable = ref(false), maskStorageError = ref('');
+let resumeAfterEdit = false;
+watch(maskKey, key => {
+  editingMasks.value = false;
+  maskUnavailable.value = false;
+  maskStorageError.value = '';
+  try { masks.value = readMasks(localStorage.getItem(key)); }
+  catch { masks.value = { mode: 'off', boxes: [] }; maskStorageError.value = '无法读取本机遮挡设置。'; }
+}, { immediate: true });
+function setMasks(mode: MaskMode, boxes = masks.value.boxes) {
+  masks.value = { mode, boxes };
+  maskUnavailable.value = false;
+  try { localStorage.setItem(maskKey.value, JSON.stringify(masks.value)); maskStorageError.value = ''; }
+  catch { maskStorageError.value = '浏览器无法保存遮挡设置，本次观看仍有效。'; }
+}
+function editMasks() {
+  if (!currentMedia) return;
+  resumeAfterEdit = !currentMedia.paused;
+  currentMedia.pause();
+  panelOpen.value = false;
+  editingMasks.value = true;
+}
+function selectMasks(mode: MaskMode) {
+  if (mode === 'manual' && !masks.value.boxes.length) editMasks();
+  else setMasks(mode);
+}
+function finishMasks(boxes?: MaskBox[]) {
+  if (boxes) setMasks(boxes.length ? 'manual' : 'off', boxes);
+  editingMasks.value = false;
+  if (resumeAfterEdit) play();
+}
 let picture: ReturnType<typeof bindPlayerPicture> | null = null;
 let audio: ReturnType<typeof createAudioBalance> | null = null;
 let pendingAutoplay = false;
@@ -156,6 +191,7 @@ onMounted(() => {
       element.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
       skin.value!.append(element);
       currentMedia = element;
+      maskMedia.value = element;
       const currentPicture = bindPlayerPicture(element, skin.value!, () => settings.value);
       picture = currentPicture;
       element.addEventListener('volumechange', updateMediaControls);
@@ -183,7 +219,12 @@ onMounted(() => {
           else element.src = manifest.url;
         }
       });
-      return { media: element, destroy: () => { mediaRequest.abort();currentPicture.dispose();picture = null;audio?.dispose();audio = null;audioMode.value = 'off';audioBusy.value = false;audioAvailable.value = false;volumeSupported.value = true;currentMedia = null;element.removeEventListener('volumechange', updateMediaControls);currentEnhancement?.dispose(); if (enhancement === currentEnhancement) enhancement = null; gestures.dispose(); releasePreferences(); element.pause(); if (manifest.engine === "hls") element.source = null; element.removeAttribute("src"); element.remove(); if (element.tagName === "VIDEO") element.load(); if (playlistURL) URL.revokeObjectURL(playlistURL); } };
+      return { media: element, destroy: () => {
+        maskMedia.value = null;
+        editingMasks.value = false;
+        maskUnavailable.value = false;
+        mediaRequest.abort();currentPicture.dispose();picture = null;audio?.dispose();audio = null;audioMode.value = 'off';audioBusy.value = false;audioAvailable.value = false;volumeSupported.value = true;currentMedia = null;element.removeEventListener('volumechange', updateMediaControls);currentEnhancement?.dispose(); if (enhancement === currentEnhancement) enhancement = null; gestures.dispose(); releasePreferences(); element.pause(); if (manifest.engine === "hls") element.source = null; element.removeAttribute("src"); element.remove(); if (element.tagName === "VIDEO") element.load(); if (playlistURL) URL.revokeObjectURL(playlistURL);
+      } };
     },
     storage: () => localStorage,
     onState: (value) => { snapshot.value = value;updateMediaControls();if (value.state === 'ready' && pendingAutoplay) { pendingAutoplay = false;void session?.play(); } },
@@ -210,17 +251,22 @@ onBeforeUnmount(() => {
   <div class="absolute inset-0 bg-black" :data-player-state="snapshot.state">
     <media-i18n lang="zh" class="block size-full">
       <component :is="'ytv-video-player'" ref="player" orientation-lock-type="landscape" :poster="poster || undefined" class="block size-full">
-        <ytv-video-skin ref="skin" class="ytv-player-skin" :style="{ touchAction: panelOpen ? 'pan-y' : 'none' }">
+        <ytv-video-skin ref="skin" class="ytv-player-skin" :data-editing-masks="editingMasks || undefined" :style="{ touchAction: panelOpen ? 'pan-y' : 'none' }">
+          <VideoMaskLayer v-if="maskMedia && (editingMasks || masks.mode !== 'off')" :key="JSON.stringify([maskKey, episodeKey])" slot="masks"
+            :media="maskMedia" :settings="masks" :editing="editingMasks" :mirror="settings.mirror"
+            @save="finishMasks" @cancel="finishMasks()" @unavailable="maskUnavailable = $event" />
           <component :is="'media-menu-item'" slot="picture-settings" class="ytv-settings-entry" @select="openPanel('settings')">画面与播放<UIcon name="i-tabler-chevron-right" class="ml-auto size-4" /></component>
           <button v-if="episodes.length > 1 && (mobile || fullscreenActive)" slot="episodes-control" type="button" class="ytv-player-button" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
           <div v-if="mobile && fullscreenActive" class="ytv-fullscreen-header"><button type="button" class="ytv-player-button" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
           <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率失败，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
-          <div class="ytv-player-panels" :class="{ 'is-open': panelOpen }" @keydown.stop>
+          <div class="ytv-player-panels" data-interactive :class="{ 'is-open': panelOpen }" @keydown.stop>
           <USlideover v-model:open="panelOpen" :portal="false" :transition="false" :close="false" side="right" :title="panelMode === 'settings' ? '画面与播放' : '选集'" :ui="panelUI">
             <template #title>{{ panelMode === 'settings' ? '画面与播放' : '选集' }}<span v-if="panelMode === 'episodes'" class="ytv-panel-count">{{ episodes.length }} 集</span></template>
             <template #actions><button type="button" aria-label="关闭面板" :class="panelMode === 'episodes' ? 'ytv-panel-close' : 'ytv-player-button ml-auto'" @click="panelOpen = false"><UIcon name="i-tabler-x" class="size-4" /><span v-if="panelMode === 'settings'">关闭</span></button></template>
             <template #body>
-              <PlayerSettingsContent v-if="panelMode === 'settings'" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP" />
+              <PlayerSettingsContent v-if="panelMode === 'settings'" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
+                :mask-mode="masks.mode" :mask-error="maskUnavailable ? '此线路无法读取画面，请使用手动遮挡。' : maskStorageError"
+                @mask="selectMasks" @edit-masks="editMasks" />
               <Playlist v-else-if="playlistTitle && playbackLink" compact contained v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="visibleEpisodes" :total="episodes.length" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
             </template>
           </USlideover>
@@ -243,7 +289,7 @@ onBeforeUnmount(() => {
     </div>
     <p v-if="enhancementAvailable && preferenceError" role="status" class="absolute inset-x-3 top-3 z-30 rounded-lg bg-black/80 px-3 py-2 text-center text-xs text-white">{{ preferenceError }}</p>
     <p v-if="fullscreenMessage" role="status" class="absolute inset-x-3 top-3 z-30 rounded-lg bg-black/80 px-3 py-2 text-center text-xs text-white">{{ fullscreenMessage }}</p>
-    <button v-if="['ready', 'paused', 'ended'].includes(snapshot.state)" type="button" data-primary-play :aria-label="snapshot.state === 'ended' ? '重新播放' : '播放'" class="absolute left-1/2 top-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl border border-white/20 bg-black/65 text-white shadow-lg transition hover:border-white/50 hover:bg-black/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ui-primary)] sm:size-16" @click="play"><UIcon :name="snapshot.state === 'ended' ? 'i-tabler-refresh' : 'i-tabler-player-play-filled'" class="size-5 sm:size-6" /></button>
+    <button v-if="!panelOpen && !editingMasks && ['ready', 'paused', 'ended'].includes(snapshot.state)" type="button" data-primary-play :aria-label="snapshot.state === 'ended' ? '重新播放' : '播放'" class="absolute left-1/2 top-1/2 grid size-14 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-2xl border border-white/20 bg-black/65 text-white shadow-lg transition hover:border-white/50 hover:bg-black/85 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--ui-primary)] sm:size-16" @click="play"><UIcon :name="snapshot.state === 'ended' ? 'i-tabler-refresh' : 'i-tabler-player-play-filled'" class="size-5 sm:size-6" /></button>
     <div v-if="snapshot.state === 'resolving' || snapshot.state === 'loading'" class="pointer-events-none absolute inset-0 grid place-items-center bg-black/60">
       <div class="grid justify-items-center gap-3 text-sm text-white/70" role="status"><UIcon name="i-tabler-loader-2" class="size-6 animate-spin text-[var(--ui-primary)] motion-reduce:animate-none" />{{ snapshot.message }}</div>
     </div>

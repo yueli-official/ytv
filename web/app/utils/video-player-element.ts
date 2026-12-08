@@ -16,6 +16,10 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     const template = NeutralVideoSkinElement.template!.cloneNode(true) as HTMLTemplateElement;
     const container = template.content.firstElementChild as HTMLElement;
     container.style.setProperty("--media-controls-gradient", "none");
+    // Paint above the media, below the controls, including in fullscreen.
+    const masks = document.createElement('slot');
+    masks.name = 'masks';
+    container.querySelector('slot:not([name])')!.after(masks);
     // Use the SDK recognizer so a double tap does not also trigger a single tap.
     // Mouse regions keep their packaged seek/fullscreen actions.
     for (const gesture of template.content.querySelectorAll('media-gesture[type="doubletap"]')) gesture.setAttribute('pointer', 'mouse');
@@ -33,7 +37,7 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     settingsMenu.classList.add('ytv-settings-menu');
     settingsMenu.querySelector('media-menu-content')!.prepend(settingsSlot);
     const popupLayout = document.createElement('style');
-    popupLayout.textContent = '.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
+    popupLayout.textContent = ':host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
     template.content.append(popupLayout);
     const episodeSlot = document.createElement('slot');
     episodeSlot.name = 'episodes-control';

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import type { PlayerSettings } from '~/utils/player-picture';
 import type { AudioBalanceMode } from '~/utils/audio-balance';
+import type { MaskMode } from '~/utils/video-masks';
+const masks = [{ value: 'off', label: '关闭' }, { value: 'auto', label: '智能' }, { value: 'manual', label: '手动' }] as const;
 const settings = defineModel<PlayerSettings>({ required: true });
-defineProps<{ volume: number; volumeSupported: boolean; audioMode: AudioBalanceMode; audioAvailable: boolean; audioBusy: boolean; audioError: string; storageError: string; pipAvailable: boolean }>();
-const emit = defineEmits<{ volume: [value: number]; audio: [mode: AudioBalanceMode]; pip: [] }>();
+defineProps<{ volume: number; volumeSupported: boolean; audioMode: AudioBalanceMode; audioAvailable: boolean; audioBusy: boolean; audioError: string; storageError: string; pipAvailable: boolean; maskMode: MaskMode; maskError: string }>();
+const emit = defineEmits<{ volume: [value: number]; audio: [mode: AudioBalanceMode]; pip: []; mask: [mode: MaskMode]; editMasks: [] }>();
 const ends = [{ value: 'next', label: '自动下一集' }, { value: 'pause', label: '暂停' }, { value: 'loop', label: '单集循环' }] as const;
 const ratios = [{ value: 'auto', label: '自动' }, { value: '4:3', label: '4:3' }, { value: '16:9', label: '16:9' }] as const;
 const audioModes = [{ value: 'off', label: '关闭' }, { value: 'standard', label: '标准' }, { value: 'dynamic', label: '高动态' }] as const;
@@ -12,6 +14,20 @@ function resetPicture() { Object.assign(settings.value, { brightness: 1, ratio: 
 
 <template>
   <div class="player-settings-content">
+    <fieldset>
+      <legend>广告遮挡</legend>
+      <div class="player-setting-options">
+        <label v-for="option in masks" :key="option.value">
+          <input type="radio" name="mask-mode" :value="option.value" :checked="maskMode === option.value" @change="emit('mask', option.value)" />
+          <span>{{ option.label }}</span>
+        </label>
+      </div>
+      <UButton v-if="maskMode === 'manual'" class="mt-2" label="编辑遮挡区域" icon="i-tabler-crop" size="sm" variant="outline" color="neutral" @click="emit('editMasks')" />
+      <p v-if="maskError" role="status">{{ maskError }}</p>
+      <p v-else-if="maskMode === 'auto'">自动模糊顶部疑似广告。误遮或漏遮时可手动框选。</p>
+      <p v-else-if="maskMode === 'manual'">本机记住这部影片当前线路的遮挡区域。</p>
+      <p v-if="maskMode !== 'off'">系统画中画不显示遮挡。</p>
+    </fieldset>
     <fieldset><legend>画面亮度 <output>{{ Math.round(settings.brightness * 100) }}%</output></legend><input aria-label="画面亮度" type="range" min="20" max="200" step="1" :value="settings.brightness * 100" @input="settings.brightness = Number(($event.target as HTMLInputElement).value) / 100" /></fieldset>
     <fieldset><legend>音量 <output>{{ Math.round(volume * 100) }}%</output></legend><input aria-label="视频音量" type="range" min="0" max="100" step="1" :value="volume * 100" @input="emit('volume', Number(($event.target as HTMLInputElement).value) / 100)" /><p v-if="!volumeSupported">请使用设备音量键。</p></fieldset>
     <fieldset><legend>视频比例</legend><div class="player-setting-options"><label v-for="option in ratios" :key="option.value"><input v-model="settings.ratio" type="radio" name="picture-ratio" :value="option.value" /><span>{{ option.label }}</span></label></div></fieldset>
