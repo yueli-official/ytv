@@ -95,13 +95,13 @@ const sourceControls = computed<CollectionControl[]>(() => [
 ]);
 const activeFilterCount = computed(() => Number(query.value.enabled !== "all") + Number(query.value.homeVisible !== "all"));
 const messages: CollectionPanelMessages = {
-  searchPlaceholder: "搜索来源名称、标识或类型", searchAction: "搜索来源", filtersAction: "筛选",
+  searchPlaceholder: "来源名称、标识或类型", searchAction: "搜索来源", filtersAction: "筛选",
   activeFilters: (count) => `${count} 个筛选条件`, clearFilters: "清除筛选", selectPage: "选择本页来源",
   selectItem: (label) => `选择 ${label}`, bulkRegion: "来源批量操作", selected: (count) => `已选择 ${count} 个来源`,
   selectAllResults: "选择全部结果", clearSelection: "清除选择", emptyTitle: "没有匹配的数据源",
   emptyDescription: "调整搜索词，或从已批准来源中添加一个数据源。", errorTitle: "来源设置暂时不可用", retry: "重试",
   showing: (first, last, total) => `显示 ${first}–${last}，共 ${total} 个来源`, pageSize: "每页", pagination: "来源分页",
-  pageSizeControl: "每页来源数", pageSizeOption: (size) => `${size} 个`
+  pageSizeControl: "每页来源数"
 };
 
 let searchTimer: ReturnType<typeof setTimeout> | undefined;
