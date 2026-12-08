@@ -7,11 +7,11 @@
     "@videojs/html": "10.2.0",
     "@videojs/media": "10.2.0",
     "@webgpu/types": "^0.1.74",
-    "@yueli/http-runtime": "file:vendor/yueli-http-runtime-0.3.1.tgz",
-    "@yueli/identity-nuxt": "file:vendor/yueli-identity-nuxt-0.4.1-preview.20261208.admin.3.tgz",
-    "@yueli/nuxt-runtime": "file:vendor/yueli-nuxt-runtime-0.2.0.tgz",
-    "@yueli/traffic-nuxt": "file:vendor/yueli-traffic-nuxt-0.2.0.tgz",
-    "@yueli/ui": "file:vendor/yueli-ui-0.18.0-preview.20261208.admin.3.tgz",
+    "@yueli/http-runtime": "file:vendor/source/http-runtime",
+    "@yueli/identity-nuxt": "file:vendor/source/identity-nuxt",
+    "@yueli/nuxt-runtime": "file:vendor/source/nuxt-runtime",
+    "@yueli/traffic-nuxt": "file:vendor/source/traffic-nuxt",
+    "@yueli/ui": "file:vendor/source/ui",
     "anime4k-webgpu": "1.0.0",
     "nuxt": "4.7.0",
     "tailwindcss": "4.3.1",
@@ -47,13 +47,13 @@
   },
   "private": true,
   "scripts": {
-    "build": "node node_modules/@yueli/ui/src/discovery/dependencies.mjs --baseline vendor/frontend-baseline.json && nuxt build && node node_modules/@yueli/ui/src/discovery/dependencies.mjs --baseline vendor/frontend-baseline.json --receipt .output/frontend-dependencies.json",
+    "build": "node vendor/verify-source.mjs && nuxt build && node vendor/verify-source.mjs --receipt .output/frontend-dependencies.json",
     "dev": "nuxt dev",
     "postinstall": "nuxt prepare",
     "test": "vitest run",
     "test:e2e": "playwright test --config test/e2e/playwright.config.ts",
-    "typecheck": "node node_modules/@yueli/ui/src/discovery/dependencies.mjs --baseline vendor/frontend-baseline.json && nuxt typecheck",
-    "verify:dependencies": "node node_modules/@yueli/ui/src/discovery/dependencies.mjs --baseline vendor/frontend-baseline.json"
+    "typecheck": "node vendor/verify-source.mjs && nuxt typecheck",
+    "verify:dependencies": "node vendor/verify-source.mjs"
   },
   "type": "module"
 }

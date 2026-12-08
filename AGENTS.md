@@ -1,6 +1,8 @@
 # Repository instructions
 AGENTS version: 1.0.2
 
+手工安装前端依赖前，在相邻 Workspace 执行 `./yl.ps1 frontend sync --local ytv` 准备共享源码。隔离构建和独立项目接入见[站群开发流程](../workspace/docs/source-workflow.md)。
+
 通用约束遵循用户级根 AGENTS.md；本文件只保留本仓库职责和入口。
 
 - 生产发布先读取[配套发布合同](../workspace/docs/deployment-policy.md)，核对线上实际实现；清单与验收覆盖前后端，以实际运行实现和生产回执选择发布入口，不把历史旧站状态当成当前事实。

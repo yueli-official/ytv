@@ -1,13 +1,11 @@
 name: CI/CD
 
 on:
-  push:
-    branches:
-      - master
   workflow_dispatch:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     env:
@@ -37,8 +35,6 @@ jobs:
           context: .
           push: true
           tags: ${{ env.DOCKER_IMAGE_NAME }}
-          build-args: |
-            GH_TOKEN=${{ secrets.GH_TOKEN }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
