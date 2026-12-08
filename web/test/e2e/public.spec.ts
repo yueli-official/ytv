@@ -53,6 +53,13 @@ test("search query is route state", async ({ page }) => {
 });
 
 test("same-origin HLS advances in fullscreen and stops at the last episode", async ({ page }) => {
+  // Both fixture episodes use the same single segment. Routing disables the HTTP
+  // cache so only the player's handoff can avoid a third download on transition.
+  let segments = 0, nextResolutions = 0;
+  await page.route("**/demo/hls/segment-000.ts", route => { segments++; return route.continue(); });
+  page.on("request", request => {
+    if (request.url().endsWith("/playback/fixture/ring-sea/1")) nextResolutions++;
+  });
   await page.goto("/watch/fixture/ring-sea/0", { waitUntil: "networkidle" });
   const player = page.locator("[data-player-state]");
   await expect(player).toBeVisible();
@@ -64,11 +71,15 @@ test("same-origin HLS advances in fullscreen and stops at the last episode", asy
   // Fullscreen the video itself. Removing it exits fullscreen even if the outer player stays mounted.
   await video.evaluate(element => element.requestFullscreen());
   const fullscreen = await page.evaluateHandle(() => document.fullscreenElement);
+  await expect.poll(() => segments).toBe(2);
+  await expect(page).toHaveURL(/\/ring-sea\/0$/);
   await expect(page).toHaveURL(/\/ring-sea\/1$/, { timeout: 20_000 });
   await expect(player).toHaveAttribute("data-player-state", "playing");
   expect(await fullscreen.evaluate(element => !!element && element === document.fullscreenElement)).toBe(true);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
   await expect(player).toHaveAttribute("data-player-state", "ended", { timeout: 15_000 });
+  expect(nextResolutions).toBe(1);
+  expect(segments).toBe(2);
   await expect(page).toHaveURL(/\/ring-sea\/1$/);
 });
 

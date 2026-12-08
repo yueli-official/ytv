@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import "~/utils/video-player-element";
+import { createEpisodePreload } from "~/utils/episode-preload";
+import type { HlsSource } from "@videojs/hlsjs-video";
 import { readMasks, type MaskBox, type MaskMode, type MaskSettings } from '~/utils/video-masks';
 import type { YtvVideoPlayerElement } from "~/utils/video-player-element";
 import "@videojs/html/video/neutral-skin";
@@ -19,7 +21,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import { bindPlayerPicture, defaultPlayerSettings, playerSettingsKey, readPlayerSettings } from '~/utils/player-picture';
 import { audioBalanceTarget, createAudioBalance, type AudioBalanceMode } from '~/utils/audio-balance';
 
-const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
+const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
 const emit = defineEmits<{ ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; lights: [off: boolean] }>();
 const { mobile } = usePublicLayout();
 const settings = ref(defaultPlayerSettings());
@@ -50,7 +52,8 @@ const volume = ref(1), volumeSupported = ref(true), pipAvailable = ref(false);
 const audioMode = ref<AudioBalanceMode>('off'), audioAvailable = ref(false), audioBusy = ref(false), audioError = ref('');
 type PlayerMedia = HTMLElement & PlaybackMedia & {
   src: string;
-  source?: { src: string; type: string; preferPlayback: "mse" } | null;
+  source?: HlsSource | null;
+  buffered: TimeRanges;
   load(): void;
   playbackRate: number; volume: number; muted: boolean; loop: boolean;
   engine?: { media: HTMLMediaElement | null };
@@ -191,6 +194,28 @@ function toggleEnhancement() {
 const fullscreenActive = ref(false);
 const snapshot = ref<PlaybackSnapshot>({ state: "idle", message: "" });
 let session: ReturnType<typeof createPlaybackSession> | null = null;
+const preload = createEpisodePreload((value, signal) => api.playback(value.sourceKey, value.externalId, value.episodeKey, signal));
+function warmNext() {
+  const media = currentMedia;
+  if (!media) return;
+  const episodeKey = props.nextEpisodeKey;
+  const remaining = media.duration - media.currentTime;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (!episodeKey || settings.value.endAction !== 'next' || connection?.saveData || remaining > 60) {
+    preload.clear();
+    return;
+  }
+  if (media.paused || media.ended || snapshot.value.state !== 'playing' || !(remaining > 0)) return;
+  // Give the current episode priority on slow connections.
+  const buffered = media.buffered;
+  for (let i = 0; i < buffered.length; i++) {
+    if (buffered.start(i) <= media.currentTime && buffered.end(i) >= Math.min(media.duration - 0.25, media.currentTime + 5)) {
+      preload.warm({ sourceKey: props.sourceKey, externalId: props.externalId, episodeKey });
+      return;
+    }
+  }
+}
+watch(() => settings.value.endAction, warmNext);
 const selection = () => ({ sourceKey: props.sourceKey, externalId: props.externalId, episodeKey: props.episodeKey, titleName: props.title, episodeTitle: props.episodeLabel });
 function persist() { session?.save(); }
 function retryPlayback() { void session?.retry(); }
@@ -216,7 +241,7 @@ onMounted(() => {
   }
   session = createPlaybackSession({
     describeError: cause => ytvFailureMessage(cause, "没有取得可播放的地址，请重试或选择其他线路。"),
-    resolve: (value) => api.playback(value.sourceKey, value.externalId, value.episodeKey),
+    resolve: preload.resolve,
     loadProgress: async (value) => {
       if (!loggedIn.value) return undefined;
       return mergeViewerProgress([], (await api.listProgress()).items).find(item => item.sourceKey === value.sourceKey && item.externalId === value.externalId && item.episodeKey === value.episodeKey);
@@ -224,7 +249,8 @@ onMounted(() => {
     mount: (manifest, autoplay) => {
       const element = mediaFor(manifest.engine);
       element.setAttribute("preload", autoplay ? "auto" : "metadata");
-      const playlistURL = manifest.playlistText ? URL.createObjectURL(new Blob([manifest.playlistText], { type: "application/vnd.apple.mpegurl" })) : undefined;
+      const prepared = preload.mount(manifest);
+      element.addEventListener('timeupdate', warmNext);
       element.setAttribute("aria-label", `${props.title} ${props.episodeLabel}`);
       maskMedia.value = element;
       const currentPicture = bindPlayerPicture(element, skin.value!, () => settings.value);
@@ -252,13 +278,14 @@ onMounted(() => {
           finally { clearTimeout(timeout); }
         }
         if (!released) {
-          if (playlistURL) element.source = { src: playlistURL, type: "application/vnd.apple.mpegurl", preferPlayback: "mse" };
+          if (manifest.engine === "hls") element.source = prepared.source;
           else element.src = manifest.url;
         }
       });
       return { media: element, destroy: () => {
         released = true;
         mediaRequest.abort();
+        element.removeEventListener('timeupdate', warmNext);
         maskMedia.value = null;
         editingMasks.value = false;
         maskUnavailable.value = false;
@@ -276,7 +303,7 @@ onMounted(() => {
         element.removeAttribute("src");
         element.removeAttribute("crossorigin");
         if (manifest.engine === "direct") element.load();
-        if (playlistURL) URL.revokeObjectURL(playlistURL);
+        prepared.dispose();
       } };
     },
     storage: () => localStorage,
@@ -299,6 +326,7 @@ onBeforeUnmount(() => {
   window.removeEventListener("pagehide", persist);
   document.removeEventListener("fullscreenchange", updateFullscreen);
   session?.dispose();
+  preload.clear();
   releaseMedia();
   clearTimeout(panelTimer);saveSettings();emit('lights', false);
 });

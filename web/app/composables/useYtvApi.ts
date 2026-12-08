@@ -44,8 +44,8 @@ export function useYtvApi() {
     title(sourceKey: string, externalId: string) {
       return api.request<TitleResponse>(`/api/v1/titles/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}`, { auth: "optional" });
     },
-    playback(sourceKey: string, externalId: string, episodeKey: string) {
-      return api.request<PlaybackManifest>(`/api/v1/playback/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}/${encodeURIComponent(episodeKey)}`, { auth: "optional" });
+    playback(sourceKey: string, externalId: string, episodeKey: string, signal?: AbortSignal) {
+      return api.request<PlaybackManifest>(`/api/v1/playback/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}/${encodeURIComponent(episodeKey)}`, { auth: "optional", signal });
     },
     recordPageView(input: { eventId: string; path: string; referrer?: string; visitorId: string; occurredAt: string }) {
       return api.request<{ counted: boolean; replay: boolean }>("/api/v1/traffic/views", {
