@@ -4,17 +4,18 @@ export interface PlayerSettings {
   fill: boolean;
   mirror: boolean;
   lightsOff: boolean;
-  endAction: 'pause' | 'next' | 'loop';
+  endAction: 'stop' | 'next' | 'loop';
 }
 export const playerSettingsKey = 'ytv:player-settings';
-export const defaultPlayerSettings = (): PlayerSettings => ({ brightness: 1, ratio: 'auto', fill: false, mirror: false, lightsOff: false, endAction: 'pause' });
+export const defaultPlayerSettings = (): PlayerSettings => ({ brightness: 1, ratio: 'auto', fill: false, mirror: false, lightsOff: false, endAction: 'next' });
 export function readPlayerSettings(storage: Pick<Storage, 'getItem'>): PlayerSettings {
   const settings = defaultPlayerSettings();
   const saved = JSON.parse(storage.getItem(playerSettingsKey) || 'null');
   if (!saved || typeof saved !== 'object') return settings;
   if (Number.isFinite(saved.brightness)) settings.brightness = Math.max(0.2, Math.min(2, saved.brightness));
   if (['auto', '4:3', '16:9'].includes(saved.ratio)) settings.ratio = saved.ratio;
-  if (['pause', 'next', 'loop'].includes(saved.endAction)) settings.endAction = saved.endAction;
+  // The old player wrote "pause" even when nobody chose it. Only "stop" is an explicit opt-out.
+  if (['stop', 'next', 'loop'].includes(saved.endAction)) settings.endAction = saved.endAction;
   for (const key of ['fill', 'mirror', 'lightsOff'] as const) if (typeof saved[key] === 'boolean') settings[key] = saved[key];
   return settings;
 }

@@ -25,7 +25,7 @@ interface Options {
  describeError?(cause: unknown): string;
   resolve(selection: PlaybackSelection): Promise<PlaybackManifest>;
   loadProgress?(selection: PlaybackSelection): Promise<LocalPlaybackProgress | undefined>;
-  mount(manifest: PlaybackManifest): PlaybackMount;
+  mount(manifest: PlaybackManifest, autoplay: boolean): PlaybackMount;
   storage(): Pick<Storage, "getItem" | "setItem">;
   onState(snapshot: PlaybackSnapshot): void;
   onProgress(record: LocalPlaybackProgress): void;
@@ -44,6 +44,7 @@ export function createPlaybackSession(options: Options) {
   let memoryProgress: LocalPlaybackProgress | null = null;
   let metadataReady = false;
   let restorePending = false;
+  let autoplayPending = false;
   async function accountProgress(next: PlaybackSelection) {
     if (!options.loadProgress) return undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -78,10 +79,18 @@ export function createPlaybackSession(options: Options) {
     active?.destroy();
     active = null;
   }
-  async function open(next: PlaybackSelection) {
+  async function play() {
+    autoplayPending = false;
+    const request = generation;
+    try { await active?.media.play(); } catch {
+      if (request === generation) state("ready", "请再次点击播放");
+    }
+  }
+  async function open(next: PlaybackSelection, { autoplay = false } = {}) {
     if (disposed) return;
     const request = ++generation;
     release(); // Save against the old locator before replacing it.
+    autoplayPending = autoplay;
     const same = selection && selection.sourceKey === next.sourceKey && selection.externalId === next.externalId && selection.episodeKey === next.episodeKey;
     if (!same) memoryProgress = null;
     selection = { ...next };
@@ -89,7 +98,7 @@ export function createPlaybackSession(options: Options) {
     try {
       const [manifest, remoteRecord] = await Promise.all([options.resolve({ ...next }), accountProgress({ ...next })]);
       if (disposed || request !== generation) return;
-      active = options.mount(manifest);
+      active = options.mount(manifest, autoplayPending);
       const media = active.media;
       let started = false;
       let restored = false;
@@ -112,8 +121,12 @@ export function createPlaybackSession(options: Options) {
         if (target > 0) { media.currentTime = target; restored = true; restorePending = false; }
       };
       listen("loadedmetadata", () => { metadataReady = true; restore(); state("ready"); });
-      listen("canplay", () => { restore(); state(media.paused ? "ready" : "playing"); });
-      listen("playing", () => { restore(); restorePending = false; restored = true; state("playing"); if (!started) { started = true; options.onStarted({ ...next }); } });
+      listen("canplay", () => {
+        restore();
+        state(media.paused ? "ready" : "playing");
+        if (autoplayPending && media.paused) void play();
+      });
+      listen("playing", () => { autoplayPending = false; restore(); restorePending = false; restored = true; state("playing"); if (!started) { started = true; options.onStarted({ ...next }); } });
       listen("pause", () => { if (!media.ended) { state("paused"); save(); } });
       listen("waiting", () => state("buffering", "正在缓冲"));
       listen("seeked", () => { state(media.paused ? "paused" : "playing"); save(); });
@@ -128,12 +141,9 @@ export function createPlaybackSession(options: Options) {
   }
   return {
     open,
-    async retry() { if (selection) await open(selection); },
-    async play() {
-      const request = generation;
-      try { await active?.media.play(); } catch { if (request === generation) state("ready", "请再次点击播放"); }
-    },
-    pause() { active?.media.pause(); },
+    async retry() { if (selection) await open(selection, { autoplay: autoplayPending }); },
+    play,
+    pause() { autoplayPending = false; active?.media.pause(); },
     seek(seconds: number) { if (active && Number.isFinite(seconds)) active.media.currentTime = Math.max(0, Math.min(seconds, active.media.duration || 0)); },
     save,
     dispose() { if (disposed) return; generation++; release(); disposed = true; }

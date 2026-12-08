@@ -52,18 +52,24 @@ test("search query is route state", async ({ page }) => {
   await expect(page.locator("#main-content").getByRole("heading", { name: "霜线", level: 2, exact: true })).toBeVisible();
 });
 
-test("same-origin fixture manifest reaches the HLS player", async ({ page }) => {
+test("same-origin HLS advances in fullscreen and stops at the last episode", async ({ page }) => {
   await page.goto("/watch/fixture/ring-sea/0", { waitUntil: "networkidle" });
   const player = page.locator("[data-player-state]");
   await expect(player).toBeVisible();
   const video = player.locator("video");
   await expect(video).toHaveCount(1);
-  await video.evaluate(async (element: HTMLVideoElement) => {
-    element.muted = true;
-    await element.play();
-  });
+  await player.locator("[data-primary-play]").click();
   await expect(player).toHaveAttribute("data-player-state", "playing");
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
+  // Fullscreen the video itself. Removing it exits fullscreen even if the outer player stays mounted.
+  await video.evaluate(element => element.requestFullscreen());
+  const fullscreen = await page.evaluateHandle(() => document.fullscreenElement);
+  await expect(page).toHaveURL(/\/ring-sea\/1$/, { timeout: 20_000 });
+  await expect(player).toHaveAttribute("data-player-state", "playing");
+  expect(await fullscreen.evaluate(element => !!element && element === document.fullscreenElement)).toBe(true);
+  await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(0);
+  await expect(player).toHaveAttribute("data-player-state", "ended", { timeout: 15_000 });
+  await expect(page).toHaveURL(/\/ring-sea\/1$/);
 });
 
 test("fatal manifest failure stops loading and offers recovery", async ({ page }) => {

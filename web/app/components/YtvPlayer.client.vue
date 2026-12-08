@@ -48,7 +48,13 @@ const ranges = computed(() => Array.from({ length: Math.ceil(props.episodes.leng
 const visibleEpisodes = computed(() => props.episodes.slice(rangeStart.value, rangeStart.value + 50));
 const volume = ref(1), volumeSupported = ref(true), pipAvailable = ref(false);
 const audioMode = ref<AudioBalanceMode>('off'), audioAvailable = ref(false), audioBusy = ref(false), audioError = ref('');
-type PlayerMedia = HTMLElement & PlaybackMedia & { playbackRate: number; volume: number; muted: boolean; loop: boolean; engine?: { media: HTMLMediaElement | null } };
+type PlayerMedia = HTMLElement & PlaybackMedia & {
+  src: string;
+  source?: { src: string; type: string; preferPlayback: "mse" } | null;
+  load(): void;
+  playbackRate: number; volume: number; muted: boolean; loop: boolean;
+  engine?: { media: HTMLMediaElement | null };
+};
 let currentMedia: PlayerMedia | null = null;
 const maskMedia = shallowRef<PlayerMedia | null>(null);
 const maskKey = computed(() => 'ytv:masks:' + JSON.stringify([props.sourceKey, props.externalId, props.lineKey || '']));
@@ -86,7 +92,28 @@ function finishMasks(boxes?: MaskBox[]) {
 }
 let picture: ReturnType<typeof bindPlayerPicture> | null = null;
 let audio: ReturnType<typeof createAudioBalance> | null = null;
-let pendingAutoplay = false;
+// Fullscreen, playback permission and the Web Audio graph belong to the media element.
+// Keep it attached across episodes. Only changing engines or leaving the page replaces it.
+function releaseMedia() {
+  audio?.dispose();
+  audio = null;
+  audioMode.value = 'off';
+  audioBusy.value = false;
+  audioError.value = '';
+  currentMedia?.remove();
+  currentMedia = null;
+}
+function mediaFor(engine: 'hls' | 'direct') {
+  const tag = engine === 'hls' ? 'hlsjs-video' : 'video';
+  if (currentMedia?.localName === tag) return currentMedia;
+  releaseMedia();
+  const element = document.createElement(tag) as PlayerMedia;
+  element.setAttribute('playsinline', '');
+  element.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain';
+  skin.value!.append(element);
+  currentMedia = element;
+  return element;
+}
 let saveTimer: ReturnType<typeof setTimeout> | undefined, panelTimer: ReturnType<typeof setTimeout> | undefined;
 function saveSettings() { clearTimeout(saveTimer);try { localStorage.setItem(playerSettingsKey, JSON.stringify(settings.value));storageError.value = ''; } catch { storageError.value = '设置未能保存，当前播放仍有效。'; } }
 function openPanel(mode: Panel) { clearTimeout(panelTimer);panelTimer = setTimeout(() => { panelMode.value = mode;panelOpen.value = true; }, 0); }
@@ -194,15 +221,11 @@ onMounted(() => {
       if (!loggedIn.value) return undefined;
       return mergeViewerProgress([], (await api.listProgress()).items).find(item => item.sourceKey === value.sourceKey && item.externalId === value.externalId && item.episodeKey === value.episodeKey);
     },
-    mount: (manifest) => {
-      const element = document.createElement(manifest.engine === "hls" ? "hlsjs-video" : "video") as PlayerMedia & { src: string; source?: { src: string; type: string; preferPlayback: "mse" } | null; load(): void };
+    mount: (manifest, autoplay) => {
+      const element = mediaFor(manifest.engine);
+      element.setAttribute("preload", autoplay ? "auto" : "metadata");
       const playlistURL = manifest.playlistText ? URL.createObjectURL(new Blob([manifest.playlistText], { type: "application/vnd.apple.mpegurl" })) : undefined;
-      element.setAttribute("playsinline", "");
-      element.setAttribute("preload", "metadata");
       element.setAttribute("aria-label", `${props.title} ${props.episodeLabel}`);
-      element.style.cssText = "display:block;width:100%;height:100%;object-fit:contain";
-      skin.value!.append(element);
-      currentMedia = element;
       maskMedia.value = element;
       const currentPicture = bindPlayerPicture(element, skin.value!, () => settings.value);
       picture = currentPicture;
@@ -214,32 +237,50 @@ onMounted(() => {
       let releasePreferences = () => {};
       try { releasePreferences = bindPlayerPreferences(element as unknown as HTMLMediaElement, localStorage, gestures.preferredRate); } catch { /* Playback works without browser storage. */ }
       const mediaRequest = new AbortController();
+      let released = false;
       queueMicrotask(async () => {
+        if (released) return;
         // Direct video can play without CORS yet remain unreadable to WebGPU.
         // Probe only headers/a byte range; never proxy or retain the video stream.
         if (enhancementAvailable && enhancementEnabled.value && manifest.engine === 'direct' && navigator.gpu) {
           const timeout = setTimeout(() => mediaRequest.abort(), 3000);
           try {
             const response = await fetch(manifest.url, { headers: { Range: 'bytes=0-0' }, credentials: 'omit', signal: mediaRequest.signal });
-            if (response.ok && element.isConnected) element.setAttribute('crossorigin', 'anonymous');
+            if (response.ok && !released) element.setAttribute('crossorigin', 'anonymous');
             await response.body?.cancel();
           } catch { /* Approved: keep original playback when frames cannot be read. */ }
           finally { clearTimeout(timeout); }
         }
-        if (element.isConnected) {
+        if (!released) {
           if (playlistURL) element.source = { src: playlistURL, type: "application/vnd.apple.mpegurl", preferPlayback: "mse" };
           else element.src = manifest.url;
         }
       });
       return { media: element, destroy: () => {
+        released = true;
+        mediaRequest.abort();
         maskMedia.value = null;
         editingMasks.value = false;
         maskUnavailable.value = false;
-        mediaRequest.abort();currentPicture.dispose();picture = null;audio?.dispose();audio = null;audioMode.value = 'off';audioBusy.value = false;audioAvailable.value = false;volumeSupported.value = true;currentMedia = null;element.removeEventListener('volumechange', updateMediaControls);currentEnhancement?.dispose(); if (enhancement === currentEnhancement) enhancement = null; gestures.dispose(); releasePreferences(); element.pause(); if (manifest.engine === "hls") element.source = null; element.removeAttribute("src"); element.remove(); if (element.tagName === "VIDEO") element.load(); if (playlistURL) URL.revokeObjectURL(playlistURL);
+        audioAvailable.value = false;
+        volumeSupported.value = true;
+        currentPicture.dispose();
+        picture = null;
+        element.removeEventListener('volumechange', updateMediaControls);
+        currentEnhancement?.dispose();
+        enhancement = null;
+        gestures.dispose();
+        releasePreferences();
+        element.pause();
+        if (manifest.engine === "hls") element.source = null;
+        element.removeAttribute("src");
+        element.removeAttribute("crossorigin");
+        if (manifest.engine === "direct") element.load();
+        if (playlistURL) URL.revokeObjectURL(playlistURL);
       } };
     },
     storage: () => localStorage,
-    onState: (value) => { snapshot.value = value;updateMediaControls();if (value.state === 'ready' && pendingAutoplay) { pendingAutoplay = false;void session?.play(); } },
+    onState: (value) => { snapshot.value = value;updateMediaControls(); },
     onStarted: (value) => emit("started", value),
     onProgress: (value) => emit("progress", value),
     onEnded: () => { if (settings.value.endAction === 'next') emit('ended'); }
@@ -249,12 +290,16 @@ onMounted(() => {
   window.addEventListener("pagehide", persist);
   document.addEventListener("fullscreenchange", updateFullscreen);
 });
-watch(() => [props.sourceKey, props.externalId, props.episodeKey], () => { panelOpen.value = false;pendingAutoplay = true;void session?.open(selection()); });
+watch(() => [props.sourceKey, props.externalId, props.episodeKey], () => {
+  panelOpen.value = false;
+  void session?.open(selection(), { autoplay: true });
+});
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", persist);
   window.removeEventListener("pagehide", persist);
   document.removeEventListener("fullscreenchange", updateFullscreen);
   session?.dispose();
+  releaseMedia();
   clearTimeout(panelTimer);saveSettings();emit('lights', false);
 });
 </script>

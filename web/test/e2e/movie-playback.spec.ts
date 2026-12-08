@@ -1,19 +1,25 @@
 import { expect, test } from '@playwright/test';
 
-test('film lines remain separate and selection disposes the previous player', async ({ page }) => {
+test('film lines remain separate and switching continues playback', async ({ page, isMobile }) => {
  await page.goto('/title/fixture/frost-line', {waitUntil:'networkidle'});
  await expect(page.getByRole('link',{name:'播放正片',exact:true})).toBeVisible();
- await page.getByRole('button',{name:'备用线路',exact:true}).click();
+ if (isMobile) {
+  await page.getByRole('combobox',{name:'播放线路'}).click();
+  await page.getByRole('option',{name:'备用线路',exact:true}).click();
+ } else {
+  await page.getByRole('button',{name:'备用线路',exact:true}).click();
+ }
  await page.getByRole('link',{name:'播放正片',exact:true}).click();
  await expect(page).toHaveURL(/\/line1-0$/);
  await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state','ready');
  await page.locator('[data-primary-play]').click();
  await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state','playing');
+ if (isMobile) await page.getByRole('button',{name:'选集',exact:true}).last().click();
  await page.getByRole('combobox',{name:'播放线路'}).click();
  await page.getByRole('option',{name:'主线路',exact:true}).click();
  await expect(page).toHaveURL(/\/frost-line\/0$/);
  await expect(page.locator('video')).toHaveCount(1);
- await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state','ready');
+ await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state','playing');
 });
 
 test('reconnect requests a fresh manifest and recovers from an unreachable address', async ({page})=>{

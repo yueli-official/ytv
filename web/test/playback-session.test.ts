@@ -72,10 +72,16 @@ describe("YTV playback session", () => {
     const resolve = vi.fn().mockReturnValueOnce(pending).mockResolvedValueOnce(manifest("new.mp4"));
     const value = setup(resolve);
     const old = value.session.open(choice("old"));
-    await value.session.open(choice("new"));
+    await value.session.open(choice("new"), { autoplay: true });
     finish(manifest("old.mp4")); await old;
     expect(value.options.mount).toHaveBeenCalledTimes(1);
-    expect(value.options.mount).toHaveBeenCalledWith(manifest("new.mp4"));
+    expect(value.options.mount).toHaveBeenCalledWith(manifest("new.mp4"), true);
+    const media = value.media[0]!;
+    media.dispatchEvent(new Event("canplay"));
+    expect(media.paused).toBe(false);
+    value.session.pause();
+    media.dispatchEvent(new Event("canplay"));
+    expect(media.paused).toBe(true);
     value.session.dispose();
   });
   it("retry re-resolves the URL and restores the current position", async () => {
@@ -86,7 +92,7 @@ describe("YTV playback session", () => {
     expect(value.states.at(-1)?.state).toBe("error");
     await value.session.retry(); value.media[1]!.dispatchEvent(new Event("loadedmetadata"));
     expect(value.options.resolve).toHaveBeenCalledTimes(2);
-    expect(value.options.mount).toHaveBeenLastCalledWith(manifest("fresh.mp4"));
+    expect(value.options.mount).toHaveBeenLastCalledWith(manifest("fresh.mp4"), false);
     expect(value.media[1]!.currentTime).toBe(120);
     value.session.dispose();
   });

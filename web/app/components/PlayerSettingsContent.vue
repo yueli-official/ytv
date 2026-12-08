@@ -6,7 +6,7 @@ const masks = [{ value: 'off', label: '关闭', icon: 'i-tabler-circle-off' }, {
 const settings = defineModel<PlayerSettings>({ required: true });
 defineProps<{ section: 'masks' | 'picture' | 'audio' | 'playback'; volume: number; volumeSupported: boolean; audioMode: AudioBalanceMode; audioAvailable: boolean; audioBusy: boolean; audioError: string; storageError: string; pipAvailable: boolean; maskMode: MaskMode; maskError: string }>();
 const emit = defineEmits<{ volume: [value: number]; audio: [mode: AudioBalanceMode]; pip: []; mask: [mode: MaskMode]; editMasks: [] }>();
-const ends = [{ value: 'next', label: '自动下一集' }, { value: 'pause', label: '暂停' }, { value: 'loop', label: '单集循环' }] as const;
+const ends = [{ value: 'next', label: '自动下一集' }, { value: 'stop', label: '暂停' }, { value: 'loop', label: '单集循环' }] as const;
 const ratios = [{ value: 'auto', label: '自动' }, { value: '4:3', label: '4:3' }, { value: '16:9', label: '16:9' }] as const;
 const audioModes = [{ value: 'off', label: '关闭' }, { value: 'standard', label: '标准' }, { value: 'dynamic', label: '高动态' }] as const;
 function resetPicture() { Object.assign(settings.value, { brightness: 1, ratio: 'auto', fill: false, mirror: false }); }
