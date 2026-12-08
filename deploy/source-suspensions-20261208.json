@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-08",
+  "action": "disable",
+  "preserveDefinitions": true,
+  "requiresProxy": true,
+  "displayNameSuffix": "（需代理）",
+  "scope": "当前生产服务器访问来源目录。五家均已通过其他网络出口的搜索验证。",
+  "restoreWhen": "生产出口能稳定搜索、读取详情和解析播放地址，浏览器直连媒体通过起播和跳转验证后，恢复原名并按停用前设置启用。",
+  "sources": [
+    { "key": "dytt", "name": "电影天堂", "reason": "直连解析异常，指定独立 DNS 返回的地址后 TLS 连接被重置" },
+    { "key": "jszy", "name": "极速资源", "reason": "生产出口请求目录时收到 Cloudflare 验证页，HTTP 403" },
+    { "key": "subo", "name": "速播资源", "reason": "直连解析异常，指定独立 DNS 返回的地址后 TLS 连接被重置" },
+    { "key": "xinlang", "name": "新浪资源", "reason": "直连解析异常，指定独立 DNS 返回的地址后 TLS 连接被重置" },
+    { "key": "lzi", "name": "量子资源", "reason": "直连解析异常，指定独立 DNS 返回的地址后 TLS 连接被重置" }
+  ]
+}

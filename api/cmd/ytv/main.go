@@ -24,6 +24,7 @@ import (
 	"github.com/yueli-official/ytv/api/internal/server"
 	"github.com/yueli-official/ytv/api/internal/siteprofile"
 	"github.com/yueli-official/ytv/api/internal/source"
+	"github.com/yueli-official/ytv/api/internal/source/agedm"
 	"github.com/yueli-official/ytv/api/internal/source/browsercapture"
 	"github.com/yueli-official/ytv/api/internal/source/declarative"
 	"github.com/yueli-official/ytv/api/internal/source/fixture"
@@ -77,6 +78,9 @@ func main() {
 	includeFixture := environment("YTV_DEV_FIXTURE", "false") == "true"
 	definitions, err := sourceconfig.Load(os.Getenv("YTV_SOURCE_DEFINITIONS_JSON"), includeFixture)
 	must(err)
+	if !includeFixture {
+		definitions = append(definitions, agedm.Definition())
+	}
 	if !includeFixture && environment("YTV_KAZUMI_RULES_ENABLED", "true") == "true" {
 		catalog, catalogErr := rulecatalog.LoadKazumiSnapshot(
 			environment("YTV_KAZUMI_RULES_REF", "0972545266e7ac7cc06e7e522892239824f7d713"),
@@ -109,6 +113,7 @@ func main() {
 	declarativeAdapter, err := declarative.NewWithBrowserCapture(&http.Client{Timeout: sourceMetadataTimeout}, captureResolver)
 	must(err)
 	registry, err := source.NewRegistry(definitions, map[source.Kind]source.Adapter{
+		source.KindAGE:         agedm.New(sourceMetadataTimeout),
 		source.KindJSONCatalog: jsonAdapter,
 		source.KindHTMLCatalog: htmlAdapter,
 		source.KindDeclarative: declarativeAdapter,
@@ -119,7 +124,7 @@ func main() {
 	must(err)
 	sourceService, err := sourcecontrol.New(ctx, registry, sourceStore, nil)
 	must(err)
-	discoveryModule, err := discovery.New(registry, discovery.Options{Timeout: 6 * time.Second, MaxParallel: 4})
+	discoveryModule, err := discovery.New(registry, discovery.Options{})
 	must(err)
 	playbackResolver, err := playback.New(registry)
 	must(err)

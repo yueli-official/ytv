@@ -73,7 +73,8 @@ type Page struct {
 }
 
 type Options struct {
-	Timeout     time.Duration
+	Timeout time.Duration
+	// MaxParallel overrides the default concurrency, subject to the search cap.
 	MaxParallel int
 	Clock       func() time.Time
 }
@@ -91,9 +92,6 @@ func New(catalog source.Catalog, options Options) (*Module, error) {
 	}
 	if options.Timeout <= 0 {
 		options.Timeout = 6 * time.Second
-	}
-	if options.MaxParallel <= 0 {
-		options.MaxParallel = 4
 	}
 	if options.Clock == nil {
 		options.Clock = time.Now
@@ -136,7 +134,18 @@ func (module *Module) discover(ctx context.Context, query Query, search bool) (P
 
 	searchContext, cancel := context.WithTimeout(ctx, module.timeout)
 	defer cancel()
-	semaphore := make(chan struct{}, module.maxParallel)
+	parallel := module.maxParallel
+	if search {
+		// Start all selected sources together within the shared deadline,
+		// but bound the number of simultaneous upstream requests per search.
+		const maxSearchParallel = 32
+		if parallel <= 0 || parallel > maxSearchParallel {
+			parallel = maxSearchParallel
+		}
+	} else if parallel <= 0 {
+		parallel = 4
+	}
+	semaphore := make(chan struct{}, min(parallel, len(definitions)))
 	results := make(chan sourceSearchResult, len(definitions))
 	for _, definition := range definitions {
 		definition := definition
@@ -155,6 +164,11 @@ func (module *Module) discover(ctx context.Context, query Query, search bool) (P
 				page, err = module.catalog.Search(searchContext, definition.Key, source.Query{Text: query.Text, Page: query.Page})
 			} else {
 				page, err = module.catalog.Browse(searchContext, definition.Key, query.Page)
+			}
+			// Some adapters sanitize transport errors. Capture cancellation here
+			// before other sources finish and the shared deadline expires.
+			if err != nil && searchContext.Err() != nil {
+				err = errors.Join(err, searchContext.Err())
 			}
 			results <- sourceSearchResult{definition: definition, page: page, err: err, duration: module.clock().Sub(started)}
 		}()

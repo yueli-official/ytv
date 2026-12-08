@@ -17,6 +17,7 @@ var (
 type Kind string
 
 const (
+	KindAGE         Kind = "age"
 	KindJSONCatalog Kind = "json_catalog"
 	KindHTMLCatalog Kind = "html_catalog"
 	KindDeclarative Kind = "declarative"

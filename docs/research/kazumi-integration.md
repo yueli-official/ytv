@@ -87,3 +87,11 @@ YTV 已增加格式无关的 `rules.Plan`、可注册格式 Adapter 的 rule com
 运行时支持静态 XPath、固定 GET/POST、固定 Referer/User-Agent、相对 URL、直链 HLS/MP4/WebM，以及部署定义提供的 `ytv.mediaXPath`。WebView、iframe、反爬脚本或 manifest 改写等能力会生成兼容提示并随 Source API 返回，不会阻止管理员安装来源；YTV 只是不执行违反当前产品合同或尚无 Adapter 的行为。后台数据源列表与安装窗口会原位展示首条兼容提示。
 
 YTV 现还会从部署固定的 KazumiRules commit `5fea5eb84768a2290ddedb156583ef20d9b43561` 加载官方 `index.json`，四并发获取并编译目录规则。目录或单条规则失败只会降级该批候选，不阻塞既有来源；fixture 验收不访问远端目录。2026-09-01 live smoke 中，索引的 16 条规则有 15 条成功编译；`sorani` 属于缺少传统 `chapterRoads` 的新 API 型规则，等待独立格式 Adapter。
+
+### AGE 动漫
+
+YTV 单独提供 [AGE 移动站适配器](../../api/internal/source/agedm/adapter.go)，来源键为 `age`，独立于 Kazumi 快照。默认未安装。确认站点使用许可和内容授权后，可在后台数据源目录添加「AGE动漫」并启用搜索。该来源不提供首页推荐。
+
+搜索读取移动站 v2 目录。上游搜索列表缺少播放限制标记，命中只代表找到条目。打开详情和请求播放时都会重新检查限制，仅接受明确公开且未列入 VIP 的 FF 线路。探测只检查搜索。上游返回业务错误时记录为不可用，正常返回空列表才计为无匹配结果。
+
+剧集定位使用线路和集名。服务端只读取固定播放器页面中的地址，不执行脚本、不跟随跳转。浏览器直连已核对的 HLS 主机。播放器、线路或主机变更需要重新审阅适配器。

@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -245,7 +246,8 @@ func mapTitle(definition source.Definition, item vodItem) source.Title {
 		Name:       strings.TrimSpace(item.Name), Year: strings.TrimSpace(string(item.Year)),
 		Actors: item.Actors, Directors: item.Directors, Category: strings.TrimSpace(item.Category), Area: strings.TrimSpace(item.Area),
 		Language: strings.TrimSpace(item.Language), Score: strings.TrimSpace(string(item.Score)), Remarks: strings.TrimSpace(item.Remarks),
-		Summary: strings.TrimSpace(item.Summary), ImageURL: source.AllowedImageURL(definition, item.ImageURL),
+		// Catalogs can escape the synopsis both at ingestion and at export.
+		Summary: strings.TrimSpace(html.UnescapeString(html.UnescapeString(item.Summary))), ImageURL: source.AllowedImageURL(definition, item.ImageURL),
 		EpisodeCount: source.EpisodeTotal(episodes), Episodes: episodes,
 	}
 }
