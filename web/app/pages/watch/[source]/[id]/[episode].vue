@@ -15,7 +15,7 @@ const detailTabs = [
   { label: '剧情简介', value: 'summary', slot: 'summary' },
   { label: '播放帮助', value: 'help', slot: 'help' }
 ];
-const player = ref<{ enterFullscreen: () => Promise<void>; openEpisodes: () => void; turnLightsOn: () => void } | null>(null);
+const player = ref<{ enterFullscreen: () => Promise<void>; openEpisodes: () => void; openMasks: () => void; turnLightsOn: () => void } | null>(null);
 function enterFullscreen() { void player.value?.enterFullscreen(); }
 definePageMeta({ colorMode: "dark", key: route => `watch:${route.params.source}:${route.params.id}` });
 import { ytvFailureMessage } from "~/utils/ytv-failure";
@@ -111,7 +111,10 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
           <UButton label="选集" icon="i-tabler-list" color="neutral" variant="outline" size="sm" @click="player?.openEpisodes()"/>
           <UButton :to="{path:'/search',query:{q:data.title.name}}" label="换源" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" size="sm"/>
         </div>
-        <aside class="ytv-playback-notice" aria-label="广告风险提醒"><UIcon name="i-tabler-shield-exclamation" class="mt-0.5 size-4 shrink-0" aria-hidden="true" /><p>请勿轻信视频内广告，谨防诈骗；不要转账或下载不明软件。</p></aside>
+        <aside class="ytv-playback-notice" aria-label="广告风险提醒">
+          <UIcon name="i-tabler-shield-exclamation" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <p>请勿轻信视频内广告，不要转账或下载不明软件。<template v-if="currentEpisode">可开启<button type="button" class="notice-mask" @click="player?.openMasks()">广告遮挡</button>，自动模糊顶部广告或手动框选。</template></p>
+        </aside>
         <div class="ytv-watch-help space-y-4">
           <div v-if="theatre" class="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4"><span class="text-white/70">线路</span><USelect v-if="lines.length > 1" v-model="selectedLine" :items="lineOptions" aria-label="播放线路" class="w-44" /><span v-else class="text-white/70">{{ currentLine?.name }}</span><UButton v-if="!movie" label="展开选集" color="neutral" variant="ghost" @click="showEpisodes" /></div>
           <UTabs :items="detailTabs" default-value="reviews" variant="link" :unmount-on-hide="false" class="ytv-watch-tabs" :ui="{ list: 'justify-start border-b border-[var(--ytv-line)]', trigger: 'grow-0 px-4 py-3 text-sm', content: 'pt-4' }">
@@ -131,6 +134,7 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
 
 <style scoped>
 .ytv-playback-notice{grid-column:1/-1;display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--ui-primary) 14%,transparent);border-radius:8px;background:color-mix(in srgb,var(--ui-primary) 3%,transparent);color:var(--ui-text);font-size:12px;line-height:1.7}
+.notice-mask{padding:0 3px;color:var(--ui-primary);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .ytv-lights-shade{position:fixed;inset:0;z-index:50;border:0;background:rgb(0 0 0 / 88%);cursor:pointer}.ytv-watch-player.is-lights-off{z-index:51}
 .watch-card-heading{display:flex;align-items:center;gap:9px;margin:0;color:var(--ui-text-highlighted);font-size:16px;font-weight:600}.watch-card-heading>.iconify{color:var(--ui-primary)}
 .watch-summary{max-width:80ch;margin:0;color:var(--ui-text-muted);font-size:14px;line-height:1.95;white-space:pre-line;overflow-wrap:anywhere}

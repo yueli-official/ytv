@@ -34,8 +34,9 @@ function measure() {
 }
 function style(box: MaskBox) {
   const f = frame.value
-  return { left: f.left + (props.mirror ? 1 - box.x - box.w : box.x) * f.width + 'px',
-    top: f.top + box.y * f.height + 'px', width: box.w * f.width + 'px', height: box.h * f.height + 'px' }
+  const bleed = !props.editing && props.settings.mode === 'auto' ? 1 : 0
+  return { left: f.left + (props.mirror ? 1 - box.x - box.w : box.x) * f.width - bleed + 'px',
+    top: f.top + box.y * f.height + 'px', width: box.w * f.width + bleed * 2 + 'px', height: box.h * f.height + 'px' }
 }
 onMounted(() => {
   const observer = new ResizeObserver(measure)
@@ -58,9 +59,11 @@ watch(() => props.settings.mode === 'auto' && !props.editing, (active, _, cleanu
   const events = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   let lastTime = -1
+  let nextSample = 0
   function reset() {
     clearTimeout(timer)
     lastTime = -1
+    nextSample = 0
     detected.value = []
     detector.reset()
   }
@@ -68,7 +71,13 @@ watch(() => props.settings.mode === 'auto' && !props.editing, (active, _, cleanu
     clearTimeout(timer)
     const video = videoElement()
     if (document.hidden || !video || video.seeking || video.ended || video.readyState < 2 || !video.videoWidth) return
-    if (Math.abs(video.currentTime - lastTime) >= 0.12) {
+    const now = performance.now()
+    if (now < nextSample) {
+      if (!video.paused) timer = setTimeout(sample, Math.ceil(nextSample - now))
+      return
+    }
+    nextSample = now + 1000
+    if (video.currentTime !== lastTime) {
       lastTime = video.currentTime
       try { detected.value = detector.sample(video) }
       catch {
@@ -78,7 +87,7 @@ watch(() => props.settings.mode === 'auto' && !props.editing, (active, _, cleanu
         return
       }
     }
-    if (!video.paused) timer = setTimeout(sample, 500 / Math.max(1, video.playbackRate))
+    if (!video.paused) timer = setTimeout(sample, 1000)
   }
   for (const name of ['loadeddata', 'playing', 'seeked', 'pause']) props.media.addEventListener(name, sample, { signal: events.signal })
   for (const name of ['seeking', 'emptied', 'ended']) props.media.addEventListener(name, reset, { signal: events.signal })
@@ -162,7 +171,7 @@ function key(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="root" class="mask-layer" data-interactive :class="{ editing }" :role="editing ? 'dialog' : undefined"
+  <div ref="root" class="mask-layer" data-interactive :class="{ editing, automatic: !editing && settings.mode === 'auto' }" :role="editing ? 'dialog' : undefined"
     :aria-label="editing ? '编辑遮挡区域，方向键移动，按住 Shift 调整大小' : undefined" :tabindex="editing ? -1 : undefined"
     @pointerdown.stop="start" @pointermove.stop="move" @pointerup.stop="finish" @pointercancel.stop="finish"
     @click.stop @dblclick.stop @keydown.stop="key" @keyup.stop>
@@ -185,6 +194,7 @@ function key(e: KeyboardEvent) {
 <style scoped>
 .mask-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .mask{position:absolute;background:rgb(22 27 34 / 36%);backdrop-filter:blur(14px);border-radius:3px}
+.automatic .mask{border-radius:0}
 .editing{z-index:70;pointer-events:auto;touch-action:none;cursor:crosshair;outline:none;user-select:none}
 .editing .mask{cursor:move;outline:1px solid white}
 .editing .selected{outline:2px solid var(--ui-primary)}

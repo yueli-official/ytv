@@ -37,7 +37,7 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     settingsMenu.classList.add('ytv-settings-menu');
     settingsMenu.querySelector('media-menu-content')!.prepend(settingsSlot);
     const popupLayout = document.createElement('style');
-    popupLayout.textContent = ':host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
+    popupLayout.textContent = ':host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}@media(max-width:640px){.ytv-settings-menu{min-width:min(260px,calc(100vw - 24px))}slot[name=picture-settings]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
     template.content.append(popupLayout);
     const episodeSlot = document.createElement('slot');
     episodeSlot.name = 'episodes-control';

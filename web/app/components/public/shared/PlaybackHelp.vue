@@ -44,9 +44,10 @@ const questions = [
       <h3 id="help-settings-title"><UIcon name="i-tabler-settings" class="size-4" />选集与设置</h3>
       <dl class="help-actions">
         <div><dt>选集</dt><dd>多集影片可在播放器内切集，全屏时无需退出画面。</dd></div>
-        <div><dt>齿轮设置</dt><dd>选择播放倍速；片源提供可选字幕和音轨时，也能在这里切换。</dd></div>
-        <div><dt>画面与播放</dt><dd>调整亮度、比例、镜像和关灯模式，也可设置播完暂停、自动下一集或单集循环。填满画面可能裁切边缘。</dd></div>
-        <div><dt>声音与画中画</dt><dd>画中画需要浏览器支持；音量均衡取决于线路，切集后需重新开启。</dd></div>
+        <div><dt>广告遮挡</dt><dd>点击齿轮或播放器下方的「广告遮挡」。智能模式自动模糊顶部横幅，手动模式可拖动框选多个区域。本机会记住这部影片当前线路的设置。</dd></div>
+        <div><dt>画面设置</dt><dd>调整亮度、比例、镜像和关灯模式。填满画面可能裁切边缘。</dd></div>
+        <div><dt>声音设置</dt><dd>调整音量和音量均衡。均衡取决于线路，切集后需重新开启。</dd></div>
+        <div><dt>播放设置</dt><dd>选择播完后的操作，或在支持的浏览器中开启画中画。倍速、可选字幕和音轨可在齿轮菜单中切换。</dd></div>
       </dl>
     </section>
     <section class="help-questions" aria-labelledby="help-questions-title">

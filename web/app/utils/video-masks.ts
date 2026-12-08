@@ -22,6 +22,8 @@ interface Region { left: number; right: number; top: number; bottom: number; yel
 function regions(pixels: Uint8ClampedArray, height: number) {
   const size = width * height
   const ink = new Uint8Array(size)
+  const strokes = new Uint16Array(height)
+  const first = new Uint16Array(height).fill(width), last = new Uint16Array(height)
   const grid = new Uint8Array(columns * Math.ceil(height / cell))
   for (let y = 2; y < height - 2; y++) {
     for (let x = 2; x < width - 2; x++) {
@@ -36,11 +38,35 @@ function regions(pixels: Uint8ClampedArray, height: number) {
       const up = pixels[p - 8 * width + 1]! < dark, down = pixels[p + 8 * width + 1]! < dark
       if (!(left && right) && !(up && down) && !(yellow && (left || right || up || down))) continue
       ink[i] = yellow ? 2 : 1
+      strokes[y] = strokes[y]! + 1
+      first[y] = Math.min(first[y]!, x)
+      last[y] = x
       const index = Math.floor(y / cell) * columns + Math.floor(x / cell)
       grid[index] = grid[index]! + 1
     }
   }
+  // A long ticker has many outlined strokes spread across several consecutive
+  // rows. Measure those rows directly, ignoring isolated highlights above/below.
+  let start = height, end = 0, rows = 0
+  for (let y = 0; y < height; y++) {
+    if (strokes[y]! < 24 || last[y]! - first[y]! < width / 3) continue
+    if (y - end > 7) {
+      if (rows >= 5) break
+      start = height
+      rows = 0
+    }
+    start = Math.min(start, y)
+    end = y + 1
+    rows++
+  }
   const found: Region[] = []
+  if (rows >= 5 && end - start <= 32) {
+    // A smaller second line may have fewer strokes than the main headline.
+    for (let y = end; y < height && y - end <= 7 && y - start < 32; y++) {
+      if (strokes[y]! >= 12 && last[y]! - first[y]! >= width / 5) end = y + 1
+    }
+    return { found, ink, banner: { top: start, bottom: end } }
+  }
   for (let start = 0; start < grid.length; start++) {
     if (grid[start]! < 2) continue
     const queue = [start]
@@ -70,7 +96,7 @@ function regions(pixels: Uint8ClampedArray, height: number) {
     }
     if (box.ink >= 10) found.push(box)
   }
-  return { found, ink }
+  return { found, ink, banner: undefined }
 }
 
 type Sample = ReturnType<typeof regions>
@@ -85,7 +111,7 @@ function repeats(box: Region, now: Sample, previous: Sample) {
       if (now.ink[i]) offsets.push(i)
     }
   }
-  for (let dx = -12; dx <= 12; dx++) {
+  for (let dx = -36; dx <= 36; dx++) {
     let matches = 0
     for (const i of offsets) {
       const x = i % width + dx
@@ -101,59 +127,42 @@ export function createMaskDetector() {
   canvas.width = width
   const context = canvas.getContext('2d', { willReadFrequently: true })
   let previous: Sample | undefined
+  let lastBand: { top: number; bottom: number } | undefined
   return {
-    reset() { previous = undefined },
+    reset() { previous = undefined; lastBand = undefined },
     sample(video: HTMLVideoElement): MaskBox[] {
       if (!context) throw new Error('Canvas unavailable')
       const fullHeight = width * video.videoHeight / video.videoWidth
       const height = Math.ceil(fullHeight * 0.22)
-      if (canvas.height !== height) { canvas.height = height; previous = undefined }
+      if (canvas.height !== height) { canvas.height = height; previous = undefined; lastBand = undefined }
       context.drawImage(video, 0, 0, video.videoWidth, height * video.videoWidth / width, 0, 0, width, height)
       const current = regions(context.getImageData(0, 0, width, height).data, height)
       const last = previous
       previous = current
-      const boxes: Region[] = []
-      const covered = new Set<Region>()
-      // Start with the strongest coloured anchors so their white text is
-      // included only once and overlapping blur layers do not stack.
-      for (const line of current.found.sort((a, b) => b.yellow - a.yellow)) {
-        if (covered.has(line)) continue
+      // A scrolling banner can split into many disconnected words. Use their
+      // vertical extent only, so the moving text never crosses a gap in the mask.
+      let top = current.banner?.top ?? height, bottom = current.banner?.bottom ?? 0
+      for (const line of current.found) {
         const w = line.right - line.left, h = line.bottom - line.top
         if (w < 18 || h < 4 || h > 34 || w < h * 1.45 || line.ink < 24) continue
         const coloured = line.yellow >= 18 && line.yellow >= line.ink * 0.08
         if (!coloured && (w < h * 2.2 || line.ink < w * h * 0.045 || !last || !repeats(line, current, last))) continue
-        const box = { ...line }
-        // Small corner logos often have a much fainter address underneath.
+        top = Math.min(top, line.top)
+        bottom = Math.max(bottom, line.bottom)
         if (!coloured && w < width / 4 && h <= 14 && (line.left < 24 || line.right > width - 24)) {
-          box.bottom += h
+          bottom = Math.max(bottom, line.bottom + h)
         }
-        // A ticker can have gaps between phrases and a second line of white text.
-        // Grow from the detected text until no more aligned fragments touch it.
-        covered.add(line)
-        let changed = true
-        while (changed) {
-          changed = false
-          for (const part of current.found) {
-            if (covered.has(part) || part.bottom - part.top > 26 || part.ink < 12) continue
-            if (Math.max(box.bottom, part.bottom) - Math.min(box.top, part.top) > 32) continue
-            const gapX = Math.max(box.left - part.right, part.left - box.right)
-            const gapY = Math.max(line.top - part.bottom, part.top - line.bottom)
-            if (gapY > 7 || gapX > (gapY <= -3 && coloured ? 60 : 12)) continue
-            box.left = Math.min(box.left, part.left)
-            box.right = Math.max(box.right, part.right)
-            box.top = Math.min(box.top, part.top)
-            box.bottom = Math.max(box.bottom, part.bottom)
-            covered.add(part)
-            changed = true
-          }
-        }
-        boxes.push(box)
       }
-      return boxes.map(box => {
-        const x = Math.max(0, box.left - 10), y = Math.max(0, box.top - 4)
-        return { x: x / width, y: y / fullHeight, w: (Math.min(width, box.right + 10) - x) / width,
-          h: (Math.min(height, box.bottom + 4) - y) / fullHeight }
-      })
+      if (bottom <= top) { lastBand = undefined; return [] }
+      // Keep the taller extent across adjacent samples of the same banner.
+      const prior = lastBand
+      lastBand = { top, bottom }
+      if (prior && prior.bottom >= top && prior.top <= bottom) {
+        top = Math.min(top, prior.top)
+        bottom = Math.max(bottom, prior.bottom)
+      }
+      const y = Math.max(0, top - 4)
+      return [{ x: 0, w: 1, y: y / fullHeight, h: (Math.min(height, bottom + 5) - y) / fullHeight }]
     }
   }
 }
