@@ -6,7 +6,7 @@ async function login(page: Page) {
   await page.getByLabel('邮箱').fill(process.env.YTV_E2E_EMAIL || 'test@example.com');
   await page.getByLabel('密码', { exact: true }).fill(process.env.YTV_E2E_PASSWORD || 'Yueli-local-development-2026');
   await page.getByRole('button', { name: '登录', exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
 }
 
 test('source recommendation persists and reaches viewer choices', async ({ page }, info) => {

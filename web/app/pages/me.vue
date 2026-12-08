@@ -21,7 +21,7 @@ const actions = [
 
 <template>
   <div class="mx-auto my-5 w-full max-w-xl space-y-4 px-4">
-    <ConsumerAccountPanel :site-name="siteMeta?.name || 'YTV'" :can-manage="canManage === true" :context-actions="actions" manage-to="/manage" manage-label="管理后台" />
+    <ConsumerAccountPanel :site-name="siteMeta?.name || 'YTV'" :can-manage="canManage === true" :context-actions="actions" manage-to="/manage" />
     <UButton v-if="!loggedIn" to="/history" icon="i-tabler-history" trailing-icon="i-tabler-chevron-right" color="neutral" variant="outline" block class="justify-between">播放历史</UButton>
     <section class="space-y-3 rounded-xl border border-default bg-default p-4" aria-labelledby="ytv-viewer-sources">
       <h2 id="ytv-viewer-sources" class="text-sm font-semibold">来源设置</h2>

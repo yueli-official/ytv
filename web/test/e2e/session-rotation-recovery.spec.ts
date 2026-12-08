@@ -21,7 +21,7 @@ async function login(page: Page) {
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
 }
 
 test("product session survives a committed refresh whose response was lost across Consumer restart", async ({ page, context }) => {

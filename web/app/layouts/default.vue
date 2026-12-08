@@ -12,7 +12,7 @@ const {data:siteMeta}=await useAsyncData('ytv-site-meta',()=>api.meta());
 const siteName=computed(()=>siteMeta.value?.name||'YTV');
 const { data: branding } = useNuxtData<{ logoUrl: string }>("ytv-branding");
 const logoUrl = computed(() => branding.value?.logoUrl === "/favicon.svg" ? "" : branding.value?.logoUrl);
-const accountActions:readonly AccountMenuAction[]=[{label:'播放历史',icon:'i-tabler-history',to:'/history'},{label:'管理后台',icon:'i-tabler-shield-cog',to:'/manage'}];
+const accountActions:readonly AccountMenuAction[]=[{label:'播放历史',icon:'i-tabler-history',to:'/history'},{label:'控制台',icon:'i-tabler-layout-dashboard',to:'/manage'}];
 </script>
 <template>
  <div class="ytv-public min-h-dvh text-white" :class="{'mp-immersive':mobile&&immersive}">

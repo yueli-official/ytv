@@ -90,14 +90,10 @@ const selectionCount = computed(() => collection.value.selection.count);
 const selectedSourceKeys = computed(() => collection.value.selection.mode === "keys" ? collection.value.selection.keys : []);
 const panelState = computed<CollectionPanelState>(() => collection.value.issue ? "error" : ["idle", "loading", "refreshing"].includes(collection.value.loadState) ? "loading" : "ready");
 const sourceControls = computed<CollectionControl[]>(() => [
-  { kind: "select", id: "enabled", label: "参与搜索", value: query.value.enabled, options: [{ label: "全部", value: "all" }, { label: "已启用", value: "yes" }, { label: "未启用", value: "no" }], icon: "i-tabler-search" },
-  { kind: "select", id: "homeVisible", label: "首页展示", value: query.value.homeVisible, options: [{ label: "全部", value: "all" }, { label: "已展示", value: "yes" }, { label: "未展示", value: "no" }], icon: "i-tabler-home" }
+  { kind: "select", id: "enabled", label: "参与搜索", defaultValue: defaultQuery.enabled, value: query.value.enabled, options: [{ label: "全部", value: "all" }, { label: "已启用", value: "yes" }, { label: "未启用", value: "no" }], icon: "i-tabler-search" },
+  { kind: "select", id: "homeVisible", label: "首页展示", defaultValue: defaultQuery.homeVisible, value: query.value.homeVisible, options: [{ label: "全部", value: "all" }, { label: "已展示", value: "yes" }, { label: "未展示", value: "no" }], icon: "i-tabler-home" }
 ]);
 const activeFilterCount = computed(() => Number(query.value.enabled !== "all") + Number(query.value.homeVisible !== "all"));
-const activeFilters = computed(() => [
-  query.value.enabled !== "all" ? `参与搜索：${query.value.enabled === "yes" ? "已启用" : "未启用"}` : "",
-  query.value.homeVisible !== "all" ? `首页展示：${query.value.homeVisible === "yes" ? "已展示" : "未展示"}` : ""
-].filter(Boolean));
 const messages: CollectionPanelMessages = {
   searchPlaceholder: "搜索来源名称、标识或类型", searchAction: "搜索来源", filtersAction: "筛选",
   activeFilters: (count) => `${count} 个筛选条件`, clearFilters: "清除筛选", selectPage: "选择本页来源",
@@ -349,6 +345,13 @@ const sourceToolItems = computed(() => [[
   { label: "启用搜索可用来源", icon: "i-tabler-circle-check", onSelect: () => void reconcileAvailability("enable") },
   { label: "停用搜索不可用来源", icon: "i-tabler-circle-x", onSelect: () => void reconcileAvailability("disable") }
 ]]);
+const trafficSiteUrl = useRuntimeConfig().public.trafficSiteUrl;
+const searchReportUrl = computed(() => {
+  if (!trafficSiteUrl) return "";
+  const url = new URL(trafficSiteUrl);
+  url.searchParams.set("tab", "search");
+  return url.href;
+});
 </script>
 
 <template>
@@ -356,6 +359,7 @@ const sourceToolItems = computed(() => [[
 
     <template #subtitle>管理已批准的来源，字段修改后自动保存。</template>
     <template #actions>
+      <UButton v-if="searchReportUrl" :to="searchReportUrl" external label="查看搜索分析" icon="i-tabler-chart-line" variant="outline" />
       <div class="flex flex-wrap items-center justify-end gap-2">
         <span v-if="probeSummary" class="text-xs text-muted" role="status">{{ probeSummary }}</span>
         <UDropdownMenu :items="sourceToolItems"><UButton label="来源工具" icon="i-tabler-tool" color="neutral" variant="outline" :loading="probingAll || toolsPending" /></UDropdownMenu>
@@ -372,11 +376,14 @@ const sourceToolItems = computed(() => [[
       @toggle-page="togglePage" @toggle-item="toggleOne" @clear-selection="clearSelection"
       @page-change="page = $event" @page-size-change="pageSize = $event; page = 1"
     >
-      <template #active-filters>
-        <div class="flex flex-wrap items-center gap-2">
-          <UBadge v-for="filter in activeFilters" :key="filter" :label="filter" color="neutral" variant="soft" size="sm" />
-          <UButton label="清除筛选" color="neutral" variant="link" size="xs" @click="clearFilters" />
-        </div>
+      <template #filter-actions="{ quickKeys }">
+        <template v-for="control in sourceControls" :key="control.id">
+          <UButton v-if="control.kind === 'select' && control.value !== 'all' && !quickKeys.includes(control.id)"
+            :label="control.label + ' · ' + control.options.find(option => option.value === control.value)?.label"
+            :aria-label="'清除' + control.label" trailing-icon="i-tabler-x" color="neutral" variant="soft" size="xs"
+            @click="changeControl(control.id, 'all')" />
+        </template>
+        <UButton v-if="activeFilterCount" label="重置" color="neutral" variant="ghost" size="sm" @click="clearFilters" />
       </template>
       <template #columns>
         <span class="text-xs font-medium text-muted xl:hidden">来源配置</span>

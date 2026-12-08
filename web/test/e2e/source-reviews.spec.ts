@@ -8,7 +8,7 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
   await page.getByLabel('邮箱').fill(process.env.YTV_E2E_EMAIL || 'test@example.com');
   await page.getByLabel('密码', { exact: true }).fill(process.env.YTV_E2E_PASSWORD || 'Yueli-local-development-2026');
   await page.getByRole('button', { name: '登录', exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
   } else { await page.goto('/'); }
   const sources = (await (await page.request.get('/api/v1/sources')).json()).items;
   const source = sources.find((s: { key: string }) => s.key === 'zuid') || sources[0];

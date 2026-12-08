@@ -11,12 +11,11 @@ const messages: AdminShellMessages = {
 };
 
 const navigation = computed<readonly AdminNavigationItem[]>(() => [
-  { label: "控制台", icon: "i-tabler-layout-dashboard", to: "/manage", active: route.path === "/manage" },
   { label: "数据源", icon: "i-tabler-plug-connected", to: "/manage/sources", active: route.path.startsWith("/manage/sources") },
   { label: "站点设置", icon: "i-tabler-adjustments-horizontal", to: "/manage/settings", active: route.path.startsWith("/manage/settings") }
 ]);
 
-const currentLabel = computed(() => navigation.value.find((item) => item.active)?.label || "控制台");
+const currentLabel = computed(() => navigation.value.find((item) => item.active)?.label || "管理后台");
 const { loggedIn: headerLoggedIn } = useAuth();
 </script>
 

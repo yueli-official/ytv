@@ -14,7 +14,7 @@ async function login(page: Page) {
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
 }
 
 test("settings uses the shared canvas page hierarchy", async ({ page }) => {
@@ -37,7 +37,7 @@ test("shared console shell renders without hydration or component warnings", asy
   await expect(page.locator("[data-admin-console]")).toBeVisible();
   await expect(page.locator("[data-admin-console-canvas]")).toBeVisible();
   await expect(page.getByRole("link", { name: "查看搜索分析" })).toHaveAttribute("href", /\/sites\/tv\?tab=search$/u);
-  await expect(page.getByRole("link", { name: "管理数据源" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "数据源", exact: true })).toBeVisible();
 
   if ((page.viewportSize()?.width || 0) >= 1024) {
     const sidebar = page.locator("[data-admin-sidebar-appearance]");
@@ -72,9 +72,10 @@ test("source collection supports CRUD auto-save and bulk probing in aligned colu
   await expect(bulkRegion.getByRole("button", { name: "应用" })).toBeDisabled();
   await bulkRegion.getByRole("button", { name: "清除选择" }).click();
 
-  await page.getByRole("button", { name: "筛选" }).click();
-  await expect(page.getByText("参与搜索", { exact: true }).last()).toBeVisible();
-  await expect(page.getByText("首页展示", { exact: true }).last()).toBeVisible();
+  const filters = page.getByRole("button", { name: /^(更多)?筛选$/ });
+  if (await filters.isVisible()) await filters.click();
+  await expect(page.getByRole("combobox", { name: "参与搜索" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "首页展示" })).toBeVisible();
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "添加数据源" }).click();

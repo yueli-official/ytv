@@ -5,7 +5,7 @@ async function login(page: Page) {
   await page.getByLabel("邮箱").fill(process.env.YTV_E2E_EMAIL || "test@example.com");
   await page.getByLabel("密码", { exact: true }).fill(process.env.YTV_E2E_PASSWORD || "Yueli-local-development-2026");
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
 }
 
 test("account progress resumes on a browser with no local history", async ({ page }) => {
@@ -45,11 +45,6 @@ test("admin source catalog failure offers retry instead of false empty success",
   let fail = true;
   await page.route("**/api/v1/admin/source-catalog", route => fail ? route.fulfill({ status: 503, contentType: "application/problem+json", body: JSON.stringify({ status: 503, code: "ytv.unavailable", title: "Unavailable" }) }) : route.continue());
   await page.goto("/manage", { waitUntil: "networkidle" });
-  // Client navigation keeps the fault at the browser's API boundary.
-  if ((page.viewportSize()?.width || 0) < 1024) {
-    await page.getByRole("button", { name: "打开侧边栏", exact: true }).click();
-  }
-  await page.getByRole("link", { name: "数据源", exact: true }).filter({ visible: true }).click();
   await page.getByRole("button", { name: "添加数据源", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "添加数据源" });
   await expect(dialog.getByText("来源目录暂时不可用", { exact: true })).toBeVisible();

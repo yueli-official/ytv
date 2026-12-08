@@ -14,15 +14,15 @@ async function login(page: Page) {
   await page.getByLabel("邮箱").fill(email);
   await page.getByLabel("密码", { exact: true }).fill(password);
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await page.waitForURL(/\/manage(?:\?|$)/u);
+  await page.waitForURL(/\/manage\/sources(?:\?|$)/u);
 }
 
 test("bootstrap administrator reaches the shared shell and central traffic link", async ({ page }) => {
   await login(page);
   await expect(page.locator("[data-admin-shell]")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "控制台" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "数据源" })).toBeVisible();
   await expect(page.getByRole("link", { name: "查看搜索分析" })).toHaveAttribute("href", /\/sites\/tv\?tab=search$/u);
-  await expect(page.getByRole("link", { name: "管理数据源" })).toHaveAttribute("href", "/manage/sources");
+  await expect(page).toHaveURL(/\/manage\/sources$/u);
   const cookies = await page.context().cookies();
   expect(cookies.some((cookie) => /^ys_ytv-main_[0-9a-f]{12}$/u.test(cookie.name))).toBe(true);
 });

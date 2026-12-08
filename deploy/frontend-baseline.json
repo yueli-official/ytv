@@ -1,16 +1,16 @@
 {
   "schemaVersion": 1,
-  "baselineSha256": "553533e045e6cc7b7ed3ab1b79850866535dc7a652fd44624f35b494582d63f3",
+  "baselineSha256": "e2bfae3b2d2e25a1c5abaa5c166c78e98001b567e3034c5303f76358ad6df500",
   "packages": {
     "@yueli/asset-nuxt": {
       "repository": "asset",
-      "version": "0.8.1-preview.20261202.diagnostics.1",
-      "sha256": "ef9bbe5fd944c8dc6aa1d59218ef0a0847a8b4adbec41816e2e141eef10a374e"
+      "version": "0.8.1-preview.20261208.admin.3",
+      "sha256": "6aa89ddf30b8f96c536913747d3e7a60f738c2ab7cc6436ea085ced3c1855265"
     },
     "@yueli/content-nuxt": {
       "repository": "foundation",
-      "version": "0.3.10-preview.20261201.directory.1",
-      "sha256": "eb495577207dd9c14a5953be6ed62a33897b9743f84e3ef6b3e5e859dea36751"
+      "version": "0.3.10-preview.20261208.admin.3",
+      "sha256": "c09ea28083d49fc257feed750b45b31440f611b8cc36495f44f6a99bbcf1945d"
     },
     "@yueli/discovery-nuxt": {
       "repository": "foundation",
@@ -29,8 +29,8 @@
     },
     "@yueli/identity-nuxt": {
       "repository": "identity",
-      "version": "0.4.1-preview.20261201.directory.1",
-      "sha256": "1b8f97d76e578cb6080ca65c14f436e78e994073dcc3eef16e1f40fe13b93dde"
+      "version": "0.4.1-preview.20261208.admin.3",
+      "sha256": "ca971c35e30fbe8d3acc85e5b69c2b32bf13e7dad80082a7a14a1377943e4373"
     },
     "@yueli/nuxt-runtime": {
       "repository": "foundation",
@@ -49,13 +49,13 @@
     },
     "@yueli/traffic-nuxt": {
       "repository": "foundation",
-      "version": "0.1.2",
-      "sha256": "602f0caabda50ce58000fac4aaa21148145ac4c9c0e9159b5bef41dbaded7d94"
+      "version": "0.2.0",
+      "sha256": "488358e71ad9bb5e3b57cace6dffeec827a1f3aef83476302bc164a2b6c07a69"
     },
     "@yueli/ui": {
       "repository": "foundation",
-      "version": "0.17.1-preview.20261201.directory.1",
-      "sha256": "c620aa28d6840a1b5ceba7a12ce5a3f14812ea4ce7d67b6193d3a916ecf79165"
+      "version": "0.18.0-preview.20261208.admin.3",
+      "sha256": "97508137ae53eea100c6edb2281f0de11d3ee4a9e5079e868c88cc1f50b4eaff"
     }
   }
 }

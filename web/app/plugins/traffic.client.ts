@@ -1,3 +1,4 @@
+import { trafficReferrer } from "@yueli/traffic-nuxt/referrer";
 import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
 import { browserVisitorID } from "~/utils/visitor";
 
@@ -9,7 +10,7 @@ export default defineNuxtPlugin(() => {
   async function record(path: string) {
     if (!path.startsWith("/") || path.startsWith("/manage") || path.startsWith("/auth") || path.startsWith("/api/")) return;
     if (lastPath === path) return;
-    const referrer = lastPath ? "internal" : document.referrer ? new URL(document.referrer).hostname : "";
+    const referrer = lastPath ? "internal" : trafficReferrer(document.referrer, window.location.href);
     lastPath = path;
     await api.recordPageView({
       eventId: createBrowserUUID(),
