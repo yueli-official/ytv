@@ -55,7 +55,7 @@ type PlayerMedia = HTMLElement & PlaybackMedia & {
   buffered: TimeRanges;
   load(): void;
   playbackRate: number; volume: number; muted: boolean; loop: boolean;
-  engine?: { media: HTMLMediaElement | null; stopLoad(): void } | null;
+  engine?: { media: HTMLMediaElement | null; stopLoad(): void };
 };
 let currentMedia: PlayerMedia | null = null;
 const maskMedia = shallowRef<PlayerMedia | null>(null);
