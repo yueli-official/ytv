@@ -18,7 +18,8 @@ const keyboard = {
     { label: '前后跳转', keys: ['←', '→'], content: '快退或快进 10 秒。' },
     { label: '播放暂停', keys: ['空格'], content: '播放或暂停。' },
     { label: '全屏', keys: ['F'], content: '进入或退出全屏。' },
-    { label: '静音', keys: ['M'], content: '静音或恢复声音。' }
+    { label: '音量', content: '拖动喇叭旁的音量条，或在画面上滚动鼠标滚轮。' },
+    { label: '静音', keys: ['M'], content: '点击喇叭或按 M 静音，再次操作恢复声音。' }
   ] as HelpAction[]
 };
 const sections = computed(() => mobile.value ? [touch, keyboard] : [keyboard, touch]);

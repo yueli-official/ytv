@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
   <div class="absolute inset-0 bg-black" :data-player-state="snapshot.state">
     <media-i18n lang="zh" class="block size-full">
       <component :is="'ytv-video-player'" ref="player" orientation-lock-type="landscape" :poster="poster || undefined" class="block size-full">
-        <ytv-video-skin ref="skin" class="ytv-player-skin" :data-editing-masks="editingMasks || undefined" :style="{ touchAction: panelOpen ? 'pan-y' : 'none' }">
+        <ytv-video-skin ref="skin" class="ytv-player-skin" :data-mobile="mobile || undefined" :data-editing-masks="editingMasks || undefined" :style="{ touchAction: panelOpen ? 'pan-y' : 'none' }">
           <VideoMaskLayer v-if="maskMedia && (editingMasks || masks.mode !== 'off')" :key="JSON.stringify([maskKey, episodeKey])" slot="masks"
             :media="maskMedia" :settings="masks" :editing="editingMasks" :mirror="settings.mirror"
             @save="finishMasks" @cancel="finishMasks()" @unavailable="maskUnavailable = $event" />

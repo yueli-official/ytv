@@ -39,6 +39,51 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     const popupLayout = document.createElement('style');
     popupLayout.textContent = ':host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}@media(max-width:640px){.ytv-settings-menu{min-width:min(260px,calc(100vw - 24px))}slot[name=picture-settings]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
     template.content.append(popupLayout);
+    // Desktop uses the SDK slider inline. Mobile adjusts volume with gestures.
+    const volumePopup = template.content.querySelector('media-volume-popover')!;
+    const volume = volumePopup.querySelector('media-volume-slider')!;
+    template.content.querySelector('media-mute-button')!.removeAttribute('commandfor');
+    volume.setAttribute('label', '音量');
+    volume.append(document.createElement('media-slider-value'));
+    volumePopup.replaceWith(volume);
+    const volumeLayout = document.createElement('style');
+    volumeLayout.textContent = `
+      .video-controls-start .media-volume-slider[data-orientation="horizontal"] {
+        flex: none;
+        width: clamp(56px, 18cqw, 96px);
+        min-width: 0;
+        --media-slider-height: 40px;
+        touch-action: none;
+      }
+      :host([data-mobile]) .video-controls-start media-mute-button,
+      :host([data-mobile]) .video-controls-start media-mute-button + media-tooltip,
+      :host([data-mobile]) .video-controls-start media-volume-slider,
+      .media-volume-slider[hidden] { display: none; }
+      .media-volume-slider media-slider-value {
+        position: absolute;
+        bottom: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 4px 8px;
+        border-radius: 6px;
+        background: rgb(0 0 0 / 78%);
+        color: white;
+        font: 500 13px/1.4 system-ui, sans-serif;
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+        visibility: hidden;
+      }
+      .media-volume-slider:is(:active, [data-dragging], :has(:focus-visible)) media-slider-value {
+        visibility: visible;
+      }
+      @container media-root (width < 42rem) {
+        .media-volume-slider media-slider-value { bottom: calc(100% + 30px); }
+      }
+      @media (hover: hover) {
+        .media-volume-slider:hover media-slider-value { visibility: visible; }
+      }
+    `;
+    template.content.append(volumeLayout);
     const play = template.content.querySelector('.video-controls-start media-play-button')!;
     const previous = document.createElement('slot');
     previous.name = 'previous-episode';

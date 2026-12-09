@@ -16,7 +16,7 @@ async function openFilm(page: Page) {
 test('holding the picture uses temporary 2x and release restores the saved speed', async ({page},info)=>{
  test.setTimeout(60000);
  const video = await openFilm(page);
- const box = (await page.locator('video-neutral-skin').boundingBox())!;
+ const box = (await video.boundingBox())!;
  const x=box.x+box.width/2,y=box.y+box.height*0.4;
  const touch=info.project.name==='mobile'?await page.context().newCDPSession(page):null;
  if(touch) await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
@@ -66,7 +66,7 @@ test('keyboard and double-tap skip ten seconds without a second seek handler',as
 test('fullscreen hold feedback stays visible and holding a control never accelerates',async({page},info)=>{
  test.skip(info.project.name==='mobile','Native phone fullscreen needs device verification.');
  const video=await openFilm(page);
- const settings=page.locator('video-neutral-skin').getByRole('button',{name:'设置',exact:true});
+ const settings=page.locator('[data-player-state]').getByRole('button',{name:'设置',exact:true});
  const settingsBox=(await settings.boundingBox())!;
  await page.mouse.move(settingsBox.x+settingsBox.width/2,settingsBox.y+settingsBox.height/2);
  await page.mouse.down();
