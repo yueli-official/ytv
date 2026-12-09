@@ -21,7 +21,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import { bindPlayerPicture, defaultPlayerSettings, playerSettingsKey, readPlayerSettings } from '~/utils/player-picture';
 import { audioBalanceTarget, createAudioBalance, type AudioBalanceMode } from '~/utils/audio-balance';
 
-const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; previousEpisodeKey?: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
+const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
 const emit = defineEmits<{ ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; lights: [off: boolean] }>();
 const { mobile } = usePublicLayout();
 const settings = ref(defaultPlayerSettings());
@@ -352,14 +352,9 @@ onBeforeUnmount(() => {
             <span v-if="key === 'masks'" class="ytv-mask-state" :class="{ active: masks.mode !== 'off' }">{{ { off: '关闭', auto: '智能', manual: '手动' }[masks.mode] }}</span>
             <UIcon name="i-tabler-chevron-right" class="ytv-entry-arrow size-4 text-white/55" />
           </component>
-          <template v-if="fullscreenActive && playbackLink">
-            <button v-if="previousEpisodeKey" slot="previous-episode" type="button" class="ytv-player-button episode-control" aria-label="上一集" title="上一集" @click="switchEpisode(previousEpisodeKey)">
-              <UIcon name="i-tabler-player-skip-back-filled" class="size-5" />
-            </button>
-            <button v-if="nextEpisodeKey" slot="next-episode" type="button" class="ytv-player-button episode-control" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
-              <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
-            </button>
-          </template>
+          <button v-if="fullscreenActive && playbackLink && nextEpisodeKey" slot="next-episode" type="button" class="ytv-player-button episode-control" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
+            <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
+          </button>
           <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" class="ytv-player-button episode-control" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
           <div v-if="mobile && fullscreenActive" class="ytv-fullscreen-header"><button type="button" class="ytv-player-button" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
           <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率失败，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>

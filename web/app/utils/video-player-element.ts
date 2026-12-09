@@ -85,11 +85,8 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     `;
     template.content.append(volumeLayout);
     const play = template.content.querySelector('.video-controls-start media-play-button')!;
-    const previous = document.createElement('slot');
-    previous.name = 'previous-episode';
     const next = document.createElement('slot');
     next.name = 'next-episode';
-    play.before(previous);
     play.after(next);
     const episodeSlot = document.createElement('slot');
     episodeSlot.name = 'episodes-control';
