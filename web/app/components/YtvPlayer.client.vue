@@ -55,7 +55,7 @@ type PlayerMedia = HTMLElement & PlaybackMedia & {
   buffered: TimeRanges;
   load(): void;
   playbackRate: number; volume: number; muted: boolean; loop: boolean;
-  engine?: { media: HTMLMediaElement | null };
+  engine?: { media: HTMLMediaElement | null; stopLoad(): void } | null;
 };
 let currentMedia: PlayerMedia | null = null;
 const maskMedia = shallowRef<PlayerMedia | null>(null);
@@ -283,8 +283,15 @@ onMounted(() => {
           finally { clearTimeout(timeout); }
         }
         if (!released) {
-          if (manifest.engine === "hls") element.source = prepared.source;
-          else element.src = manifest.url;
+          if (manifest.engine === "hls") {
+            const previous = element.source;
+            element.source = prepared.source;
+            // Video.js ignores an unchanged source. Reconnecting to the same
+            // URL must restart loading, unless a new preload loader already did.
+            if (previous?.src === prepared.source.src && previous?.engine === prepared.source.engine) {
+              element.load();
+            }
+          } else element.src = manifest.url;
         }
       });
       return { media: element, destroy: () => {
@@ -304,10 +311,15 @@ onMounted(() => {
         gestures.dispose();
         releasePreferences();
         element.pause();
-        if (manifest.engine === "hls") element.source = null;
-        element.removeAttribute("src");
-        element.removeAttribute("crossorigin");
-        if (manifest.engine === "direct") element.load();
+        if (manifest.engine === "hls") {
+          // Keep the attached player until the next source is ready. Clearing
+          // source makes hls.js resolve the empty URL to the watch page.
+          element.engine?.stopLoad();
+        } else {
+          element.removeAttribute("src");
+          element.removeAttribute("crossorigin");
+          element.load();
+        }
         prepared.dispose();
       } };
     },
