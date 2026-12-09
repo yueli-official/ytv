@@ -1,5 +1,20 @@
 import type { TitleResponse } from "../types/ytv";
 
+function episodeNumber(title: string) {
+  return title.trim().match(/^(?:第\s*|EP\.?\s*)?(\d{1,4})(?:\s*[集话話期])?$/iu)?.[1];
+}
+
+export function episodeList(episodes: TitleResponse["episodes"], movie: boolean) {
+  // Decide once for the whole line so changing the visible range keeps the same layout.
+  const titled = movie || episodes.some(episode => !episodeNumber(episode.title));
+  function label(title: string) {
+    if (movie) return title.replace(/^第\s*1\s*集$/u, "正片") || "正片";
+    if (titled) return title;
+    return episodeNumber(title)!.padStart(2, "0");
+  }
+  return { titled, label };
+}
+
 export function titleLines(title?: TitleResponse | null) {
   const lines = new Map<string, { key: string; name: string; episodes: TitleResponse["episodes"] }>();
   for (const episode of title?.episodes || []) {

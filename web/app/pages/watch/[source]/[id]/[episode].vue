@@ -15,8 +15,14 @@ const detailTabs = [
   { label: '剧情简介', value: 'summary', slot: 'summary' },
   { label: '播放帮助', value: 'help', slot: 'help' }
 ];
-const player = ref<{ enterFullscreen: () => Promise<void>; openEpisodes: () => void; openMasks: () => void; turnLightsOn: () => void } | null>(null);
-function enterFullscreen() { void player.value?.enterFullscreen(); }
+const player = ref<{ enterFullscreen: () => Promise<void>; play: () => void; openMasks: () => void; turnLightsOn: () => void } | null>(null);
+const mobileEpisodesOpen = ref(false);
+const mobileEpisodesId = useId();
+const playerRegion = ref<HTMLElement | null>(null);
+function enterFullscreen() {
+  mobileEpisodesOpen.value = false;
+  void player.value?.enterFullscreen();
+}
 definePageMeta({ colorMode: "dark", key: route => `watch:${route.params.source}:${route.params.id}` });
 import { ytvFailureMessage } from "~/utils/ytv-failure";
 import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
@@ -51,8 +57,19 @@ const nextEpisode = computed(() => !movie.value && episodeIndex.value >= 0 ? epi
 const previousEpisode = computed(() => !movie.value && episodeIndex.value > 0 ? episodes.value[episodeIndex.value - 1] : undefined);
 const rangeStart = ref(0);
 const ranges = computed(() => Array.from({ length: Math.ceil(episodes.value.length / 50) }, (_, index) => ({ label: `${index * 50 + 1}–${Math.min((index + 1) * 50, episodes.value.length)} 集`, value: index * 50 })));
-const visibleEpisodes = computed(() => episodes.value.slice(rangeStart.value, rangeStart.value + 50));
-watch(episodeIndex, (index) => { rangeStart.value = Math.max(0, Math.floor(index / 50)) * 50; }, { immediate: true });
+function showCurrentRange() { rangeStart.value = Math.max(0, Math.floor(episodeIndex.value / 50)) * 50; }
+watch([episodeKey, episodeIndex], showCurrentRange, { immediate: true });
+function toggleMobileEpisodes() {
+  mobileEpisodesOpen.value = !mobileEpisodesOpen.value;
+  if (mobileEpisodesOpen.value) showCurrentRange();
+}
+function selectMobileEpisode(key: string) {
+  mobileEpisodesOpen.value = false;
+  if (key === episodeKey.value) player.value?.play();
+  if ((playerRegion.value?.getBoundingClientRect().top ?? 0) < 0) {
+    playerRegion.value?.scrollIntoView({ block: 'start' });
+  }
+}
 const lineOptions = computed(() => lines.value.map((line) => ({ label: line.name, value: line.key })));
 const selectedLine = computed({ get: () => currentLine.value?.key || "0", set: (key: string) => {
   const target = lines.value.find((line) => line.key === key);
@@ -87,8 +104,8 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
       <div v-if="pending" class="aspect-video max-h-[70vh] animate-pulse rounded-xl bg-white/5" role="status" aria-label="正在载入影片" />
       <UAlert v-else-if="error" color="error" title="影片暂时无法打开" :description="ytvFailureMessage(error, '请重试或返回搜索选择其他来源。')"><template #actions><UButton label="重试" @click="() => refresh()" /></template></UAlert>
       <div v-else-if="data" class="ytv-watch-grid" :class="{ wide: theatre }">
-        <section class="ytv-watch-player relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl" :class="{ 'is-lights-off': lightsOff }" aria-label="播放器区域">
-          <YtvPlayer v-if="currentEpisode" ref="player" :source-key="sourceKey" :external-id="externalId" :episode-key="episodeKey" :next-episode-key="nextEpisode?.key" :title="data.title.name" :episode-label="currentEpisodeTitle" :poster="data.title.imageUrl" :playlist-title="data.title" :episodes="episodes" :line-options="lineOptions" :line-key="selectedLine" :movie="movie" :playback-link="playbackLink" @line="selectedLine = $event" @lights="lightsOff = $event" @ended="nextEpisode && navigateTo(playbackLink(nextEpisode.key))" @started="recordPlaybackStart" @progress="syncProgress">
+        <section ref="playerRegion" class="ytv-watch-player relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl" :class="{ 'is-lights-off': lightsOff }" aria-label="播放器区域">
+          <YtvPlayer v-if="currentEpisode" ref="player" :source-key="sourceKey" :external-id="externalId" :episode-key="episodeKey" :previous-episode-key="previousEpisode?.key" :next-episode-key="nextEpisode?.key" :title="data.title.name" :episode-label="currentEpisodeTitle" :poster="data.title.imageUrl" :playlist-title="data.title" :episodes="episodes" :line-options="lineOptions" :line-key="selectedLine" :movie="movie" :playback-link="playbackLink" @line="selectedLine = $event" @lights="lightsOff = $event" @ended="nextEpisode && navigateTo(playbackLink(nextEpisode.key))" @started="recordPlaybackStart" @progress="syncProgress">
             <template #recovery>
               <UButton v-if="alternateEpisode" :to="playbackLink(alternateEpisode.key)" label="换条线路" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" />
               <UButton :to="{ path: '/search', query: { q: data.title.name } }" label="换个来源" icon="i-tabler-search" color="neutral" variant="outline" />
@@ -96,7 +113,7 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
           </YtvPlayer>
           <div v-else class="grid h-full place-items-center p-5 text-white/60">这个播放条目已不可用，请选择下方线路。</div>
         </section>
-        <Playlist v-if="!mobile && !theatre" v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="visibleEpisodes" :total="episodes.length" :line-options="lineOptions" :line-name="currentLine?.name" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink"/>
+        <Playlist v-if="!mobile && !theatre" v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="episodes" :line-options="lineOptions" :line-name="currentLine?.name" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink"/>
         <div class="ytv-watch-meta">
           <div class="min-w-0 space-y-3"><h1>{{ data.title.name }}<span class="ml-3 text-base font-normal text-white/75">{{ currentEpisodeTitle }}</span></h1><div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70"><p>{{ [data.title.year, data.title.category, data.title.language].filter(Boolean).join(' · ') }}</p><NuxtLink :to="titleLink" class="text-inherit no-underline hover:text-white">影片详情</NuxtLink><NuxtLink v-if="contextQuery.from" :to="contextQuery.from" class="text-inherit no-underline hover:text-white">返回搜索结果</NuxtLink></div></div>
           <div v-if="!mobile" class="flex flex-wrap gap-3">
@@ -108,8 +125,11 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
         <div v-if="mobile" class="mobile-watch-actions">
           <UButton label="全屏观看" icon="i-tabler-maximize" color="neutral" variant="outline" size="sm" @click="enterFullscreen" />
           <UButton v-if="nextEpisode" label="下一集" icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" variant="outline" size="sm" />
-          <UButton label="选集" icon="i-tabler-list" color="neutral" variant="outline" size="sm" @click="player?.openEpisodes()"/>
+          <UButton v-if="episodes.length > 1 || lines.length > 1" label="选集" icon="i-tabler-list" :color="mobileEpisodesOpen ? 'primary' : 'neutral'" :variant="mobileEpisodesOpen ? 'soft' : 'outline'" size="sm" :aria-expanded="mobileEpisodesOpen" :aria-controls="mobileEpisodesId" @click="toggleMobileEpisodes"/>
           <UButton :to="{path:'/search',query:{q:data.title.name}}" label="换源" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" size="sm"/>
+        </div>
+        <div v-if="mobile" v-show="mobileEpisodesOpen" :id="mobileEpisodesId" class="w-full px-4">
+          <Playlist v-if="mobileEpisodesOpen" inline-mobile v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="episodes" :line-options="lineOptions" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectMobileEpisode"/>
         </div>
         <aside class="ytv-playback-notice" aria-label="广告风险提醒">
           <UIcon name="i-tabler-shield-exclamation" class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
@@ -151,6 +171,10 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
 .ytv-watch-meta>div:last-child{flex-shrink:0}
 .mobile-watch-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
 .mobile-watch-actions :is(button,a){min-height:36px;padding:8px;font-size:12px}
+@media(max-width:359px){
+  .mobile-watch-actions{gap:4px}
+  .mobile-watch-actions :is(button,a){padding-inline:5px;gap:3px}
+}
 .ytv-watch-help{padding:0 16px;width:100%}
 .ytv-playback-notice{margin:0 16px}
 .ytv-watch-meta,.mobile-watch-actions{width:100%}

@@ -97,6 +97,7 @@
 .ytv-episode-heading h2 { font-size:30px; font-weight:600;  @media(min-width:768px) { font-size:24px; } }
 .ytv-episode-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; }
 .ytv-episode { display:flex; align-items:center; justify-content:center; gap:10px; min-height:54px; padding:10px; border:1px solid var(--ytv-line); border-radius:7px; background:#ffffff04; color:#eef3f7; font-size:17px; text-align:center; text-decoration:none;  @media(min-width:768px) { min-height:44px; font-size:14px; padding:8px; } }
+.ytv-episode.is-titled { grid-column:1/-1; justify-content:flex-start; text-align:left; overflow-wrap:anywhere; }
 .ytv-episode:hover { border-color:var(--ui-primary); }
 .ytv-episode.selected { background:var(--ytv-selected); border-color:color-mix(in srgb,var(--ui-primary) 33%,transparent); color:var(--ui-primary); }
 .ytv-history-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:24px; padding-block:32px 8px; }

@@ -6,22 +6,23 @@ test('mobile journey keeps source selection, history and a single player across 
  await page.goto('/',{waitUntil:'networkidle'});
  await expect(page.locator('[data-mobile-page=home]')).toBeVisible();
  await page.screenshot({path:info.outputPath('home.png'),fullPage:true});
- await page.getByRole('navigation',{name:'移动端主导航'}).getByRole('link',{name:'搜索',exact:true}).click();
+ await page.getByRole('navigation',{name:'移动主导航'}).getByRole('link',{name:'搜索',exact:true}).click();
  await page.getByLabel('搜索想看的影视').fill('霜线');await page.getByLabel('搜索想看的影视').press('Enter');
  await expect(page.getByRole('heading',{name:'霜线',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('search.png'),fullPage:true});
- await page.getByText('选择来源 · 1 个',{exact:true}).click();
- await page.getByRole('link',{name:'本地演示源',exact:true}).click();
+ const result=page.getByRole('article').filter({has:page.getByRole('heading',{name:'霜线',exact:true})});
+ await result.getByText('选择来源 · 1 个',{exact:true}).click();
+ await result.getByRole('link',{name:'本地演示源',exact:true}).click();
  await expect(page.locator('[data-mobile-page=title]')).toBeVisible();
  await page.screenshot({path:info.outputPath('title.png'),fullPage:true});
  await page.getByRole('link',{name:'播放正片',exact:true}).click();
  await expect(page.locator('[data-player-state]')).toHaveCount(1);
  const player=page.locator('[data-player-state]');await player.evaluate(el=>el.setAttribute('data-same-player','yes'));
  await page.getByRole('button',{name:'选集',exact:true}).click();
- await expect(page.getByRole('dialog')).toBeVisible();
- await page.screenshot({path:info.outputPath('watch-sheet.png'),fullPage:true});
- await page.keyboard.press('Escape');
- await expect(page.getByRole('dialog')).toHaveCount(0);
+ await expect(page.getByRole('combobox',{name:'播放线路'})).toBeVisible();
+ await page.screenshot({path:info.outputPath('watch-lines.png'),fullPage:true});
+ await page.getByRole('button',{name:'选集',exact:true}).click();
+ await expect(page.getByRole('combobox',{name:'播放线路'})).not.toBeVisible();
  await page.setViewportSize({width:1440,height:1000});
  await expect(page.locator('[data-same-player=yes]')).toHaveCount(1);
  await page.setViewportSize({width:390,height:844});
@@ -48,18 +49,19 @@ test('search state survives width changes without issuing another search',async(
  await page.screenshot({path:info.outputPath('search-resized.png'),fullPage:true});
 });
 
-test('mobile long-series selection closes the sheet and settings stay reachable',async({page},info)=>{
+test('mobile long-series selection closes the list and settings stay reachable',async({page},info)=>{
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/watch/fixture/long-voyage/61',{waitUntil:'networkidle'});
  await page.getByRole('button',{name:'选集',exact:true}).click();
- const sheet=page.getByRole('dialog');
- await expect(sheet.getByLabel('剧集范围')).toBeVisible();
- await expect(sheet.locator('[data-player-episode-row]')).toHaveCount(50);
+ const list=page.getByRole('region',{name:'选集',exact:true});
+ await expect(list.getByLabel('剧集范围')).toBeVisible();
+ await expect(list.getByRole('link')).toHaveCount(50);
+ await expect(list.locator('[aria-current="page"]')).toBeInViewport();
  await page.screenshot({path:info.outputPath('long-series.png'),fullPage:true});
- const target=sheet.locator('[data-player-episode-row]').first();
+ const target=list.getByRole('link').first();
  const href=await target.getAttribute('href');await target.click();
- await expect(sheet).toHaveCount(0);
- expect(new URL(page.url()).pathname).toBe(new URL(href!,page.url()).pathname);
+ await expect(list).not.toBeVisible();
+ await expect(page).toHaveURL(new URL(href!,page.url()).href);
  await expect(page.locator('[data-player-state]')).toHaveCount(1);
  await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByRole('button',{name:'来源设置',exact:true}).click();

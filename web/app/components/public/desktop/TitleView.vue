@@ -1,7 +1,9 @@
 <script setup lang="ts">
+import { episodeList } from "~/utils/title-lines";
 import type { useTitleView } from '~/composables/useTitleView';
 const props=defineProps<{view:ReturnType<typeof useTitleView>}>();
 const { isSingleFeature, titleLines, watchPath, searchReturnPath, browserProgress, mergeViewerProgress, ytvFailureMessage, route, api, loggedIn, returnTo, playbackLink, sourceKey, externalId, data, pending, error, refresh, selectedLine, rangeStart, lines, line, movie, episodes, ranges, history, posterFailed, summaryExpanded, toggleSummary, lineChosen, historyRequest, selectLine, applyHistory, revealResume, readHistory, resume, startKey, resumeTime }=toRefs(props.view);
+const listLayout = computed(() => episodeList(props.view.episodes, props.view.movie));
 </script>
 <template>
   <div class="ytv-detail min-h-[80dvh] text-white">
@@ -42,7 +44,7 @@ const { isSingleFeature, titleLines, watchPath, searchReturnPath, browserProgres
           </div>
           <div v-if="lines.length > 1" class="mb-4 flex flex-wrap gap-2" role="group" aria-label="播放线路"><UButton v-for="item in lines" :key="item.key" :label="item.name" :color="line?.key === item.key ? 'primary' : 'neutral'" :variant="line?.key === item.key ? 'solid' : 'ghost'" :aria-pressed="line?.key === item.key" @click="selectLine(item.key)" /></div>
           <div v-if="episodes.length" class="ytv-episode-grid">
-            <NuxtLink v-for="episode in episodes.slice(rangeStart, rangeStart + 50)" :key="episode.key" :to="playbackLink(episode.key)" :aria-label="episode.key === resume?.episodeKey ? `${episode.title}，上次观看` : episode.title" class="ytv-episode" :class="{ selected: episode.key === resume?.episodeKey }"><UIcon v-if="movie || episode.key === resume?.episodeKey" name="i-tabler-player-play-filled" class="size-5 shrink-0" />{{ movie ? episode.title.replace(/^第\s*1\s*集$/u, '正片') || '正片' : episode.title }}</NuxtLink>
+            <NuxtLink v-for="episode in episodes.slice(rangeStart, rangeStart + 50)" :key="episode.key" :to="playbackLink(episode.key)" :aria-label="episode.key === resume?.episodeKey ? `${episode.title}，上次观看` : episode.title" class="ytv-episode" :class="{ selected: episode.key === resume?.episodeKey, 'is-titled': listLayout.titled }"><UIcon v-if="movie || episode.key === resume?.episodeKey" name="i-tabler-player-play-filled" class="size-5 shrink-0" />{{ listLayout.label(episode.title) }}</NuxtLink>
           </div>
           <p v-else class="text-sm text-white/75">当前没有可播放的条目，可以尝试其他来源。</p>
         </section>

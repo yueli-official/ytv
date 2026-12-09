@@ -21,7 +21,7 @@ import type { RouteLocationRaw } from 'vue-router';
 import { bindPlayerPicture, defaultPlayerSettings, playerSettingsKey, readPlayerSettings } from '~/utils/player-picture';
 import { audioBalanceTarget, createAudioBalance, type AudioBalanceMode } from '~/utils/audio-balance';
 
-const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
+const props = withDefaults(defineProps<{ sourceKey: string; externalId: string; episodeKey: string; previousEpisodeKey?: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
 const emit = defineEmits<{ ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; lights: [off: boolean] }>();
 const { mobile } = usePublicLayout();
 const settings = ref(defaultPlayerSettings());
@@ -47,7 +47,6 @@ const panelUI = computed(() => ({
 const rangeStart = ref(0);
 const line = computed({ get: () => props.lineKey || '0', set: value => emit('line', value) });
 const ranges = computed(() => Array.from({ length: Math.ceil(props.episodes.length / 50) }, (_, index) => ({ label: `${index * 50 + 1}–${Math.min((index + 1) * 50, props.episodes.length)} 集`, value: index * 50 })));
-const visibleEpisodes = computed(() => props.episodes.slice(rangeStart.value, rangeStart.value + 50));
 const volume = ref(1), volumeSupported = ref(true), pipAvailable = ref(false);
 const audioMode = ref<AudioBalanceMode>('off'), audioAvailable = ref(false), audioBusy = ref(false), audioError = ref('');
 type PlayerMedia = HTMLElement & PlaybackMedia & {
@@ -123,6 +122,9 @@ function openPanel(mode: Panel) { clearTimeout(panelTimer);panelTimer = setTimeo
 function openMasks() {
   skin.value?.scrollIntoView({ block: 'nearest' });
   openPanel('masks');
+}
+function switchEpisode(key: string) {
+  if (props.playbackLink) void navigateTo(props.playbackLink(key));
 }
 function openEpisodes() { openPanel('episodes'); }
 function selectEpisode(key: string) { panelOpen.value = false;if (key === props.episodeKey) play(); }
@@ -220,7 +222,10 @@ const selection = () => ({ sourceKey: props.sourceKey, externalId: props.externa
 function persist() { session?.save(); }
 function retryPlayback() { void session?.retry(); }
 function play() { void session?.play(); }
-function updateFullscreen() { fullscreenActive.value = Boolean(document.fullscreenElement); }
+function updateFullscreen() {
+  fullscreenActive.value = Boolean(document.fullscreenElement);
+  if (!fullscreenActive.value && panelMode.value === 'episodes') panelOpen.value = false;
+}
 async function enterFullscreen() {
   fullscreenMessage.value = "";
   const store = player.value?.store;
@@ -231,7 +236,7 @@ async function enterFullscreen() {
   try { await store.requestFullscreen(); }
   catch { fullscreenMessage.value = "未能进入全屏，请再点一次全屏观看。"; }
 }
-defineExpose({ enterFullscreen, openEpisodes, openMasks, turnLightsOn: () => { settings.value.lightsOff = false; } });
+defineExpose({ enterFullscreen, play, openMasks, turnLightsOn: () => { settings.value.lightsOff = false; } });
 
 onMounted(() => {
   try { settings.value = readPlayerSettings(localStorage); } catch { /* Use the initial settings when storage is unavailable. */ }
@@ -347,7 +352,15 @@ onBeforeUnmount(() => {
             <span v-if="key === 'masks'" class="ytv-mask-state" :class="{ active: masks.mode !== 'off' }">{{ { off: '关闭', auto: '智能', manual: '手动' }[masks.mode] }}</span>
             <UIcon name="i-tabler-chevron-right" class="ytv-entry-arrow size-4 text-white/55" />
           </component>
-          <button v-if="episodes.length > 1 && (mobile || fullscreenActive)" slot="episodes-control" type="button" class="ytv-player-button" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
+          <template v-if="fullscreenActive && playbackLink">
+            <button v-if="previousEpisodeKey" slot="previous-episode" type="button" class="ytv-player-button episode-control" aria-label="上一集" title="上一集" @click="switchEpisode(previousEpisodeKey)">
+              <UIcon name="i-tabler-player-skip-back-filled" class="size-5" />
+            </button>
+            <button v-if="nextEpisodeKey" slot="next-episode" type="button" class="ytv-player-button episode-control" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
+              <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
+            </button>
+          </template>
+          <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" class="ytv-player-button episode-control" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
           <div v-if="mobile && fullscreenActive" class="ytv-fullscreen-header"><button type="button" class="ytv-player-button" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
           <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率失败，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
           <div class="ytv-player-panels" data-interactive :class="{ 'is-open': panelOpen }" @keydown.stop>
@@ -361,7 +374,7 @@ onBeforeUnmount(() => {
               <PlayerSettingsContent v-if="panelMode !== 'episodes'" :section="panelMode" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
                 :mask-mode="masks.mode" :mask-error="maskUnavailable ? '此线路无法读取画面，请使用手动遮挡。' : maskStorageError"
                 @mask="selectMasks" @edit-masks="editMasks" />
-              <Playlist v-else-if="playlistTitle && playbackLink" compact contained v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="visibleEpisodes" :total="episodes.length" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
+              <Playlist v-else-if="playlistTitle && playbackLink" compact contained v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="episodes" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
             </template>
           </USlideover>
           </div>
@@ -404,6 +417,7 @@ onBeforeUnmount(() => {
 .ytv-player-skin { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; --media-accent-color: var(--ui-primary); --media-accent-text-color: #10212e; --media-object-fit: contain; --media-border-radius: 0; }
 .ytv-player-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:36px;min-height:36px;padding:6px;border:0;border-radius:6px;background:rgb(0 0 0 / 60%);color:white;font:500 12px/1.4 var(--font-sans);cursor:pointer;white-space:nowrap}
 .ytv-player-button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+.ytv-player-button.episode-control{background:transparent;min-width:40px;min-height:40px;font-size:14px;filter:drop-shadow(0 1px 2px #0008)}
 .ytv-panel-count{font-size:12px;font-weight:400;color:#9aa5b5;font-variant-numeric:tabular-nums}
 .ytv-panel-close{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;margin-left:auto;border:0;border-radius:9px;background:transparent;color:#9aa5b5;cursor:pointer}
 .ytv-panel-close:hover{background:#ffffff08;color:white}.ytv-panel-close:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
