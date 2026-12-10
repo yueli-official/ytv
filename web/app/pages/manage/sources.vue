@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AdminActionMenu } from "@yueli/ui/templates";
 
 import { ytvFailureMessage } from "~/utils/ytv-failure";
 import { AdminPageTemplate } from "@yueli/ui/templates";
@@ -327,10 +328,10 @@ async function removeSource() {
 
 function sourceRowActions(source: AdminSource): readonly (readonly AdminRowActionItem[])[] {
   return [[{
-    id: "probe", label: `检测 ${source.name}`, icon: "i-tabler-heart-rate-monitor",
+    id: "probe", label: "检测", ariaLabel: `检测 ${source.name}`, icon: "i-tabler-heart-rate-monitor",
     loading: Boolean(probing[source.key]), onSelect: () => void probe(source.key)
   }], [{
-    id: "delete", label: `删除 ${source.name}`, icon: "i-tabler-trash", tone: "danger",
+    id: "delete", label: "删除", ariaLabel: `删除 ${source.name}`, icon: "i-tabler-trash", tone: "danger",
     onSelect: () => requestDelete(source)
   }]];
 }
