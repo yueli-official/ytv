@@ -46,7 +46,7 @@ const listLayout = computed(() => episodeList(props.view.episodes, props.view.mo
           <div v-if="episodes.length" class="ytv-episode-grid">
             <NuxtLink v-for="episode in episodes.slice(rangeStart, rangeStart + 50)" :key="episode.key" :to="playbackLink(episode.key)" :aria-label="episode.key === resume?.episodeKey ? `${episode.title}，上次观看` : episode.title" class="ytv-episode" :class="{ selected: episode.key === resume?.episodeKey, 'is-titled': listLayout.titled }"><UIcon v-if="movie || episode.key === resume?.episodeKey" name="i-tabler-player-play-filled" class="size-5 shrink-0" />{{ listLayout.label(episode.title) }}</NuxtLink>
           </div>
-          <p v-else class="text-sm text-white/75">当前没有可播放的条目，可以尝试其他来源。</p>
+          <p v-else class="text-sm text-white/75">这个来源暂时无法播放，试试其他来源。</p>
         </section>
       </template>
     </div>

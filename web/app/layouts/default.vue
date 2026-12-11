@@ -23,7 +23,7 @@ const accountActions:readonly AccountMenuAction[]=[{label:'播放历史',icon:'i
    <div id="page-content" tabindex="-1"><slot/></div>
   </main>
   <MobileNavigation v-if="mobile&&!immersive"/>
-  <footer v-if="!mobile" class="ytv-footer border-t border-white/8"><div class="ytv-container flex flex-wrap items-center justify-between gap-4 py-8 text-xs text-white/45"><p><span class="font-semibold tracking-wide text-white/65">{{siteName}}</span><span class="mx-3 text-white/15">/</span>电影与故事，在这里相遇。</p><div class="flex items-center gap-5"><NuxtLink to="/history" class="text-inherit no-underline hover:text-white">播放历史</NuxtLink><button @click="sourceSettingsOpen=true">选择来源</button></div></div></footer>
-  <USlideover v-model:open="sourceSettingsOpen" :side="mobile?'bottom':'right'" title="来源设置" description="选择搜索和热门入口使用的数据源。" :ui="{content:mobile?'ytv-public max-h-[85dvh] bg-[#141e28] text-white':'ytv-public w-full max-w-md bg-[#141e28] text-white',body:'p-4 sm:p-5'}"><template #body><ViewerSourceSettings/></template></USlideover>
+  <footer v-if="!mobile" class="ytv-footer border-t border-white/8"><div class="ytv-container flex flex-wrap items-center justify-between gap-4 py-8 text-xs text-white/45"><p><span class="font-semibold tracking-wide text-white/65">{{siteName}}</span></p><div class="flex items-center gap-5"><NuxtLink to="/history" class="text-inherit no-underline hover:text-white">播放历史</NuxtLink><button @click="sourceSettingsOpen=true">选择来源</button></div></div></footer>
+  <USlideover v-model:open="sourceSettingsOpen" :side="mobile?'bottom':'right'" title="来源设置" description="打开想用来找片的来源。" :ui="{content:mobile?'ytv-public max-h-[85dvh] bg-[#141e28] text-white':'ytv-public w-full max-w-md bg-[#141e28] text-white',body:'p-4 sm:p-5'}"><template #body><ViewerSourceSettings/></template></USlideover>
  </div>
 </template>

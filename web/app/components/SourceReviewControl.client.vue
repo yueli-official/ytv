@@ -37,7 +37,7 @@ async function submit() {
     const result = await api.saveSourceReview(props.sourceKey, { ads: ads.value, quality: quality.value });
     storedReview.value = { ads: result.review.ads, quality: result.review.quality }; resetDraft(); editing.value = !hasReview.value;
     saved.value = hasReview.value ? "已保存评价" : "已撤回评价";
-    try { await refreshNuxtData("ytv-public-sources"); } catch { error.value = "评价已更新，统计刷新失败，请刷新页面查看。"; }
+    try { await refreshNuxtData("ytv-public-sources"); } catch { error.value = "评价已保存。刷新页面可查看最新票数。"; }
   } catch (e) { error.value = ytvFailureMessage(e, "保存评价失败，请重试。"); }
   finally { saving.value = false; }
 }
@@ -47,9 +47,9 @@ async function submit() {
   <section class="source-vote" aria-label="评价当前来源">
     <div class="source-vote-intro">
       <span class="source-vote-symbol" aria-hidden="true"><UIcon name="i-tabler-message-star" class="size-5" /></span>
-      <div><h3>{{ loaded && !editing ? '你的来源评价' : '这个来源看起来怎么样？' }}</h3><p>{{ sourceName }}<span class="mx-2">·</span>{{ total ? `${total} 人已评价` : '等你投下第一票' }}</p></div>
+      <div><h3>{{ loaded && !editing ? '你的来源评价' : '这个来源的观看体验怎么样？' }}</h3><p>{{ sourceName }}<span class="mx-2">·</span>{{ total ? `${total} 人已评价` : '暂无评价' }}</p></div>
     </div>
-    <p v-if="loaded && editing" class="source-vote-hint">{{ loggedIn ? '' : '无需登录，' }}可只评价一项。再点已选项可取消选择。</p>
+    <p v-if="loaded && editing" class="source-vote-hint">{{ loggedIn ? '' : '无需登录，' }}画质和广告可以只评一项。再点一次可取消选择。</p>
     <p v-if="loading" role="status" class="text-sm text-muted">正在读取你的评价…</p>
     <div v-else-if="loaded && !editing" class="source-vote-saved">
       <div class="source-vote-summary" aria-label="已保存的评价"><span v-for="label in storedLabels" :key="label">{{ label }}</span></div>

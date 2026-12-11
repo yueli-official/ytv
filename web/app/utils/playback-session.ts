@@ -136,7 +136,7 @@ export function createPlaybackSession(options: Options) {
       timer = setInterval(save, 10_000);
       state("loading", "正在载入影片");
     } catch (cause) {
-      if (!disposed && request === generation) state("error", options.describeError?.(cause) || "没有取得可播放的地址，请重试或选择其他线路。");
+      if (!disposed && request === generation) state("error", options.describeError?.(cause) || "这条线路暂时无法播放，请重试或换一条线路。");
     }
   }
   return {

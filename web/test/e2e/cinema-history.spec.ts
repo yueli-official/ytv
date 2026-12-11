@@ -11,7 +11,7 @@ test("source status distinguishes empty results from timeout without losing usab
  });
  await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');await page.getByLabel('搜索想看的影视').press('Enter');
- await page.getByText('查看来源状态 · 2/3 正常响应',{exact:true}).click();
+ await page.getByText('查看来源状态 · 2/3 个来源已搜完',{exact:true}).click();
  const states=page.getByRole('list',{name:'本次搜索来源状态'});
  await expect(states.getByText('没有匹配结果',{exact:true})).toBeVisible();
  await expect(states.getByText('请求超时',{exact:true})).toBeVisible();
@@ -33,10 +33,10 @@ test("history groups recent records, filters loaded titles and preserves source 
   await page.goto("/history", { waitUntil: "networkidle" });
   await expect(page.locator("[data-history-records] li")).toHaveCount(3);
   for (const name of ["今天", "昨天", "更早"]) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  await page.getByLabel("筛选已加载的记录").fill("环海");
+  await page.getByLabel("按片名查找播放记录").fill("环海");
   await expect(page.locator("[data-history-records] li")).toHaveCount(2);
   await expect(page.locator('[data-history-records] a[href="/watch/other/ring-sea/0"]').first()).toBeVisible();
-  await page.getByLabel("筛选已加载的记录").fill("没有这个片名");
+  await page.getByLabel("按片名查找播放记录").fill("没有这个片名");
   await expect(page.getByRole("heading", { name: "没有匹配的记录" })).toBeVisible();
   await page.getByRole("button", { name: "清除筛选" }).click();
   await expect(page.locator("[data-history-records] li")).toHaveCount(3);

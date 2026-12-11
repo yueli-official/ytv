@@ -21,10 +21,10 @@ defineProps<{view:ReturnType<typeof useHomeView>}>();
    </div>
    <p v-else class="mp-muted">暂无热门影片</p>
   </section>
-  <section class="mp-section"><div class="mp-heading"><h2>来源更新</h2><UButton label="换一批资源" icon="i-tabler-refresh" size="xs" color="neutral" variant="ghost" :loading="view.sourcePending" @click="view.changeSourceBatch"/></div>
+  <section class="mp-section"><div class="mp-heading"><h2>来源更新</h2><UButton label="换一批影片" icon="i-tabler-refresh" size="xs" color="neutral" variant="ghost" :loading="view.sourcePending" @click="view.changeSourceBatch"/></div>
    <p v-if="view.sourceError" class="mp-muted">来源暂时不可用，请重试。</p>
    <div v-else-if="view.sourceData?.groups.length" class="mp-poster-rail"><NuxtLink v-for="group in view.sourceData.groups.slice(0,12)" :key="group.key" :to="`/title/${encodeURIComponent(group.candidates[0]!.sourceKey)}/${encodeURIComponent(group.candidates[0]!.externalId)}`"><img v-if="group.candidates[0]?.imageUrl" :src="group.candidates[0].imageUrl" :alt="`${group.title} 海报`" loading="lazy" referrerpolicy="no-referrer"><div v-else class="mp-poster-empty"><UIcon name="i-tabler-photo"/></div><h3>{{group.title}}</h3></NuxtLink></div>
-   <p v-else class="mp-muted">{{view.sourcePending?'正在加载来源…':'本批暂无内容，试试换一批。'}}</p>
+   <p v-else class="mp-muted">{{view.sourcePending?'正在加载影片…':'这次没有找到影片，换一批看看。'}}</p>
   </section>
  </div>
 </template>

@@ -82,5 +82,5 @@ export function useViewerSourcePreferences() {
   onMounted(() => void load());
   watch([availableKeys, userKey], () => void load(), { flush: "post" });
 
-  return { sources, selected, ready, saving, loggedIn: computed(() => Boolean(userKey.value)), toggle, selectAll };
+  return { sources, selected, ready, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, selectAll };
 }

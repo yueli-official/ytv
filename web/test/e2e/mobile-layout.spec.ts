@@ -31,7 +31,7 @@ test('mobile journey keeps source selection, history and a single player across 
  await page.goto('/history',{waitUntil:'networkidle'});
  await expect(page.locator('[data-mobile-page=history]')).toBeVisible();
  await page.getByRole('button',{name:'筛选',exact:true}).click();
- await page.getByLabel('筛选已加载的记录').fill('环海');
+ await page.getByLabel('按片名查找播放记录').fill('环海');
  await expect(page.getByRole('heading',{name:'环海之门',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('history.png'),fullPage:true});
  expect(errors).toEqual([]);

@@ -49,16 +49,16 @@ const { api, sourcePage, trendingPage, trendingType, trendingTag, failedFeatureP
           <UButton v-if="canNextTrending" data-carousel-next icon="i-tabler-chevron-right" aria-label="下一组豆瓣热门" color="neutral" variant="outline" class="ytv-rail-arrow -right-4" @click="nextTrending" />
         </div>
         <div v-else-if="trendingError" class="ytv-quiet-notice">热门列表暂时不可用，仍可搜索想看的片名。<button @click="() => refreshTrending()">重试</button></div>
-        <p v-else class="ytv-section-note">本批热门已展示完，换一批看看。</p>
+        <p v-else class="ytv-section-note">换一批看看其他热门影片。</p>
       </section>
 
       <section class="ytv-container ytv-section" aria-labelledby="source-updates-title">
-        <div class="ytv-section-heading"><div><h2 id="source-updates-title">来源更新</h2></div><UButton label="换一批资源" icon="i-tabler-refresh" color="neutral" variant="ghost" size="lg" :loading="sourcePending" @click="changeSourceBatch" /></div>
+        <div class="ytv-section-heading"><div><h2 id="source-updates-title">来源更新</h2></div><UButton label="换一批影片" icon="i-tabler-refresh" color="neutral" variant="ghost" size="lg" :loading="sourcePending" @click="changeSourceBatch" /></div>
         <UAlert v-if="sourceError" color="error" variant="subtle" title="来源更新暂时不可用"><template #actions><UButton label="重试" color="error" variant="soft" @click="() => refreshSources()" /></template></UAlert>
-        <p v-else-if="sourceData && !sourceData.complete" class="ytv-quiet-notice"><UIcon name="i-tabler-info-circle" class="size-4 shrink-0" />部分来源暂未返回，先看看这些影片。<button @click="() => refreshSources()">重试</button></p>
+        <p v-else-if="sourceData && !sourceData.complete" class="ytv-quiet-notice"><UIcon name="i-tabler-info-circle" class="size-4 shrink-0" />部分来源暂时无法加载。<button @click="() => refreshSources()">重试</button></p>
         <div v-if="sourcePending" class="ytv-poster-grid"><USkeleton v-for="item in 12" :key="item" class="aspect-[2/3] rounded-lg bg-white/10" /></div>
         <PosterGrid v-else-if="sourceData?.groups.length" :groups="sourceData.groups.slice(0, 12)" />
-        <UEmpty v-else-if="!sourceError" icon="i-tabler-database-off" title="当前批次没有来源内容" description="换一批资源，或直接搜索片名。" />
+        <UEmpty v-else-if="!sourceError" icon="i-tabler-database-off" title="这次没有找到影片" description="换一批看看，或直接搜索片名。" />
       </section>
     </div>
   </div>

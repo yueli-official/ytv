@@ -117,7 +117,7 @@ test("homepage separates search history, source refresh and Douban discovery", a
   await page.locator("header").getByLabel("搜索想看的影视").focus();
   await expect(page.getByRole("heading", { name: "搜索历史" })).toBeVisible();
   await expect(page.getByRole("link", { name: "环海之门", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "换一批资源" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "换一批影片" })).toBeVisible();
   const hot = page.getByRole("heading", { name: "豆瓣热门" });
   await expect(hot).toBeVisible();
 

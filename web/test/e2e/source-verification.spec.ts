@@ -30,13 +30,13 @@ test("verification cause reaches detail and playback with a way back", async ({p
  await page.getByLabel('搜索想看的影视').fill('霜线');
  await page.getByLabel('搜索想看的影视').press('Enter');
  await page.getByRole('link',{name:'查看 霜线',exact:true}).click();
- await expect(page.getByText('此来源要求完成验证，本站暂不能代为完成，请选择其他来源。',{exact:true})).toBeVisible();
+ await expect(page.getByText('这个来源需要验证，请换个来源观看。',{exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'返回搜索',exact:true})).toHaveAttribute('href',/\/search\?.*q=/);
  await page.screenshot({path:info.outputPath('verification-detail.png'),fullPage:true});
  await page.unroute('**/api/v1/titles/fixture/frost-line');
  await page.route('**/api/v1/playback/**',route=>route.fulfill({status:409,contentType:'application/problem+json',json:failure}));
  await page.goto('/watch/fixture/frost-line/0',{waitUntil:'networkidle'});
- await expect(page.getByText('此来源要求完成验证，本站暂不能代为完成，请选择其他来源。',{exact:true})).toBeVisible();
+ await expect(page.getByText('这个来源需要验证，请换个来源观看。',{exact:true})).toBeVisible();
  await expect(page.getByRole('link',{name:'换个来源',exact:true})).toBeVisible();
  await page.screenshot({path:info.outputPath('verification-player.png'),fullPage:true});
 });

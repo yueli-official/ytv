@@ -27,17 +27,19 @@ const { mobile } = usePublicLayout();
 const settings = ref(defaultPlayerSettings());
 const storageError = ref('');
 const sections = {
-  masks: { title: '广告遮挡', icon: 'i-tabler-blur' },
+  ads: { title: '广告处理', icon: 'i-tabler-ad-off' },
   picture: { title: '画面设置', icon: 'i-tabler-photo' },
   audio: { title: '声音设置', icon: 'i-tabler-volume' },
   playback: { title: '播放设置', icon: 'i-tabler-player-play' }
 } as const;
 type Panel = keyof typeof sections | 'episodes';
-const panelOpen = ref(false), panelMode = ref<Panel>('masks');
+const panelOpen = ref(false), panelMode = ref<Panel>('ads');
+const fullscreenActive = ref(false);
+const settingsSheet = computed(() => (panelMode.value === 'ads' || panelMode.value === 'audio') && mobile.value && !fullscreenActive.value);
 const panelTitle = computed(() => panelMode.value === 'episodes' ? '选集' : sections[panelMode.value].title);
 const panelUI = computed(() => ({
-  overlay: 'absolute inset-0 bg-black/50',
-  content: panelMode.value === 'episodes'
+  overlay: settingsSheet.value ? 'fixed inset-0 bg-black/55' : 'absolute inset-0 bg-black/50',
+  content: settingsSheet.value ? 'fixed inset-x-0 bottom-0 h-auto max-h-[90dvh] w-full divide-y-0 rounded-t-2xl bg-[#121820] pb-[env(safe-area-inset-bottom)] text-white' : panelMode.value === 'episodes'
     ? 'absolute inset-y-0 right-0 h-full max-h-full w-[min(20rem,88%)] divide-y-0 rounded-none bg-[#10151d] text-white'
     : 'absolute inset-y-0 right-0 h-full max-h-full w-[min(21rem,92%)] divide-y-0 rounded-none bg-[#121820] shadow-2xl text-white',
   header: panelMode.value === 'episodes' ? 'min-h-0 shrink-0 gap-3 p-3 sm:p-3' : 'min-h-0 shrink-0 gap-2 px-4 py-1.5 sm:px-5 sm:py-2',
@@ -59,6 +61,9 @@ type PlayerMedia = HTMLElement & PlaybackMedia & {
 };
 let currentMedia: PlayerMedia | null = null;
 const maskMedia = shallowRef<PlayerMedia | null>(null);
+const playbackKey = computed(() => JSON.stringify([props.sourceKey, props.externalId, line.value, props.episodeKey]));
+const adSkip = useAdSkip(maskMedia, playbackKey);
+const { notice: adSkipNotice } = adSkip;
 const maskKey = computed(() => 'ytv:masks:' + JSON.stringify([props.sourceKey, props.externalId, props.lineKey || '']));
 const masks = ref<MaskSettings>({ mode: 'off', boxes: [] });
 const editingMasks = ref(false), maskUnavailable = ref(false), maskStorageError = ref('');
@@ -74,7 +79,7 @@ function setMasks(mode: MaskMode, boxes = masks.value.boxes) {
   masks.value = { mode, boxes };
   maskUnavailable.value = false;
   try { localStorage.setItem(maskKey.value, JSON.stringify(masks.value)); maskStorageError.value = ''; }
-  catch { maskStorageError.value = '浏览器无法保存遮挡设置，本次观看仍有效。'; }
+  catch { maskStorageError.value = '本次遮挡已生效，重新打开影片后需再设置。'; }
 }
 function editMasks() {
   if (!currentMedia) return;
@@ -117,11 +122,11 @@ function mediaFor(engine: 'hls' | 'direct') {
   return element;
 }
 let saveTimer: ReturnType<typeof setTimeout> | undefined, panelTimer: ReturnType<typeof setTimeout> | undefined;
-function saveSettings() { clearTimeout(saveTimer);try { localStorage.setItem(playerSettingsKey, JSON.stringify(settings.value));storageError.value = ''; } catch { storageError.value = '设置未能保存，当前播放仍有效。'; } }
+function saveSettings() { clearTimeout(saveTimer);try { localStorage.setItem(playerSettingsKey, JSON.stringify(settings.value));storageError.value = ''; } catch { storageError.value = '这次设置仅对当前播放有效。'; } }
 function openPanel(mode: Panel) { clearTimeout(panelTimer);panelTimer = setTimeout(() => { panelMode.value = mode;panelOpen.value = true; }, 0); }
-function openMasks() {
+function openAds() {
   skin.value?.scrollIntoView({ block: 'nearest' });
-  openPanel('masks');
+  openPanel('ads');
 }
 function switchEpisode(key: string) {
   if (props.playbackLink) void navigateTo(props.playbackLink(key));
@@ -136,7 +141,7 @@ async function setAudioMode(mode: AudioBalanceMode) {
   audioBusy.value = true;audioError.value = '';
   const controller = audio ||= createAudioBalance(target);
   try { await controller.setMode(mode);if (currentMedia === media) audioMode.value = mode; }
-  catch { if (currentMedia === media) audioError.value = '未能开启音量均衡，请重新选择。'; }
+  catch { if (currentMedia === media) audioError.value = '音量均衡没能打开，请再试一次。'; }
   finally { if (currentMedia === media) audioBusy.value = false; }
 }
 async function enterPiP() { panelOpen.value = false;try { await player.value?.store?.requestPictureInPicture(); } catch { fullscreenMessage.value = '未能开启画中画，请再试一次。'; } }
@@ -179,7 +184,7 @@ const preferenceError = ref('');
 const enhancementFailure = ref('');
 const enhancementHelpOpen = ref(false);
 let enhancement: ReturnType<typeof bindVideoEnhancement> | null = null;
-const enhancementLabel = computed(() => enhancementEnabled.value && enhancementState.value === 'unavailable' ? '超分辨率失败' : `超分辨率：${enhancementEnabled.value ? '开启' : '关闭'}`);
+const enhancementLabel = computed(() => enhancementEnabled.value && enhancementState.value === 'unavailable' ? '超分辨率暂不可用' : `超分辨率：${enhancementEnabled.value ? '开启' : '关闭'}`);
 function activateEnhancement() {
   if (enhancementEnabled.value && enhancementState.value === 'unavailable') { enhancementHelpOpen.value = !enhancementHelpOpen.value; return; }
   toggleEnhancement();
@@ -190,10 +195,9 @@ function toggleEnhancement() {
   enhancementEnabled.value = !enhancementEnabled.value;
   preferenceError.value = '';
   try { localStorage.setItem(enhancementPreferenceKey, String(enhancementEnabled.value)); }
-  catch { preferenceError.value = '浏览器未能保存设置，本次观看仍有效。'; }
+  catch { preferenceError.value = '本次观看已应用设置，重新打开后需再设置。'; }
   enhancement?.setEnabled(enhancementEnabled.value);
 }
-const fullscreenActive = ref(false);
 const snapshot = ref<PlaybackSnapshot>({ state: "idle", message: "" });
 let session: ReturnType<typeof createPlaybackSession> | null = null;
 const preload = createEpisodePreload((value, signal) => api.playback(value.sourceKey, value.externalId, value.episodeKey, signal));
@@ -236,7 +240,7 @@ async function enterFullscreen() {
   try { await store.requestFullscreen(); }
   catch { fullscreenMessage.value = "未能进入全屏，请再点一次全屏观看。"; }
 }
-defineExpose({ enterFullscreen, play, openMasks, turnLightsOn: () => { settings.value.lightsOff = false; } });
+defineExpose({ enterFullscreen, play, openAds, turnLightsOn: () => { settings.value.lightsOff = false; } });
 
 onMounted(() => {
   try { settings.value = readPlayerSettings(localStorage); } catch { /* Use the initial settings when storage is unavailable. */ }
@@ -245,7 +249,7 @@ onMounted(() => {
     try { enhancementEnabled.value = localStorage.getItem(enhancementPreferenceKey) !== 'false'; } catch { /* Keep the default preference. */ }
   }
   session = createPlaybackSession({
-    describeError: cause => ytvFailureMessage(cause, "没有取得可播放的地址，请重试或选择其他线路。"),
+    describeError: cause => ytvFailureMessage(cause, "这条线路暂时无法播放，请重试或换一条线路。"),
     resolve: preload.resolve,
     loadProgress: async (value) => {
       if (!loggedIn.value) return undefined;
@@ -271,9 +275,9 @@ onMounted(() => {
       let released = false;
       queueMicrotask(async () => {
         if (released) return;
-        // Direct video can play without CORS yet remain unreadable to WebGPU.
+        // Canvas templates and WebGPU both need readable cross-origin frames.
         // Probe only headers/a byte range; never proxy or retain the video stream.
-        if (enhancementAvailable && enhancementEnabled.value && manifest.engine === 'direct' && navigator.gpu) {
+        if (manifest.engine === 'direct' && new URL(manifest.url, location.href).origin !== location.origin) {
           const timeout = setTimeout(() => mediaRequest.abort(), 3000);
           try {
             const response = await fetch(manifest.url, { headers: { Range: 'bytes=0-0' }, credentials: 'omit', signal: mediaRequest.signal });
@@ -361,7 +365,6 @@ onBeforeUnmount(() => {
             class="ytv-settings-entry" @select="openPanel(key)">
             <UIcon :name="section.icon" class="size-5" />
             <span class="mr-auto">{{ section.title }}</span>
-            <span v-if="key === 'masks'" class="ytv-mask-state" :class="{ active: masks.mode !== 'off' }">{{ { off: '关闭', auto: '智能', manual: '手动' }[masks.mode] }}</span>
             <UIcon name="i-tabler-chevron-right" class="ytv-entry-arrow size-4 text-white/55" />
           </component>
           <button v-if="fullscreenActive && playbackLink && nextEpisodeKey" slot="next-episode" type="button" class="ytv-player-button episode-control" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
@@ -369,9 +372,9 @@ onBeforeUnmount(() => {
           </button>
           <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" class="ytv-player-button episode-control" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
           <div v-if="mobile && fullscreenActive" class="ytv-fullscreen-header"><button type="button" class="ytv-player-button" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
-          <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率失败，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
+          <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率暂不可用，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
           <div class="ytv-player-panels" data-interactive :class="{ 'is-open': panelOpen }" @keydown.stop>
-          <USlideover v-model:open="panelOpen" :portal="false" :transition="false" :close="false" side="right" :title="panelTitle" :ui="panelUI">
+          <USlideover v-model:open="panelOpen" :portal="settingsSheet" :transition="false" :close="false" :side="settingsSheet ? 'bottom' : 'right'" :title="panelTitle" :ui="panelUI">
             <template #title>
               <UIcon v-if="panelMode !== 'episodes'" :name="sections[panelMode].icon" class="size-5 text-primary" />
               {{ panelTitle }}<span v-if="panelMode === 'episodes'" class="ytv-panel-count">{{ episodes.length }} 集</span>
@@ -379,11 +382,17 @@ onBeforeUnmount(() => {
             <template #actions><button type="button" aria-label="关闭面板" class="ytv-panel-close" @click="panelOpen = false"><UIcon name="i-tabler-x" class="size-5" /></button></template>
             <template #body>
               <PlayerSettingsContent v-if="panelMode !== 'episodes'" :section="panelMode" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
-                :mask-mode="masks.mode" :mask-error="maskUnavailable ? '此线路无法读取画面，请使用手动遮挡。' : maskStorageError"
-                @mask="selectMasks" @edit-masks="editMasks" />
+                :mask-mode="masks.mode" :mask-error="maskUnavailable ? '这条线路无法自动遮挡，请选「手动」框住广告。' : maskStorageError"
+                @mask="selectMasks" @edit-masks="editMasks">
+                <AdSkipSettings :key="playbackKey" :manager="adSkip" />
+              </PlayerSettingsContent>
               <Playlist v-else-if="playlistTitle && playbackLink" compact contained v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="episodes" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
             </template>
           </USlideover>
+          </div>
+          <div v-if="adSkipNotice && !panelOpen" data-interactive role="status" class="ad-notice" @keydown.stop>
+            已跳过 {{ Math.round(adSkipNotice.after - adSkipNotice.before) }} 秒
+            <button type="button" @click.stop="adSkip.undo">撤销</button>
           </div>
           <div class="ytv-gesture-feedback" :class="{ 'is-fullscreen': fullscreenActive }" role="status" aria-live="polite" aria-atomic="true">
             <span v-if="gestureFeedback" :data-gesture="gestureFeedback.kind" :data-hold-speed="gestureFeedback.kind === 'speed' ? '' : undefined">
@@ -421,6 +430,8 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.ad-notice{position:absolute;left:.75rem;bottom:3.5rem;z-index:45;display:flex;align-items:center;gap:.75rem;padding:.35rem .75rem;border-radius:.5rem;background:#10151def;color:white;font-size:.875rem}
+.ad-notice button{padding:.25rem;color:var(--ui-primary);cursor:pointer}
 .ytv-player-skin { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; --media-accent-color: var(--ui-primary); --media-accent-text-color: #10212e; --media-object-fit: contain; --media-border-radius: 0; }
 .ytv-player-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:36px;min-height:36px;padding:6px;border:0;border-radius:6px;background:rgb(0 0 0 / 60%);color:white;font:500 12px/1.4 var(--font-sans);cursor:pointer;white-space:nowrap}
 .ytv-player-button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
@@ -430,12 +441,9 @@ onBeforeUnmount(() => {
 .ytv-panel-close:hover{background:#ffffff08;color:white}.ytv-panel-close:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
 .ytv-player-panels{position:absolute;inset:0;z-index:80;pointer-events:none}.ytv-player-panels.is-open{pointer-events:auto}
 .ytv-settings-entry{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;color:white;cursor:pointer;font-size:14px;border-radius:8px}
-.ytv-mask-state{color:#a8b3c2;font-size:12px}
-.ytv-mask-state.active{color:var(--ui-primary)}
 @media(max-width:640px){
   .ytv-settings-entry{gap:7px;padding:6px 8px;min-height:36px;font-size:13px}
-  .ytv-entry-arrow,.ytv-mask-state{display:none}
-  .ytv-settings-entry:has(.ytv-mask-state.active){color:var(--ui-primary)}
+  .ytv-entry-arrow{display:none}
 }
 .ytv-settings-entry:hover,.ytv-settings-entry:focus-visible{background:rgb(255 255 255 / 15%)}
 .ytv-fullscreen-header{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:12px;z-index:25;display:flex;align-items:center;gap:10px;pointer-events:none;color:white;font-size:13px;text-shadow:0 1px 3px black}

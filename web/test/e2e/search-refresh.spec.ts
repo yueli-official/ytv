@@ -29,7 +29,7 @@ test("playback reports the supported-address error instead of hiding the cause",
  await page.route("**/api/v1/playback/**",route=>route.fulfill({status:409,contentType:"application/problem+json",json:{type:"https://errors.yueli.dev/problems/ytv.playback_unsafe",status:409,code:"ytv.playback_unsafe",params:{},violations:[],traceId:"playback-test"}}));
  await page.goto("/watch/fixture/frost-line/0", {waitUntil:"networkidle"});
  await expect(page.locator("[data-player-state]")).toHaveAttribute("data-player-state","error");
- await expect(page.getByText("此来源返回的播放地址不受支持，请选择其他来源。",{exact:true})).toBeVisible();
+ await expect(page.getByText("播放器打不开这个来源的视频，请换个来源。",{exact:true})).toBeVisible();
  await expect(page.getByRole("link", {name:"换条线路",exact:true})).toHaveAttribute("href", "/watch/fixture/frost-line/line1-0");
  await page.getByRole("link", {name:"换个来源",exact:true}).click();
  await expect(page).toHaveURL(/\/search\?q=/);

@@ -6,13 +6,13 @@ const { browserProgress, mergeViewerProgress, watchPath, api, loggedIn, login, l
 <template>
   <div class="ytv-container min-h-[70dvh] space-y-6 pb-10">
     <div class="ytv-history-head">
-      <div><h1>播放历史</h1><p class="mt-1 text-sm sm:text-base text-white/90">继续观看你曾经看过的内容</p></div>
+      <h1>播放历史</h1>
       <div class="ytv-history-tools">
-        <UInput v-if="items.length" v-model="filter" icon="i-tabler-search" placeholder="在当前记录中搜索" aria-label="筛选已加载的记录" class="w-64" :ui="{ base: 'min-h-11 rounded-2xl bg-white/5 text-base ring-white/20' }" />
+        <UInput v-if="items.length" v-model="filter" icon="i-tabler-search" placeholder="搜索最近看过的片名" aria-label="按片名查找播放记录" class="w-64" :ui="{ base: 'min-h-11 rounded-2xl bg-white/5 text-base ring-white/20' }" />
         <div v-if="!loggedIn" class="ytv-history-sync"><UIcon name="i-tabler-info-circle" class="size-4" /><span>记录保存在当前浏览器</span><UButton label="登录并同步" color="primary" variant="link" size="sm" @click="startLogin" /></div>
       </div>
     </div>
-    <UAlert v-if="error" color="error" variant="subtle" title="账号历史暂时不可用" description="当前浏览器的本地进度仍然保留；请稍后重试。"><template #actions><UButton label="重试" color="error" variant="soft" @click="() => refresh()" /></template></UAlert>
+    <UAlert v-if="error" color="error" variant="subtle" title="暂时无法读取账号里的播放记录" description="这台设备上的观看进度仍会保留。"><template #actions><UButton label="重试" color="error" variant="soft" @click="() => refresh()" /></template></UAlert>
     <div v-if="groups.length" data-history-records class="space-y-8">
       <section v-for="group in groups" :key="group.label" :aria-label="group.label" class="space-y-4">
         <h2 class="ytv-history-group-title">{{ group.label }}</h2>
@@ -33,7 +33,7 @@ const { browserProgress, mergeViewerProgress, watchPath, api, loggedIn, login, l
         </ul>
       </section>
     </div>
-    <UEmpty v-else-if="items.length" icon="i-tabler-search-off" title="没有匹配的记录" description="这里只筛选当前加载的观看记录。"><template #actions><UButton label="清除筛选" color="neutral" variant="outline" @click="() => { filter = ''; }" /></template></UEmpty>
-    <UEmpty v-else icon="i-tabler-history-off" title="还没有播放记录" description="看过的影片会出现在这里，方便下次接着看。"><template #actions><UButton to="/" label="去找一部电影" icon="i-tabler-search" /></template></UEmpty>
+    <UEmpty v-else-if="items.length" icon="i-tabler-search-off" title="没有匹配的记录" description="试试片名中的几个字，或清除筛选查看最近的记录。"><template #actions><UButton label="清除筛选" color="neutral" variant="outline" @click="() => { filter = ''; }" /></template></UEmpty>
+    <UEmpty v-else icon="i-tabler-history-off" title="还没有播放记录" description="看过的影片会出现在这里，方便下次接着看。"><template #actions><UButton to="/" label="去找片" icon="i-tabler-search" /></template></UEmpty>
   </div>
 </template>

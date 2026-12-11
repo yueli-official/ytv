@@ -15,11 +15,11 @@ export function bindVideoEnhancement(media: HTMLElement, host: HTMLElement, repo
     stop();
     stop = () => {};
     if (disposed || !enabled) { report('off'); return; }
-    if (!navigator.gpu) { report('unavailable', '当前浏览器未提供超分辨率所需的 GPU 功能，已保留原画播放。'); return; }
+    if (!navigator.gpu) { report('unavailable', '这个浏览器不支持超分辨率。'); return; }
     report('waiting');
     const video = getMediaElement(media);
     if (!(video instanceof HTMLVideoElement) || video.readyState < 2) return;
-    if (document.pictureInPictureElement === video) { report('unavailable', '画中画使用原画播放，退出画中画后恢复超分辨率。'); return; }
+    if (document.pictureInPictureElement === video) { report('unavailable', '退出画中画后可继续使用超分辨率。'); return; }
     let device: GPUDevice | undefined;
     let context: GPUCanvasContext | null = null;
     let frame = 0;
@@ -35,12 +35,12 @@ export function bindVideoEnhancement(media: HTMLElement, host: HTMLElement, repo
     };
     stop = cleanup;
     const valid = () => !disposed && enabled && current === generation;
-    const fail = (cause?: unknown) => { if (valid()) { ++generation; cleanup(); report('unavailable', cause instanceof DOMException && cause.name === 'SecurityError' ? '此视频未允许网页读取画面，无法进行超分辨率处理，已保留原画播放。' : '超分辨率未能运行，已保留原画播放。可关闭后重新开启尝试。'); } };
+    const fail = (cause?: unknown) => { if (valid()) { ++generation; cleanup(); report('unavailable', cause instanceof DOMException && cause.name === 'SecurityError' ? '这条线路不支持超分辨率。' : '超分辨率暂时打不开，请关闭后再试一次。'); } };
     try {
       if (!navigator.gpu || !video.requestVideoFrameCallback) throw new Error('GPU unavailable');
       const adapter = await navigator.gpu.requestAdapter();
       if (!valid()) return;
-      if (!adapter) { if (valid()) report('unavailable', '当前设备未提供可用的 GPU，已保留原画播放。'); return; }
+      if (!adapter) { if (valid()) report('unavailable', '这台设备暂时无法开启超分辨率。'); return; }
       device = await adapter.requestDevice();
       if (!valid()) { cleanup(); return; }
       device.addEventListener('uncapturederror', fail);
