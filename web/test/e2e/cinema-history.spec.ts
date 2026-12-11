@@ -9,7 +9,7 @@ test("source status distinguishes empty results from timeout without losing usab
    {key:'timeout',name:'超时来源',outcome:'timeout',itemCount:0,durationMs:6000}
   ]}});
  });
- await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
+ await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');await page.getByLabel('搜索想看的影视').press('Enter');
  await page.getByText('查看来源状态 · 2/3 个来源已搜完',{exact:true}).click();
  const states=page.getByRole('list',{name:'本次搜索来源状态'});
@@ -50,7 +50,7 @@ test("partial search retains available source candidates and can retry", async (
     const body = await response.json();
     await route.fulfill({ response, json: { ...body, complete: !partial } });
   });
-  await page.goto("/search?sources=fixture", { waitUntil: "networkidle" });
+  await page.goto("/search", { waitUntil: "networkidle" });
   await page.getByLabel("搜索想看的影视").fill("霜线");
   await page.getByLabel("搜索想看的影视").press("Enter");
   await expect(page.getByText("部分来源暂时不可用", { exact: false })).toBeVisible();

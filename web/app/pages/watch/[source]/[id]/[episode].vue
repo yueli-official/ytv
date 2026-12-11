@@ -28,7 +28,7 @@ definePageMeta({ colorMode: "dark", key: route => `watch:${route.params.source}:
 import { ytvFailureMessage } from "~/utils/ytv-failure";
 import { createBrowserUUID } from "@yueli/nuxt-runtime/runtime";
 import { browserVisitorID } from "~/utils/visitor";
-import { isSingleFeature, titleLines, watchPath, searchReturnPath } from "~/utils/title-lines";
+import { isSingleFeature, titleLines, watchPath } from "~/utils/title-lines";
 import type { PlaybackSelection } from "~/utils/playback-session";
 import type { LocalPlaybackProgress } from "~/utils/local-progress";
 const route = useRoute();
@@ -37,9 +37,9 @@ const { loggedIn } = useAuth();
 const sourceKey = computed(() => String(route.params.source || ""));
 const externalId = computed(() => String(route.params.id || ""));
 const episodeKey = computed(() => String(route.params.episode || ""));
-const contextQuery = computed(() => { const from = searchReturnPath(route.query.from); return from ? { from } : {}; });
-const titleLink = computed(() => ({ path: `/title/${encodeURIComponent(sourceKey.value)}/${encodeURIComponent(externalId.value)}`, query: contextQuery.value }));
-const playbackLink = (episode: string) => ({ path: watchPath(sourceKey.value, externalId.value, episode), query: contextQuery.value });
+const { returnTo, withSearch } = useSearchReturn();
+const titleLink = computed(() => withSearch(`/title/${encodeURIComponent(sourceKey.value)}/${encodeURIComponent(externalId.value)}`));
+const playbackLink = (episode: string) => withSearch(watchPath(sourceKey.value, externalId.value, episode));
 const { data, pending, error, refresh } = await useAsyncData(
   () => `ytv-watch-title-${sourceKey.value}-${externalId.value}`,
   () => api.title(sourceKey.value, externalId.value)
@@ -118,7 +118,7 @@ const watchAction =
         </section>
         <Playlist v-if="!mobile && !theatre" v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="episodes" :line-options="lineOptions" :line-name="currentLine?.name" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink"/>
         <div :class="mobile ? 'w-full items-start gap-3 px-4' : 'items-center gap-5'" class="col-span-full my-2 flex flex-wrap justify-between">
-          <div class="min-w-0 space-y-3"><h1 class="font-semibold" :class="mobile ? 'text-[19px] leading-normal landscape:pointer-coarse:text-[16px]' : 'text-[26px]'">{{ data.title.name }}<span class="font-normal text-white/75" :class="mobile ? 'mt-1 block text-[12px]' : 'ml-3 text-base'">{{ currentEpisodeTitle }}</span></h1><div v-if="!mobile" class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70"><p>{{ [data.title.year, data.title.category, data.title.language].filter(Boolean).join(' · ') }}</p><NuxtLink :to="titleLink" class="text-inherit no-underline hover:text-white">影片详情</NuxtLink><NuxtLink v-if="contextQuery.from" :to="contextQuery.from" class="text-inherit no-underline hover:text-white">返回搜索结果</NuxtLink></div></div>
+          <div class="min-w-0 space-y-3"><h1 class="font-semibold" :class="mobile ? 'text-[19px] leading-normal landscape:pointer-coarse:text-[16px]' : 'text-[26px]'">{{ data.title.name }}<span class="font-normal text-white/75" :class="mobile ? 'mt-1 block text-[12px]' : 'ml-3 text-base'">{{ currentEpisodeTitle }}</span></h1><div v-if="!mobile" class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70"><p>{{ [data.title.year, data.title.category, data.title.language].filter(Boolean).join(' · ') }}</p><NuxtLink :to="titleLink" class="text-inherit no-underline hover:text-white">影片详情</NuxtLink><NuxtLink v-if="returnTo" :to="returnTo" class="text-inherit no-underline hover:text-white">返回搜索结果</NuxtLink></div></div>
           <div v-if="!mobile" class="flex flex-wrap gap-3">
             <UButton v-if="nextEpisode" label="下一集" trailing-icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" :class="primaryButton" />
             <UButton :label="theatre ? '退出宽屏' : '宽屏'" icon="i-tabler-layout-bottombar-collapse" color="neutral" variant="ghost" class="min-h-9 rounded-lg border border-(--ui-border) bg-transparent px-3 py-2 text-[14px] text-[#f4f7fa] sm:min-h-10.5 sm:px-4.5 sm:text-[15px] hidden lg:inline-flex" :aria-pressed="theatre" @click="toggleTheatre" />

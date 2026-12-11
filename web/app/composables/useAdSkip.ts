@@ -1,5 +1,5 @@
 import { getMediaElement } from '@videojs/media/dom'
-import { canvas2d, frameSize, region, signature, similarity, storedTemplates, writeTemplate, type AdTemplate, type Area, type Signature } from '~/utils/ad-skip'
+import { canvas2d, frameSize, region, signature, similarity, storedTemplates, writeTemplate, type AdTemplate, type Area, type Signature, type Threshold } from '~/utils/ad-skip'
 
 type LoadedTemplate = { rule: AdTemplate; url: string; sample: Signature; canvas: CanvasRenderingContext2D }
 export function useAdSkip(host: Ref<HTMLElement | null>, playbackKey: Ref<string>) {
@@ -96,7 +96,46 @@ export function useAdSkip(host: Ref<HTMLElement | null>, playbackKey: Ref<string
     catch { throw new Error('这条线路无法截图，可以改用「广告遮挡」里的「手动」。') }
     return ctx
   }
-  async function add(frame: CanvasRenderingContext2D, area: Area, seconds: number, interval: number, threshold: number) {
+  let stopPreview: (() => void) | undefined
+  function preview(frame: CanvasRenderingContext2D, area: Area) {
+    const element = videoElement()
+    if (!(element instanceof HTMLVideoElement) || element.seeking || element.ended || stopPreview)
+      throw new Error('请等画面加载好再试播。')
+    const video = element
+    const sample = signature(region(frame, area))
+    const start = video.currentTime
+    return new Promise<number | undefined>((resolve, reject) => {
+      function finish() {
+        if (stopPreview !== cancel) return false
+        stopPreview = undefined
+        clearTimeout(timer)
+        video.removeEventListener('timeupdate', check)
+        video.removeEventListener('pause', cancel)
+        video.removeEventListener('seeking', cancel)
+        video.pause()
+        return true
+      }
+      function cancel() {
+        if (finish()) resolve(undefined)
+      }
+      function check() {
+        if (video.currentTime - start < 1 || !finish()) return
+        try {
+          const current = region(capture(), area, canvas2d(sample.width, sample.height))
+          resolve(similarity(sample, signature(current)))
+        } catch (reason) { reject(reason) }
+      }
+      stopPreview = cancel
+      const timer = setTimeout(cancel, 10000)
+      video.addEventListener('timeupdate', check)
+      video.addEventListener('pause', cancel)
+      video.addEventListener('seeking', cancel)
+      video.play().catch(cancel)
+    })
+  }
+  function cancelPreview() { stopPreview?.() }
+
+  async function add(frame: CanvasRenderingContext2D, area: Area, seconds: number, interval: number, threshold: Threshold) {
     const crop = region(frame, area), sample = signature(crop)
     if (crop.width < 6 || crop.height < 6 || sample.norm / Math.sqrt(sample.values.length) < 5)
       throw new Error('请把选框拉大一些，框住完整的广告标志或一段清晰的文字。')
@@ -107,7 +146,7 @@ export function useAdSkip(host: Ref<HTMLElement | null>, playbackKey: Ref<string
     return change({ add: { id, image, area: { ...area }, seconds, interval, threshold, enabled: true } })
   }
 
-  watch([host, playbackKey], () => { clearNotice(); blocked.value = false }, { flush: 'sync' })
+  watch([host, playbackKey], () => { cancelPreview(); clearNotice(); blocked.value = false }, { flush: 'sync' })
   watchEffect(cleanup => {
     const media = host.value, active = templates.value.filter(item => item.rule.enabled)
     playbackKey.value
@@ -119,7 +158,7 @@ export function useAdSkip(host: Ref<HTMLElement | null>, playbackKey: Ref<string
     let frame: CanvasRenderingContext2D | undefined, lastTime = -1
     const timer = setInterval(() => {
       const v = getMediaElement(media)
-      if (!(v instanceof HTMLVideoElement) || document.hidden || v.paused || v.seeking || v.ended ||
+      if (stopPreview || !(v instanceof HTMLVideoElement) || document.hidden || v.paused || v.seeking || v.ended ||
           v.readyState < 2 || !v.videoWidth || !Number.isFinite(v.duration) || !v.seekable.length || lastTime === v.currentTime) return
       lastTime = v.currentTime
       const now = performance.now()
@@ -165,11 +204,12 @@ export function useAdSkip(host: Ref<HTMLElement | null>, playbackKey: Ref<string
     clearNotice()
   }
   onBeforeUnmount(() => {
+    cancelPreview()
     disposed = true
     revision++
     changes?.close()
     clearNotice()
     for (const item of templates.value) URL.revokeObjectURL(item.url)
   })
-  return { templates, busy, error, notice, capture, add, change, undo }
+  return { templates, busy, error, notice, capture, preview, cancelPreview, add, change, undo }
 }

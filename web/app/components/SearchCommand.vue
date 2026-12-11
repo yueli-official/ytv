@@ -7,7 +7,6 @@ const props = withDefaults(defineProps<{
   historyPopover?: boolean;
   showSubmit?: boolean;
   initialValue?: string;
-  initialSources?: string[];
   showHistory?: boolean;
 }>(), {
   compact: false,
@@ -28,9 +27,7 @@ watch(() => props.initialValue, value => { draft.value = value; });
 const composing = ref(false);
 const history = ref<string[]>([]);
 const hydrated = ref(false);
-const { selected: selectedSources } = useViewerSourcePreferences();
-const searchEnabled = computed(() => draft.value.trim() !== "" && !composing.value && (props.initialSources !== undefined || selectedSources.value.length > 0));
-const routeSources = computed(() => (props.initialSources ?? selectedSources.value).join(","));
+const searchEnabled = computed(() => draft.value.trim() !== "" && !composing.value);
 const historyHeading = useId();
 
 onMounted(() => {
@@ -43,7 +40,7 @@ async function submit() {
   if (!searchEnabled.value) return;
   const query = draft.value.trim();
   history.value = rememberSearch(query);
-  await navigateTo({ path: "/search", query: { q: query, ...(routeSources.value ? { sources: routeSources.value } : {}) } });
+  await navigateTo(historyTo(query));
 }
 
 function clearHistory() {
@@ -52,14 +49,13 @@ function clearHistory() {
 }
 
 function historyTo(query: string) {
-  return { path: "/search", query: { q: query, ...(routeSources.value ? { sources: routeSources.value } : {}) } };
+  return { path: "/search", query: { q: query } };
 }
 </script>
 
 <template>
   <div v-if="!historyOnly || (showHistory && history.length)" ref="searchRoot" class="relative w-full" @focusin="focused = true" @focusout="leaveSearch" @keydown.esc="focused = false">
     <form v-if="!historyOnly" role="search" action="/search" method="get" @submit.prevent="submit">
-      <input v-if="routeSources" type="hidden" name="sources" :value="routeSources">
       <div class="flex w-full items-center gap-2">
         <UInput
           v-model="draft"

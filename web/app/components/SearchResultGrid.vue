@@ -6,9 +6,9 @@ const api = useYtvApi();
 const { data: sourceMetadata } = useAsyncData("ytv-public-sources", () => api.publicSources());
 const sourceDetails = computed(() => new Map(sourceMetadata.value?.sources.map(source => [source.key, source]) || []));
 
-const props = defineProps<{ groups: SearchGroup[]; returnTo?: string; compact?: boolean }>();
+const props = defineProps<{ groups: SearchGroup[]; search?: { q: string; page: number; all: boolean }; compact?: boolean }>();
 function titleLink(source: string, id: string) {
-  return { path: `/title/${encodeURIComponent(source)}/${encodeURIComponent(id)}`, query: props.returnTo ? { from: props.returnTo } : {} };
+  return { path: `/title/${encodeURIComponent(source)}/${encodeURIComponent(id)}`, state: props.search ? searchHistory(props.search) : {} };
 }
 
 function sourceCount(group: SearchGroup) { return new Set(group.candidates.map(item => item.sourceKey)).size; }

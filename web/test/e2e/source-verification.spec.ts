@@ -9,7 +9,7 @@ test("blocked sources remain distinct from empty results and preserve successful
   body.sources = [{key:"blocked",name:"图片验证来源",outcome:"verification_required",verificationKind:"image",itemCount:0},partial ? {key:"fixture",name:"本地演示源",outcome:"success",itemCount:1} : {key:"down",name:"故障来源",outcome:"unavailable",itemCount:0}];
   await route.fulfill({response,json:body});
  });
- await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
+ await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');
  await page.getByLabel('搜索想看的影视').press('Enter');
  await expect(page.getByRole('heading',{name:'部分来源需要验证',exact:true})).toBeVisible();
@@ -26,7 +26,7 @@ test("blocked sources remain distinct from empty results and preserve successful
 test("verification cause reaches detail and playback with a way back", async ({page},info)=>{
  const failure={type:'https://errors.yueli.dev/problems/ytv.source_verification_required',status:409,code:'ytv.source_verification_required',params:{},violations:[],traceId:'verification-test'};
  await page.route('**/api/v1/titles/fixture/frost-line',route=>route.fulfill({status:409,contentType:'application/problem+json',json:failure}));
- await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
+ await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');
  await page.getByLabel('搜索想看的影视').press('Enter');
  await page.getByRole('link',{name:'查看 霜线',exact:true}).click();

@@ -2,7 +2,7 @@
 import { primaryButton } from '~/styles/public';
 import type { useHomeView } from '~/composables/useHomeView';
 const props=defineProps<{view:ReturnType<typeof useHomeView>}>();
-const { api, sourcePage, trendingPage, trendingType, trendingTag, failedFeaturePosters, failedTrendingPosters, tags, viewerSourceKeys, trendingRail, canPreviousTrending, canNextTrending, previousTrending, nextTrending, sourceData, sourcePending, sourceError, refreshSources, trendingData, trendingPending, trendingError, refreshTrending, featureArtwork, activeFeatureIndex, features, activeFeature, remainingTrending, selectType, selectTag, changeSourceBatch, changeTrendingBatch, searchTrending, trendingPoster, failTrendingPoster, failFeaturePoster }=toRefs(props.view);
+const { api, sourcePage, trendingPage, trendingType, trendingTag, failedFeaturePosters, failedTrendingPosters, tags, trendingRail, canPreviousTrending, canNextTrending, previousTrending, nextTrending, sourceData, sourcePending, sourceError, refreshSources, trendingData, trendingPending, trendingError, refreshTrending, featureArtwork, activeFeatureIndex, features, activeFeature, remainingTrending, selectType, selectTag, changeSourceBatch, changeTrendingBatch, trendingPoster, failTrendingPoster, failFeaturePoster }=toRefs(props.view);
 
 const categoryButton =
   'min-h-9 cursor-pointer rounded-full border border-(--ytv-line) px-3 py-[5px] text-[13px] text-[#cbd5df] ' +
@@ -23,7 +23,7 @@ const railArrow =
           <p class="text-[12px] tracking-[.08em] text-[#dce2e8] sm:text-[14px]">豆瓣热门 · {{ trendingType === 'movie' ? '电影' : '电视剧' }}</p>
           <h2 class="mt-4 font-sans text-[24px] leading-tight font-semibold tracking-[.015em] wrap-anywhere sm:text-[36px] md:text-[clamp(34px,3.2vw,46px)]">{{ activeFeature.title }}</h2>
           <p class="mt-4 flex items-baseline gap-3"><strong v-if="Number(activeFeature.score) > 0" class="text-3xl font-medium tabular-nums text-amber-300">{{ activeFeature.score }}</strong><span class="text-base text-white/80">{{ Number(activeFeature.score) > 0 ? '豆瓣评分' : '豆瓣热门' }}</span></p>
-          <UButton :to="{ path: '/search', query: { q: activeFeature.title } }" label="查找片源" icon="i-tabler-search" color="neutral" variant="ghost" class="mt-6" :class="primaryButton" @click.prevent="searchTrending(activeFeature.title)" />
+          <UButton :to="{ path: '/search', query: { q: activeFeature.title } }" label="查找片源" icon="i-tabler-search" color="neutral" variant="ghost" class="mt-6" :class="primaryButton" />
           <div class="absolute bottom-2 flex gap-2 sm:bottom-3" role="group" aria-label="切换热门推荐">
             <button class="min-h-8 w-11 cursor-pointer border-b-2 border-[#ffffff50] text-[12px] text-[#d0d7de] aria-pressed:border-primary aria-pressed:text-white" v-for="(item, index) in features" :key="item.id" :aria-pressed="index === activeFeatureIndex" :aria-label="`查看热门：${item.title}`" @click="() => { activeFeatureIndex = index; }"><span aria-hidden="true">0{{ index + 1 }}</span><strong class="sr-only">{{ item.title }}</strong></button>
           </div>
@@ -46,7 +46,7 @@ const railArrow =
         <div v-else-if="remainingTrending.length" class="relative">
           <UButton v-if="canPreviousTrending" data-carousel-previous icon="i-tabler-chevron-left" aria-label="上一组豆瓣热门" color="neutral" variant="outline" class="-left-4" :class="railArrow" @click="previousTrending" />
           <div ref="trendingRail" data-douban-grid class="grid auto-cols-[calc((100%-24px)/3)] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:auto-cols-[calc((100%-42px)/4)] sm:gap-3.5 md:auto-cols-[calc((100%-90px)/6)] md:gap-4.5" aria-label="豆瓣热门搜索">
-            <NuxtLink v-for="item in remainingTrending" :key="item.id" :to="{ path: '/search', query: { q: item.title } }" class="group block min-w-0 snap-start text-inherit no-underline" @click.prevent="searchTrending(item.title)">
+            <NuxtLink v-for="item in remainingTrending" :key="item.id" :to="{ path: '/search', query: { q: item.title } }" class="group block min-w-0 snap-start text-inherit no-underline">
               <div class="relative grid aspect-2/3 place-items-center overflow-hidden rounded-[7px] bg-muted">
                 <img class="size-full object-cover transition-transform duration-200 group-hover:scale-[1.025] motion-reduce:transition-none" v-if="trendingPoster(item)" :src="trendingPoster(item)" :alt="`${item.title} 海报`" loading="lazy" decoding="async" @error="failTrendingPoster(item.id)">
                 <UIcon v-else name="i-tabler-photo" class="size-9 text-white/20" aria-hidden="true" />

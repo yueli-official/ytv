@@ -8,7 +8,7 @@ export function useViewerSourcePreferences() {
   const syncedUser = useState<string>("ytv-source-preference-user", () => "");
   const ready = useState<boolean>("ytv-source-preference-ready", () => false);
   const saving = ref(false);
-  const { data } = useAsyncData("ytv-public-sources", () => api.publicSources());
+  const { data, status, error } = useAsyncData("ytv-public-sources", () => api.publicSources());
   const sources = computed(() => data.value?.sources || []);
   const availableKeys = computed(() => sources.value.map((source) => source.key));
   const userKey = computed(() => user.value?.userKey || user.value?.sub || "");
@@ -82,5 +82,5 @@ export function useViewerSourcePreferences() {
   onMounted(() => void load());
   watch([availableKeys, userKey], () => void load(), { flush: "post" });
 
-  return { sources, selected, ready, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, selectAll };
+  return { sources, selected, ready, status, error, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, selectAll };
 }

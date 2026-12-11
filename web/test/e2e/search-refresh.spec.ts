@@ -11,7 +11,7 @@ test("search can be repeated without changing the query and duplicate source ent
   else if (candidate) body.groups[0].candidates = [candidate, {...candidate, externalId: "alternate"}];
   await route.fulfill({ response, json: body });
  });
- await page.goto("/search?sources=fixture", {waitUntil:"networkidle"});
+ await page.goto("/search", {waitUntil:"networkidle"});
  await page.locator("header").getByLabel("搜索想看的影视").fill("霜线");
  await page.locator("header").getByLabel("搜索想看的影视").press("Enter");
  await expect(page.locator("header").getByRole("link", {name:"搜索",exact:true})).toHaveCount(0);
@@ -22,7 +22,7 @@ test("search can be repeated without changing the query and duplicate source ent
  await expect(page.getByRole("heading", {name:"霜线",exact:true})).toBeVisible();
  await expect(page.getByRole("link", {name:"本地演示源 · 条目 1",exact:true})).toHaveAttribute("href", /frost-line/);
  await expect(page.getByRole("link", {name:"本地演示源 · 条目 2",exact:true})).toHaveAttribute("href", /alternate/);
- await expect(page).toHaveURL(/q=.*sources=fixture/);
+ await expect(page).toHaveURL(url => url.searchParams.get("q") === "霜线" && !url.searchParams.has("sources"));
 });
 
 test("playback reports the supported-address error instead of hiding the cause", async ({page})=>{
@@ -43,7 +43,7 @@ test("a missing first poster falls back to another matching source", async ({pag
   body.groups[0].candidates = [{...first, imageUrl:'/missing-poster-ux.jpg'}, {...first, sourceKey:'backup', sourceName:'备用来源', externalId:'backup'}];
   await route.fulfill({response,json:body});
  });
- await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
+ await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');
  await page.getByLabel('搜索想看的影视').press('Enter');
  const poster=page.locator('article img').first();

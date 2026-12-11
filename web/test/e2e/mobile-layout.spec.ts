@@ -40,7 +40,7 @@ test('mobile journey keeps source selection, history and a single player across 
 test('search state survives width changes without issuing another search',async({page},info)=>{
  let requests=0;
  page.on('request',r=>{if(r.url().includes('/api/v1/search?'))requests++});
- await page.goto('/search?sources=fixture',{waitUntil:'networkidle'});
+ await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('环海');await page.getByLabel('搜索想看的影视').press('Enter');
  await expect(page.getByRole('heading',{name:'环海之门',exact:true})).toBeVisible();
  const before=requests;

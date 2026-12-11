@@ -170,7 +170,7 @@ test("portal aligns search and uses compact poster playback records", async ({ p
     }));
   });
 
-  await page.goto("/search?q=霜线&sources=fixture", { waitUntil: "networkidle" });
+  await page.goto("/search?q=霜线", { waitUntil: "networkidle" });
   await expect(page.locator("header").getByRole("link", { name: "浏览", exact: true })).toHaveCount(0);
 
   await page.goto("/", { waitUntil: "networkidle" });

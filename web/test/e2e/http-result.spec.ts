@@ -29,7 +29,7 @@ test("public results use collections and safe Problems", async ({ page }) => {
     expect(response.headers()["x-trace-id"]).toBe(failure.traceId);
     expect(failure).not.toHaveProperty("message");
   }
-  await page.goto("/search?q=环海&sources=fixture", { waitUntil: "networkidle" });
+  await page.goto("/search?q=环海", { waitUntil: "networkidle" });
   await expect(page.getByText("环海", { exact: false }).first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
 });

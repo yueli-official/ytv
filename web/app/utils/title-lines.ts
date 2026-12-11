@@ -36,6 +36,3 @@ export function isSingleFeature(title?: TitleResponse | null) {
 export function watchPath(source: string, id: string, episode: string) {
   return `/watch/${encodeURIComponent(source)}/${encodeURIComponent(id)}/${encodeURIComponent(episode)}`;
 }
-export function searchReturnPath(value: unknown) {
-  return typeof value === "string" && (value === "/search" || value.startsWith("/search?")) ? value : undefined;
-}

@@ -2,7 +2,7 @@
 import { episodeList } from "~/utils/title-lines";
 import type { useTitleView } from '~/composables/useTitleView';
 const props=defineProps<{view:ReturnType<typeof useTitleView>}>();
-const { isSingleFeature, titleLines, watchPath, searchReturnPath, browserProgress, mergeViewerProgress, ytvFailureMessage, route, api, loggedIn, returnTo, playbackLink, sourceKey, externalId, data, pending, error, refresh, selectedLine, rangeStart, lines, line, movie, episodes, ranges, history, posterFailed, summaryExpanded, toggleSummary, lineChosen, historyRequest, selectLine, applyHistory, revealResume, readHistory, resume, startKey, resumeTime }=toRefs(props.view);
+const { isSingleFeature, titleLines, watchPath, browserProgress, mergeViewerProgress, ytvFailureMessage, route, api, loggedIn, returnTo, playbackLink, sourceKey, externalId, data, pending, error, refresh, selectedLine, rangeStart, lines, line, movie, episodes, ranges, history, posterFailed, summaryExpanded, toggleSummary, lineChosen, historyRequest, selectLine, applyHistory, revealResume, readHistory, resume, startKey, resumeTime }=toRefs(props.view);
 const listLayout = computed(() => episodeList(props.view.episodes, props.view.movie));
 </script>
 <template>

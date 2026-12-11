@@ -1,4 +1,4 @@
-import { isSingleFeature, titleLines, watchPath, searchReturnPath } from "~/utils/title-lines";
+import { isSingleFeature, titleLines, watchPath } from "~/utils/title-lines";
 import type { LocalPlaybackProgress } from "~/utils/local-progress";
 import { browserProgress, mergeViewerProgress } from "~/utils/viewer-progress";
 import { ytvFailureMessage } from "~/utils/ytv-failure";
@@ -6,8 +6,8 @@ export function useTitleView() {
 const route = useRoute();
 const api = useYtvApi();
 const { loggedIn } = useAuth();
-const returnTo = computed(() => searchReturnPath(route.query.from));
-const playbackLink = (episode: string) => ({ path: watchPath(sourceKey.value, externalId.value, episode), query: returnTo.value ? { from: returnTo.value } : {} });
+const { returnTo, withSearch } = useSearchReturn();
+const playbackLink = (episode: string) => withSearch(watchPath(sourceKey.value, externalId.value, episode));
 const sourceKey = computed(() => String(route.params.source || ""));
 const externalId = computed(() => String(route.params.id || ""));
 const { data, pending, error, refresh } = useAsyncData(() => `ytv-title-${sourceKey.value}-${externalId.value}`, () => api.title(sourceKey.value, externalId.value));
@@ -55,5 +55,5 @@ const resume = computed(() => history.value && episodes.value.some((item) => ite
 const startKey = computed(() => resume.value?.episodeKey || episodes.value[0]?.key);
 const resumeTime = computed(() => resume.value ? `${Math.floor(resume.value.position / 60)}:${String(Math.floor(resume.value.position) % 60).padStart(2, "0")}` : "");
 useSeoMeta({ title: () => data.value?.title.name || "影片详情", description: () => data.value?.title.summary || "查看影片信息和播放线路" });
-return reactive({ isSingleFeature, titleLines, watchPath, searchReturnPath, browserProgress, mergeViewerProgress, ytvFailureMessage, route, api, loggedIn, returnTo, playbackLink, sourceKey, externalId, data, pending, error, refresh, selectedLine, rangeStart, lines, line, movie, episodes, ranges, history, posterFailed, summaryExpanded, toggleSummary, lineChosen, historyRequest, selectLine, applyHistory, revealResume, readHistory, resume, startKey, resumeTime });
+return reactive({ isSingleFeature, titleLines, watchPath, browserProgress, mergeViewerProgress, ytvFailureMessage, route, api, loggedIn, returnTo, playbackLink, sourceKey, externalId, data, pending, error, refresh, selectedLine, rangeStart, lines, line, movie, episodes, ranges, history, posterFailed, summaryExpanded, toggleSummary, lineChosen, historyRequest, selectLine, applyHistory, revealResume, readHistory, resume, startKey, resumeTime });
 }

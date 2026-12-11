@@ -8,7 +8,6 @@ const trendingTag = ref("热门");
 const failedFeaturePosters = ref(new Set<string>());
 const failedTrendingPosters = ref(new Set<string>());
 const tags = ["热门", "美剧", "英剧", "日剧", "韩剧", "港剧", "综艺", "纪录片"];
-const viewerSourceKeys = useState<string[]>("ytv-selected-source-keys", () => []);
 const { rail: trendingRail, canPrevious: canPreviousTrending, canNext: canNextTrending, previous: previousTrending, next: nextTrending } = useHorizontalRail();
 const { data: sourceData, pending: sourcePending, error: sourceError, refresh: refreshSources } = useAsyncData(
   () => `ytv-discover-${sourcePage.value}`,
@@ -49,9 +48,6 @@ function changeSourceBatch() {
 function changeTrendingBatch() {
   trendingPage.value += 1;
 }
-async function searchTrending(title: string) {
-  await navigateTo({ path: "/search", query: { q: title, ...(viewerSourceKeys.value.length ? { sources: viewerSourceKeys.value.join(",") } : {}) } });
-}
 function trendingPoster(item: { id: string; coverUrl: string }) {
   return item.coverUrl && !failedTrendingPosters.value.has(item.id) ? item.coverUrl : "";
 }
@@ -66,5 +62,5 @@ useSeoMeta({
   title: "发现好电影",
   description: "搜索想看的电影，浏览热门影片，接着上次的进度继续观看。"
 });
-return reactive({ api, sourcePage, trendingPage, trendingType, trendingTag, failedFeaturePosters, failedTrendingPosters, tags, viewerSourceKeys, trendingRail, canPreviousTrending, canNextTrending, previousTrending, nextTrending, sourceData, sourcePending, sourceError, refreshSources, trendingData, trendingPending, trendingError, refreshTrending, featureArtwork, activeFeatureIndex, features, activeFeature, remainingTrending, selectType, selectTag, changeSourceBatch, changeTrendingBatch, searchTrending, trendingPoster, failTrendingPoster, failFeaturePoster });
+return reactive({ api, sourcePage, trendingPage, trendingType, trendingTag, failedFeaturePosters, failedTrendingPosters, tags, trendingRail, canPreviousTrending, canNextTrending, previousTrending, nextTrending, sourceData, sourcePending, sourceError, refreshSources, trendingData, trendingPending, trendingError, refreshTrending, featureArtwork, activeFeatureIndex, features, activeFeature, remainingTrending, selectType, selectTag, changeSourceBatch, changeTrendingBatch, trendingPoster, failTrendingPoster, failFeaturePoster });
 }

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Area, AdTemplate } from '~/utils/ad-skip'
+import { defaultThreshold, thresholds, type Area, type AdTemplate, type Threshold } from '~/utils/ad-skip'
 import type { useAdSkip } from '~/composables/useAdSkip'
 
 const props = defineProps<{ manager: ReturnType<typeof useAdSkip> }>()
@@ -8,16 +8,30 @@ const frame = shallowRef<CanvasRenderingContext2D>()
 const preview = ref<HTMLDivElement>()
 const selected = ref<Area>()
 const editing = shallowRef<AdTemplate>()
-const defaultThreshold = 90
-const thresholds = computed(() => [...new Set([70, 80, defaultThreshold, editing.value?.threshold ?? defaultThreshold])]
-  .sort((a, b) => a - b).map(value => ({ value, label: value + '%' })))
+const thresholdOptions = thresholds.map(value => ({ value, label: value + '%' }))
+const previewing = ref(false)
+const score = ref<number>()
+async function trySelection() {
+  if (!frame.value || !selected.value || previewing.value) return
+  message.value = ''
+  score.value = undefined
+  previewing.value = true
+  try {
+    score.value = await props.manager.preview(frame.value, selected.value)
+    if (score.value === undefined && frame.value) message.value = '试播中断，请重新试播。'
+  } catch (reason) { message.value = (reason as Error).message }
+  finally { previewing.value = false }
+}
+onBeforeUnmount(props.manager.cancelPreview)
 const intervals = [1, 2, 4].map(value => ({ value, label: value + ' 秒' }))
 const editingImage = computed(() => templates.value.find(item => item.rule.id === editing.value?.id)?.url)
-const seconds = ref<number>(16), interval = ref(1), threshold = ref(defaultThreshold)
+const seconds = ref<number>(16), interval = ref(1), threshold = ref<Threshold>(defaultThreshold)
 const message = ref(''), saving = ref(false)
 let start: { x: number; y: number; pointer: number } | undefined
 watch(editingImage, url => { if (editing.value && !url) close() })
 function close() {
+  props.manager.cancelPreview()
+  score.value = undefined
   frame.value = undefined
   editing.value = undefined
   selected.value = undefined
@@ -48,7 +62,8 @@ function point(event: PointerEvent) {
   return { x: limit((event.clientX - rect.left) / rect.width), y: limit((event.clientY - rect.top) / rect.height) }
 }
 function begin(event: PointerEvent) {
-  if (!event.isPrimary || event.button !== 0) return
+  if (previewing.value || !event.isPrimary || event.button !== 0) return
+  score.value = undefined
   preview.value!.setPointerCapture(event.pointerId)
   start = { ...point(event), pointer: event.pointerId }
   selected.value = undefined
@@ -84,6 +99,10 @@ async function save() {
         <div ref="preview" class="relative touch-none cursor-crosshair overflow-hidden rounded-lg bg-black select-none [&>canvas]:block [&>canvas]:h-auto [&>canvas]:w-full" @pointerdown="begin" @pointermove="move" @pointerup="move($event); start = undefined" @pointercancel="start = undefined; selected = undefined">
           <span v-if="selected" class="pointer-events-none absolute border-2 border-primary bg-[#ffffff12] shadow-[0_0_0_100vmax_#0006]" :style="{ left: selected.x*100+'%', top: selected.y*100+'%', width: selected.width*100+'%', height: selected.height*100+'%' }" />
         </div>
+        <div class="flex items-center gap-2 text-xs" role="status">
+          <UButton size="xs" color="neutral" variant="soft" label="试播 1 秒" :loading="previewing" :disabled="!selected?.width || !selected.height" @click="trySelection" />
+          <span v-if="score !== undefined" :class="score * 100 >= threshold ? 'text-primary' : 'text-[#b1bdc9]'">相似度 {{ Math.floor(score * 100) }}% · {{ score * 100 >= threshold ? '匹配成功' : '未匹配' }}</span>
+        </div>
       </template>
       <div v-else class="flex items-center gap-2">
         <img class="h-10 w-11 rounded-[.35rem] bg-[#080b10] object-contain" :src="editingImage" alt="已保存的广告标志"><strong>编辑跳过规则</strong>
@@ -91,11 +110,11 @@ async function save() {
       <div class="grid grid-cols-3 gap-2 [&>label]:grid [&>label]:min-w-0 [&>label]:content-start [&>label]:gap-[.35rem] [&>label]:text-xs [&>label]:text-[#b1bdc9]">
         <label><span>跳过秒数</span><UInput v-model.number="seconds" aria-label="跳过秒数" type="number" :min="1" :max="600" :step="1" inputmode="numeric" /></label>
         <label><span>检查间隔</span><USelect v-model="interval" aria-label="检查间隔" :items="intervals" :portal="false" /></label>
-        <label><span>最低相似度</span><USelect v-model="threshold" aria-label="最低相似度" :items="thresholds" :portal="false" /></label>
+        <label><span>最低相似度</span><USelect v-model="threshold" aria-label="最低相似度" :items="thresholdOptions" :portal="false" /></label>
       </div>
       <div class="flex items-center justify-end gap-2">
         <UButton label="取消" color="neutral" variant="ghost" :disabled="saving" @click="close" />
-        <UButton label="保存" :loading="saving" :disabled="busy || (!editing && (!selected?.width || !selected.height))" @click="save" />
+        <UButton label="保存" :loading="saving" :disabled="busy || previewing || (!editing && (!selected?.width || !selected.height))" @click="save" />
       </div>
     </template>
     <template v-else>

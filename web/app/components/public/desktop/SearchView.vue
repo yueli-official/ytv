@@ -18,7 +18,7 @@ const { ytvFailureMessage, rememberSearch, route, api, sourceSettingsOpen, query
         <button class="mt-4 inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-(--ytv-line) bg-[#a0c8e00a] px-3 py-2 text-[13px] text-[#c8e8fa] sm:px-4.5 sm:text-[15px]" @click="() => { sourceSettingsOpen = true; }"><UIcon name="i-tabler-database" />{{ sourceKeys.length ? `已选 ${sourceKeys.length} 个来源` : '全部可用来源' }}<span class="mx-2 text-white/30">|</span><UIcon name="i-tabler-adjustments-horizontal" />来源设置</button>
         <UButton v-if="query" label="重新搜索" icon="i-tabler-refresh" color="neutral" variant="ghost" size="sm" class="mt-4" :loading="pending" :disabled="pending" @click="retry" />
         </div>
-        <SearchCommand v-if="!query" history-only :initial-sources="sourceKeys" />
+        <SearchCommand v-if="!query" history-only />
         <details v-if="data?.sources.length && !showLoading" :open="verificationSources.length > 0 && !data.groups.length" class="mt-3 text-sm text-white/70">
           <summary class="w-fit cursor-pointer rounded py-1">查看来源状态 · {{ data.succeeded }}/{{ data.attempted }} 个来源已搜完</summary>
           <ul class="mt-2 grid gap-2 md:grid-cols-2 xl:grid-cols-3" aria-label="本次搜索来源状态">
@@ -40,12 +40,12 @@ const { ytvFailureMessage, rememberSearch, route, api, sourceSettingsOpen, query
       <UAlert v-else-if="error" color="error" title="搜索暂时不可用" :description="ytvFailureMessage(error, '请稍后再搜一次。')">
         <template #actions><UButton label="重试" color="error" variant="soft" @click="retry" /></template>
       </UAlert>
-      <SearchResultGrid v-else-if="data?.groups.length" :groups="data.groups" :return-to="route.fullPath" />
+      <SearchResultGrid v-else-if="data?.groups.length" :groups="data.groups" :search="view.search" />
       <UEmpty v-else-if="verificationSources.length" icon="i-tabler-shield-lock" title="部分来源需要验证" description="打开「来源设置」，换个来源再搜。" class="rounded-xl bg-[#141e28]">
-        <template #actions><UButton v-if="sourceKeys.length" label="搜索全部来源" icon="i-tabler-search" :to="{ path: '/search', query: { q: query } }" /><UButton label="来源设置" color="neutral" variant="soft" @click="() => { sourceSettingsOpen = true; }" /></template>
+        <template #actions><UButton v-if="view.canSearchAll" label="搜索全部来源" icon="i-tabler-search" @click="view.searchAll" /><UButton label="来源设置" color="neutral" variant="soft" @click="() => { sourceSettingsOpen = true; }" /></template>
       </UEmpty>
       <UEmpty v-else-if="query" icon="i-tabler-search-off" :title="page > 1 ? '这一页没有更多结果' : '没有找到相关影片'" :description="page > 1 ? '返回上一页继续挑选，或换一个关键词。' : '试试更短的片名，或搜索全部来源。'" class="rounded-xl bg-[#141e28]">
-        <template #actions><UButton v-if="sourceKeys.length" label="搜索全部来源" icon="i-tabler-search" :to="{ path: '/search', query: { q: query } }" /><UButton to="/" label="去首页看看" color="neutral" variant="soft" /></template>
+        <template #actions><UButton v-if="view.canSearchAll" label="搜索全部来源" icon="i-tabler-search" @click="view.searchAll" /><UButton to="/" label="去首页看看" color="neutral" variant="soft" /></template>
       </UEmpty>
       <UEmpty v-else icon="i-tabler-search" title="想看什么？" description="输入片名，或从搜索历史中选一个。" class="rounded-xl bg-[#141e28]" />
 
