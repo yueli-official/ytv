@@ -31,7 +31,7 @@ export function bindPlayerPicture(media: HTMLElement & { loop: boolean }, surfac
       width = height * ratio;
     }
     const fit = ratio ? 'fill' : value.fill ? 'cover' : 'contain';
-    Object.assign(media.style, { position: 'absolute', left: '50%', top: '50%', width: `${width}px`, height: `${height}px`,
+    Object.assign(media.style, { width: `${width}px`, height: `${height}px`,
       transform: `translate(-50%, -50%) scaleX(${value.mirror ? -1 : 1})`, objectFit: fit,
       filter: value.brightness === 1 ? '' : `brightness(${value.brightness})` });
     media.style.setProperty('--media-object-fit', fit);

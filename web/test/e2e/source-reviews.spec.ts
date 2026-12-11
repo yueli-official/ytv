@@ -36,7 +36,7 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     await expect.poll(() => input.evaluate(el => Boolean((el as unknown as { __vueParentComponent?: { isMounted?: boolean } }).__vueParentComponent?.isMounted))).toBe(true);
     await input.fill('来源评价验收');
     await input.press('Enter');
-    const card = page.locator('.ytv-result-card').first();
+    const card = page.locator('[data-result-card]').first();
     await expect(card).toBeVisible();
     const details = card.locator('details');
     if (!(await details.evaluate(el => el.open))) await details.locator('summary').click();

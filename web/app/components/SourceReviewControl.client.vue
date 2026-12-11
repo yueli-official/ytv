@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { primaryButton } from '~/styles/public';
 import { ytvFailureMessage } from "~/utils/ytv-failure";
 const props = defineProps<{ sourceKey: string; sourceName: string; total?: number }>();
 const api = useYtvApi();
@@ -41,51 +42,34 @@ async function submit() {
   } catch (e) { error.value = ytvFailureMessage(e, "保存评价失败，请重试。"); }
   finally { saving.value = false; }
 }
+
+const voteButton =
+  'min-h-9 cursor-pointer rounded-[7px] border border-default bg-default px-1 py-[7px] text-[13px] ' +
+  'text-muted hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-3 ' +
+  'focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60 aria-pressed:border-primary ' +
+  'aria-pressed:bg-(--ytv-selected) aria-pressed:text-primary';
 </script>
 
 <template>
-  <section class="source-vote" aria-label="评价当前来源">
-    <div class="source-vote-intro">
-      <span class="source-vote-symbol" aria-hidden="true"><UIcon name="i-tabler-message-star" class="size-5" /></span>
+  <section class="grid gap-3 rounded-xl border border-primary/22 bg-(--ytv-panel) bg-[linear-gradient(115deg,color-mix(in_srgb,var(--ui-primary)_4%,transparent),transparent_60%)] p-4 md:gap-4 md:p-5.5" aria-label="评价当前来源">
+    <div class="flex items-center gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-highlighted md:[&_h3]:text-[17px] [&_p]:text-[13px] [&_p]:text-muted">
+      <span class="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-(--ytv-selected) text-primary" aria-hidden="true"><UIcon name="i-tabler-message-star" class="size-5" /></span>
       <div><h3>{{ loaded && !editing ? '你的来源评价' : '这个来源的观看体验怎么样？' }}</h3><p>{{ sourceName }}<span class="mx-2">·</span>{{ total ? `${total} 人已评价` : '暂无评价' }}</p></div>
     </div>
-    <p v-if="loaded && editing" class="source-vote-hint">{{ loggedIn ? '' : '无需登录，' }}画质和广告可以只评一项。再点一次可取消选择。</p>
+    <p v-if="loaded && editing" class="text-[13px] text-muted">{{ loggedIn ? '' : '无需登录，' }}画质和广告可以只评一项。再点一次可取消选择。</p>
     <p v-if="loading" role="status" class="text-sm text-muted">正在读取你的评价…</p>
-    <div v-else-if="loaded && !editing" class="source-vote-saved">
-      <div class="source-vote-summary" aria-label="已保存的评价"><span v-for="label in storedLabels" :key="label">{{ label }}</span></div>
+    <div v-else-if="loaded && !editing" class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap gap-2 [&>span]:rounded-[7px] [&>span]:border [&>span]:border-primary/22 [&>span]:bg-(--ytv-selected) [&>span]:px-3 [&>span]:py-[7px] [&>span]:text-[13px] [&>span]:text-primary" aria-label="已保存的评价"><span v-for="label in storedLabels" :key="label">{{ label }}</span></div>
       <UButton type="button" label="重新评价" icon="i-tabler-edit" size="sm" variant="ghost" color="neutral" @click="startEditing" />
     </div>
-    <form v-else-if="loaded" class="source-vote-form" @submit.prevent="submit">
-      <div class="source-vote-groups">
-        <fieldset :disabled="saving"><legend>画质怎么样</legend><div class="source-vote-options"><button v-for="option in qualityOptions" :key="option.value" type="button" class="source-vote-option" :aria-pressed="quality === option.value" @click="chooseQuality(option.value)">{{ option.label }}</button></div></fieldset>
-        <fieldset :disabled="saving"><legend>广告多不多</legend><div class="source-vote-options"><button v-for="option in adsOptions" :key="option.value" type="button" class="source-vote-option" :aria-pressed="ads === option.value" @click="chooseAds(option.value)">{{ option.label }}</button></div></fieldset>
+    <form v-else-if="loaded" class="grid gap-5" @submit.prevent="submit">
+      <div class="flex flex-wrap gap-4 md:gap-x-12 md:gap-y-5.5 [&_fieldset]:w-full [&_fieldset]:min-w-0 [&_fieldset]:max-w-full md:[&_fieldset]:w-[280px] [&_legend]:mb-2.5 [&_legend]:text-[13px] [&_legend]:font-medium">
+        <fieldset :disabled="saving"><legend>画质怎么样</legend><div class="grid grid-cols-3 gap-2"><button v-for="option in qualityOptions" :key="option.value" type="button" :class="voteButton" :aria-pressed="quality === option.value" @click="chooseQuality(option.value)">{{ option.label }}</button></div></fieldset>
+        <fieldset :disabled="saving"><legend>广告多不多</legend><div class="grid grid-cols-3 gap-2"><button v-for="option in adsOptions" :key="option.value" type="button" :class="voteButton" :aria-pressed="ads === option.value" @click="chooseAds(option.value)">{{ option.label }}</button></div></fieldset>
       </div>
-      <div class="source-vote-actions"><UButton type="submit" :label="withdrawing ? '撤回评价' : hasReview ? '更新评价' : '提交评价'" icon="i-tabler-check" class="ytv-primary" :disabled="!canSubmit" :loading="saving" /><UButton v-if="hasReview" type="button" label="取消" size="sm" variant="ghost" color="neutral" :disabled="saving" @click="cancelEditing" /></div>
+      <div class="flex flex-wrap items-center gap-2 md:gap-3"><UButton type="submit" :label="withdrawing ? '撤回评价' : hasReview ? '更新评价' : '提交评价'" icon="i-tabler-check" :class="primaryButton" :disabled="!canSubmit" :loading="saving" /><UButton v-if="hasReview" type="button" label="取消" size="sm" variant="ghost" color="neutral" :disabled="saving" @click="cancelEditing" /></div>
     </form>
     <p v-if="saved" role="status" class="sr-only">{{ saved }}</p>
     <div v-if="error" class="space-y-2"><p role="alert" class="text-sm text-error">{{ error }}</p><UButton v-if="!loaded" label="重试" size="sm" variant="outline" @click="load" /></div>
   </section>
 </template>
-
-<style scoped>
-.source-vote{display:grid;gap:16px;padding:22px;border:1px solid color-mix(in srgb,var(--ui-primary) 22%,transparent);border-radius:12px;background:linear-gradient(115deg,color-mix(in srgb,var(--ui-primary) 4%,transparent),transparent 60%),var(--ytv-panel)}
-.source-vote-intro{display:flex;align-items:center;gap:12px}
-.source-vote-symbol{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--ytv-selected);color:var(--ui-primary);flex-shrink:0}
-.source-vote-intro h3{font-size:17px;font-weight:600;color:var(--ui-text-highlighted)}
-.source-vote-intro p,.source-vote-hint{font-size:13px;color:var(--ui-text-muted)}
-.source-vote-form{display:grid;gap:20px}
-.source-vote-groups{display:flex;flex-wrap:wrap;gap:22px 48px}
-.source-vote-groups legend{font-size:13px;font-weight:500;margin-bottom:10px}
-.source-vote-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.source-vote-groups fieldset{min-width:0;width:280px;max-width:100%}
-.source-vote-option{padding:7px 4px;min-height:36px;border:1px solid var(--ui-border);border-radius:7px;background:var(--ui-bg);font-size:13px;color:var(--ui-text-muted);cursor:pointer}
-.source-vote-option[aria-pressed="true"]{border-color:var(--ui-primary);background:var(--ytv-selected);color:var(--ui-primary)}
-.source-vote-option:focus-visible{outline:2px solid var(--ui-primary);outline-offset:3px}
-.source-vote-option:hover{border-color:var(--ui-primary)}
-.source-vote-option:disabled{opacity:.6;cursor:wait}
-.source-vote-saved{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
-.source-vote-summary{display:flex;flex-wrap:wrap;gap:8px}
-.source-vote-summary>span{padding:7px 12px;border:1px solid color-mix(in srgb,var(--ui-primary) 22%,transparent);border-radius:7px;background:var(--ytv-selected);color:var(--ui-primary);font-size:13px}
-.source-vote-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-@media(max-width:767px){.source-vote{padding:16px;gap:12px}.source-vote-intro h3{font-size:15px}.source-vote-groups{gap:16px}.source-vote-groups fieldset{width:100%}.source-vote-actions{gap:8px}}
-</style>

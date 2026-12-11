@@ -53,7 +53,7 @@ test('phone rotation retains the mobile layout and one running media element', a
   const media = await page.locator('video').elementHandle();
   await page.setViewportSize({ width: 844, height: 390 });
   await expect(page.getByRole('button', { name: '全屏观看', exact: true })).toBeVisible();
-  await expect(page.locator('.ytv-topbar')).toHaveCount(0);
+  await expect(page.locator('[data-topbar]')).toHaveCount(0);
   expect(await media!.evaluate(element => element.isConnected)).toBe(true);
   await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state', 'playing');
   await page.screenshot({ path: info.outputPath('phone-landscape.png') });

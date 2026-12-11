@@ -116,7 +116,7 @@ function mediaFor(engine: 'hls' | 'direct') {
   releaseMedia();
   const element = document.createElement(tag) as PlayerMedia;
   element.setAttribute('playsinline', '');
-  element.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain';
+  element.className = 'absolute top-1/2 left-1/2 block size-full object-contain';
   skin.value!.append(element);
   currentMedia = element;
   return element;
@@ -351,35 +351,44 @@ onBeforeUnmount(() => {
   releaseMedia();
   clearTimeout(panelTimer);saveSettings();emit('lights', false);
 });
+
+const episodeButton =
+  'inline-flex min-h-10 min-w-10 cursor-pointer items-center justify-center gap-1 rounded-md border-0 ' +
+  'bg-transparent p-1.5 font-sans text-[14px] leading-[1.4] font-medium whitespace-nowrap text-white ' +
+  'drop-shadow-[0_1px_2px_#0008] focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+  'focus-visible:outline-primary';
 </script>
 
 <template>
   <div class="absolute inset-0 bg-black" :data-player-state="snapshot.state">
     <media-i18n lang="zh" class="block size-full">
       <component :is="'ytv-video-player'" ref="player" orientation-lock-type="landscape" :poster="poster || undefined" class="block size-full">
-        <ytv-video-skin ref="skin" class="ytv-player-skin" :data-mobile="mobile || undefined" :data-editing-masks="editingMasks || undefined" :style="{ touchAction: panelOpen ? 'pan-y' : 'none' }">
+        <ytv-video-skin ref="skin"
+          class="block size-full select-none [-webkit-touch-callout:none] [--media-accent-color:var(--ui-primary)] [--media-accent-text-color:#10212e] [--media-object-fit:contain] [--media-border-radius:0] pointer-coarse:[--media-scale-unit:20px]"
+          :class="panelOpen ? 'touch-pan-y' : 'touch-none'"
+          :data-mobile="mobile || undefined" :data-editing-masks="editingMasks || undefined">
           <VideoMaskLayer v-if="maskMedia && (editingMasks || masks.mode !== 'off')" :key="JSON.stringify([maskKey, episodeKey])" slot="masks"
             :media="maskMedia" :settings="masks" :editing="editingMasks" :mirror="settings.mirror"
             @save="finishMasks" @cancel="finishMasks()" @unavailable="maskUnavailable = $event" />
           <component :is="'media-menu-item'" v-for="(section, key) in sections" :key="key" slot="picture-settings"
-            class="ytv-settings-entry" @select="openPanel(key)">
+            class="flex min-h-9 cursor-pointer items-center gap-[7px] rounded-lg px-2 py-1.5 text-[13px] text-white hover:bg-white/15 focus-visible:bg-white/15 min-[641px]:min-h-10 min-[641px]:gap-2.5 min-[641px]:px-3 min-[641px]:py-2 min-[641px]:text-[14px]" @select="openPanel(key)">
             <UIcon :name="section.icon" class="size-5" />
             <span class="mr-auto">{{ section.title }}</span>
-            <UIcon name="i-tabler-chevron-right" class="ytv-entry-arrow size-4 text-white/55" />
+            <UIcon name="i-tabler-chevron-right" class="max-[641px]:hidden size-4 text-white/55" />
           </component>
-          <button v-if="fullscreenActive && playbackLink && nextEpisodeKey" slot="next-episode" type="button" class="ytv-player-button episode-control" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
+          <button v-if="fullscreenActive && playbackLink && nextEpisodeKey" slot="next-episode" type="button" :class="episodeButton" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
             <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
           </button>
-          <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" class="ytv-player-button episode-control" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
-          <div v-if="mobile && fullscreenActive" class="ytv-fullscreen-header"><button type="button" class="ytv-player-button" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
-          <button v-if="enhancementAvailable" slot="enhancement" type="button" class="ytv-enhancement-button" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率暂不可用，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
-          <div class="ytv-player-panels" data-interactive :class="{ 'is-open': panelOpen }" @keydown.stop>
+          <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" :class="episodeButton" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
+          <div v-if="mobile && fullscreenActive" class="pointer-events-none absolute top-[max(8px,env(safe-area-inset-top))] right-3 left-[max(8px,env(safe-area-inset-left))] z-25 flex items-center gap-2.5 text-[13px] text-white text-shadow-[0_1px_3px_black] [&>button]:pointer-events-auto [&>span]:truncate"><button type="button" class="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-black/60 p-1.5 font-sans text-[12px] leading-[1.4] font-medium whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
+          <button v-if="enhancementAvailable" slot="enhancement" type="button" class="shrink-0 cursor-pointer rounded-md border-0 bg-black/65 p-1.5 font-sans text-[12px] leading-[1.4] font-medium whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:not-data-[enhancement-state=unavailable]:text-primary" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率暂不可用，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
+          <div data-player-panels class="absolute inset-0 z-80" data-interactive :class="panelOpen ? 'pointer-events-auto' : 'pointer-events-none'" @keydown.stop>
           <USlideover v-model:open="panelOpen" :portal="settingsSheet" :transition="false" :close="false" :side="settingsSheet ? 'bottom' : 'right'" :title="panelTitle" :ui="panelUI">
             <template #title>
               <UIcon v-if="panelMode !== 'episodes'" :name="sections[panelMode].icon" class="size-5 text-primary" />
-              {{ panelTitle }}<span v-if="panelMode === 'episodes'" class="ytv-panel-count">{{ episodes.length }} 集</span>
+              {{ panelTitle }}<span v-if="panelMode === 'episodes'" class="text-[12px] font-normal text-[#9aa5b5] tabular-nums">{{ episodes.length }} 集</span>
             </template>
-            <template #actions><button type="button" aria-label="关闭面板" class="ytv-panel-close" @click="panelOpen = false"><UIcon name="i-tabler-x" class="size-5" /></button></template>
+            <template #actions><button type="button" aria-label="关闭面板" class="ml-auto grid size-10 shrink-0 cursor-pointer place-items-center rounded-[9px] border-0 bg-transparent text-[#9aa5b5] hover:bg-[#ffffff08] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click="panelOpen = false"><UIcon name="i-tabler-x" class="size-5" /></button></template>
             <template #body>
               <PlayerSettingsContent v-if="panelMode !== 'episodes'" :section="panelMode" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
                 :mask-mode="masks.mode" :mask-error="maskUnavailable ? '这条线路无法自动遮挡，请选「手动」框住广告。' : maskStorageError"
@@ -390,11 +399,11 @@ onBeforeUnmount(() => {
             </template>
           </USlideover>
           </div>
-          <div v-if="adSkipNotice && !panelOpen" data-interactive role="status" class="ad-notice" @keydown.stop>
+          <div v-if="adSkipNotice && !panelOpen" data-interactive role="status" class="absolute bottom-14 left-3 z-45 flex items-center gap-3 rounded-lg bg-[#10151def] px-3 py-[.35rem] text-sm text-white [&>button]:cursor-pointer [&>button]:p-1 [&>button]:text-primary" @keydown.stop>
             已跳过 {{ Math.round(adSkipNotice.after - adSkipNotice.before) }} 秒
             <button type="button" @click.stop="adSkip.undo">撤销</button>
           </div>
-          <div class="ytv-gesture-feedback" :class="{ 'is-fullscreen': fullscreenActive }" role="status" aria-live="polite" aria-atomic="true">
+          <div class="pointer-events-none absolute inset-0 z-20 flex items-start justify-center [&>span]:rounded-xl [&>span]:bg-black/75 [&>span]:px-4 [&>span]:py-2 [&>span]:text-center [&>span]:text-white [&>span]:tabular-nums [&_small]:mt-1 [&_small]:block [&_small]:text-[11px] [&_small]:text-white/75" :class="fullscreenActive ? 'pt-16 [&>span]:text-[14px]' : 'pt-4 pointer-coarse:pt-[max(12px,env(safe-area-inset-top))] [&>span]:text-[12px]'" role="status" aria-live="polite" aria-atomic="true">
             <span v-if="gestureFeedback" :data-gesture="gestureFeedback.kind" :data-hold-speed="gestureFeedback.kind === 'speed' ? '' : undefined">
               {{ gestureLabel }}
               <small v-if="gestureFeedback.kind === 'seek'">{{ gestureTime(gestureFeedback.target) }} / {{ gestureTime(gestureFeedback.duration) }} · 松开跳转</small>
@@ -428,36 +437,3 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
-
-<style scoped>
-.ad-notice{position:absolute;left:.75rem;bottom:3.5rem;z-index:45;display:flex;align-items:center;gap:.75rem;padding:.35rem .75rem;border-radius:.5rem;background:#10151def;color:white;font-size:.875rem}
-.ad-notice button{padding:.25rem;color:var(--ui-primary);cursor:pointer}
-.ytv-player-skin { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-touch-callout: none; --media-accent-color: var(--ui-primary); --media-accent-text-color: #10212e; --media-object-fit: contain; --media-border-radius: 0; }
-.ytv-player-button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:36px;min-height:36px;padding:6px;border:0;border-radius:6px;background:rgb(0 0 0 / 60%);color:white;font:500 12px/1.4 var(--font-sans);cursor:pointer;white-space:nowrap}
-.ytv-player-button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
-.ytv-player-button.episode-control{background:transparent;min-width:40px;min-height:40px;font-size:14px;filter:drop-shadow(0 1px 2px #0008)}
-.ytv-panel-count{font-size:12px;font-weight:400;color:#9aa5b5;font-variant-numeric:tabular-nums}
-.ytv-panel-close{display:grid;place-items:center;flex-shrink:0;width:40px;height:40px;margin-left:auto;border:0;border-radius:9px;background:transparent;color:#9aa5b5;cursor:pointer}
-.ytv-panel-close:hover{background:#ffffff08;color:white}.ytv-panel-close:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
-.ytv-player-panels{position:absolute;inset:0;z-index:80;pointer-events:none}.ytv-player-panels.is-open{pointer-events:auto}
-.ytv-settings-entry{display:flex;align-items:center;gap:10px;min-height:40px;padding:8px 12px;color:white;cursor:pointer;font-size:14px;border-radius:8px}
-@media(max-width:640px){
-  .ytv-settings-entry{gap:7px;padding:6px 8px;min-height:36px;font-size:13px}
-  .ytv-entry-arrow{display:none}
-}
-.ytv-settings-entry:hover,.ytv-settings-entry:focus-visible{background:rgb(255 255 255 / 15%)}
-.ytv-fullscreen-header{position:absolute;top:max(8px,env(safe-area-inset-top));left:max(8px,env(safe-area-inset-left));right:12px;z-index:25;display:flex;align-items:center;gap:10px;pointer-events:none;color:white;font-size:13px;text-shadow:0 1px 3px black}
-.ytv-fullscreen-header button{pointer-events:auto}.ytv-fullscreen-header>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ytv-enhancement-button { flex-shrink:0; padding:6px; border:0; border-radius:6px; background:rgb(0 0 0 / 65%); color:white; font:500 12px/1.4 var(--font-sans); cursor:pointer; white-space:nowrap; }
-.ytv-enhancement-button[aria-pressed="true"]:not([data-enhancement-state="unavailable"]) { color:var(--ui-primary); }
-.ytv-enhancement-button:focus-visible { outline:2px solid var(--ui-primary); outline-offset:2px; }
-.ytv-gesture-feedback { position: absolute; inset: 0; z-index: 20; pointer-events: none; display: flex; justify-content: center; align-items: flex-start; padding-top: 1rem; }
-.ytv-gesture-feedback span { border-radius: 12px; background: rgb(0 0 0 / 75%); padding: 0.5rem 1rem; color: white; font-size: 0.75rem; text-align: center; font-variant-numeric: tabular-nums; }
-.ytv-gesture-feedback small { display: block; margin-top: 4px; color: rgb(255 255 255 / 75%); font-size: 0.6875rem; }
-.ytv-gesture-feedback.is-fullscreen { padding-top: 4rem; }
-.ytv-gesture-feedback.is-fullscreen span { font-size: 0.875rem; }
-@media (pointer: coarse) {
-  .ytv-player-skin { --media-scale-unit: 20px; }
-  .ytv-gesture-feedback { padding-top: max(12px, env(safe-area-inset-top)); }
-}
-</style>

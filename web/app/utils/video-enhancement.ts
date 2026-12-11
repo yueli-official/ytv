@@ -24,9 +24,8 @@ export function bindVideoEnhancement(media: HTMLElement, host: HTMLElement, repo
     let context: GPUCanvasContext | null = null;
     let frame = 0;
     const canvas = document.createElement('canvas');
-    canvas.className = 'ytv-enhanced-video';
+    canvas.className = 'pointer-events-none invisible absolute inset-0 size-full object-contain';
     canvas.setAttribute('aria-hidden', 'true');
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;visibility:hidden';
     const cleanup = () => {
       video.cancelVideoFrameCallback(frame);
       canvas.remove();
@@ -88,7 +87,7 @@ export function bindVideoEnhancement(media: HTMLElement, host: HTMLElement, repo
           // Keep at most one GPU frame in flight on slower/mobile devices.
           void device!.queue.onSubmittedWorkDone().then(() => {
             if (!valid()) return;
-            if (first) { first = false; canvas.style.visibility = 'visible'; report('active'); }
+            if (first) { first = false; canvas.classList.remove('invisible'); report('active'); }
             frame = video.requestVideoFrameCallback(draw);
           }, fail);
         } catch (cause) { fail(cause); }

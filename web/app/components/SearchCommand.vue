@@ -87,20 +87,20 @@ function historyTo(query: string) {
           :size="compact ? 'lg' : 'xl'"
           :aria-label="draft.trim() ? `搜索 ${draft.trim()}` : '开始搜索'"
           :disabled="hydrated ? !searchEnabled : false"
-          :class="showSubmit ? 'ytv-primary ytv-search-submit' : 'sr-only'"
+          :class="showSubmit ? 'min-h-10 justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-(--ytv-on-accent) hover:bg-(--ytv-accent-hover)' : 'sr-only'"
           :tabindex="showSubmit ? undefined : -1"
         />
       </div>
     </form>
 
-    <section v-if="showHistory && history.length && (!historyPopover || focused)" :aria-labelledby="historyHeading" :class="historyPopover ? 'ytv-search-popover' : 'mt-4'">
+    <section v-if="showHistory && history.length && (!historyPopover || focused)" :aria-labelledby="historyHeading" :class="historyPopover ? 'absolute inset-x-0 top-[calc(100%+10px)] rounded-[14px] border border-(--ytv-line) bg-elevated p-4 shadow-[0_16px_40px_#0008]' : 'mt-4'">
       <div class="mb-2 flex items-center justify-between gap-3">
         <h2 :id="historyHeading" class="text-xs font-semibold text-white/60">搜索历史</h2>
         <UButton label="清空" color="neutral" variant="link" size="xs" @click="clearHistory" />
       </div>
-      <ul class="ytv-search-history">
+      <ul class="m-0 grid max-h-80 list-none gap-0.5 overflow-y-auto p-1">
         <li v-for="item in history" :key="item">
-          <NuxtLink :to="historyTo(item)" class="ytv-search-history-link">
+          <NuxtLink :to="historyTo(item)" class="flex items-center gap-2.5 rounded-lg px-2 py-2.5 text-[13px] leading-normal text-[#d1d9e0] no-underline hover:bg-white/4 hover:text-white focus-visible:bg-white/4 focus-visible:text-white">
             <UIcon name="i-tabler-history" class="size-4 shrink-0 opacity-50" />
             <span class="min-w-0 flex-1 break-words">{{ item }}</span>
             <UIcon name="i-tabler-arrow-up-left" class="size-4 shrink-0 opacity-40" />

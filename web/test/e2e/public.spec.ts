@@ -121,7 +121,7 @@ test("homepage separates search history, source refresh and Douban discovery", a
   const hot = page.getByRole("heading", { name: "豆瓣热门" });
   await expect(hot).toBeVisible();
 
-  const searchPanel = page.locator(".ytv-page-heading");
+  const searchPanel = page.locator("[data-search-heading]");
   await expect(searchPanel.getByRole("heading", { name: "豆瓣热门" })).toHaveCount(0);
 });
 
@@ -140,7 +140,7 @@ test("homepage carousel rails use side controls without native scrollbars", asyn
   });
   await page.goto("/", { waitUntil: "networkidle" });
 
-  const continueRail = page.locator("[data-continue-watching] .continue-rail");
+  const continueRail = page.locator("[data-continue-watching] [data-continue-rail]");
   const doubanRail = page.locator("[data-douban-grid]");
   await expect(continueRail).toBeVisible();
   await expect(doubanRail).toBeVisible();

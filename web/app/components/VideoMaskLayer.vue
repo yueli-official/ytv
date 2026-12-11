@@ -117,14 +117,14 @@ function point(e: PointerEvent) {
 function start(e: PointerEvent) {
   if (!props.editing || !e.isPrimary || e.button !== 0 || !frame.value.width || drag) return
   const target = e.target as HTMLElement
-  if (target.closest('.tools')) return
+  if (target.closest('[data-mask-tools]')) return
   e.preventDefault()
   const hit = target.closest<HTMLElement>('[data-box]')
   const p = point(e)
   if (hit) selected.value = Number(hit.dataset.box)
   else selected.value = draft.value.push({ ...p, w: 0, h: 0 }) - 1
   drag = { id: e.pointerId, start: p, original: { ...draft.value[selected.value]! },
-    action: !hit ? 'draw' : target.closest('.handle') ? 'resize' : 'move' }
+    action: !hit ? 'draw' : target.closest('[data-mask-handle]') ? 'resize' : 'move' }
   root.value!.focus({ preventScroll: true })
   root.value!.setPointerCapture(e.pointerId)
 }
@@ -168,45 +168,29 @@ function key(e: KeyboardEvent) {
   const dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
   draft.value[selected.value] = adjust(b, dx * (props.mirror ? -0.01 : 0.01), dy * 0.01, e.shiftKey)
 }
+
+const toolButton =
+  'grid h-9.5 min-w-9.5 cursor-pointer place-items-center rounded-lg px-[9px] focus-visible:outline-2 ' +
+  'focus-visible:outline-white disabled:cursor-default disabled:opacity-40';
 </script>
 
 <template>
-  <div ref="root" class="mask-layer" data-interactive :class="{ editing, automatic: !editing && settings.mode === 'auto' }" :role="editing ? 'dialog' : undefined"
+  <div ref="root" class="absolute inset-0 overflow-hidden" data-interactive :class="editing ? 'z-70 touch-none cursor-crosshair select-none outline-none' : 'pointer-events-none'" :role="editing ? 'dialog' : undefined"
     :aria-label="editing ? '编辑遮挡区域，方向键移动，按住 Shift 调整大小' : undefined" :tabindex="editing ? -1 : undefined"
     @pointerdown.stop="start" @pointermove.stop="move" @pointerup.stop="finish" @pointercancel.stop="finish"
     @click.stop @dblclick.stop @keydown.stop="key" @keyup.stop>
-    <div v-for="(box, index) in displayed" :key="index" class="mask" :class="{ selected: editing && selected === index }"
+    <div v-for="(box, index) in displayed" :key="index" class="absolute bg-[#161b22]/36 backdrop-blur-[14px]" :class="[editing || settings.mode !== 'auto' ? 'rounded-[3px]' : '', editing && (selected === index ? 'cursor-move outline-2 outline-primary' : 'cursor-move outline-1 outline-white')]"
       :style="style(box)" :data-box="index" :tabindex="editing ? 0 : undefined" :role="editing ? 'button' : undefined"
       :aria-label="editing ? '遮挡区域 ' + (index + 1) : undefined" @focus="selected = index">
-      <span v-if="editing && selected === index" class="handle" />
+      <span v-if="editing && selected === index" data-mask-handle class="absolute -right-4 -bottom-4 grid size-[34px] cursor-nwse-resize place-items-center after:size-3.5 after:rounded-full after:border-2 after:border-[#161b22] after:bg-primary" />
     </div>
-    <div v-if="editing" class="tools" :class="{ top: toolsAtTop }">
-      <span v-if="!draft.length" class="hint">在画面上拖动框选</span>
-      <button type="button" aria-label="添加遮挡区域" title="添加区域" @click="add"><UIcon name="i-tabler-plus" /></button>
-      <button type="button" aria-label="删除选中区域" title="删除选中区域" :disabled="selected < 0" @click="remove"><UIcon name="i-tabler-trash" /></button>
-      <button type="button" aria-label="移动工具栏" title="移动工具栏" @click="toolsAtTop = !toolsAtTop"><UIcon name="i-tabler-arrows-vertical" /></button>
-      <button type="button" @click="emit('cancel')">取消</button>
-      <button type="button" class="save" @click="emit('save', draft)">完成</button>
+    <div v-if="editing" data-mask-tools class="absolute left-1/2 flex -translate-x-1/2 cursor-auto items-center gap-0.5 rounded-xl bg-[#10151df5] p-1 text-[13px] whitespace-nowrap text-white shadow-[0_2px_10px_#0006]" :class="toolsAtTop ? 'top-[max(10px,env(safe-area-inset-top))]' : 'bottom-[max(10px,env(safe-area-inset-bottom))]'">
+      <span v-if="!draft.length" :class="toolsAtTop ? 'top-[calc(100%+6px)]' : 'bottom-[calc(100%+6px)]'" class="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-md bg-[#10151de6] px-2.5 py-1">在画面上拖动框选</span>
+      <button type="button" class="hover:bg-white/10" :class="toolButton" aria-label="添加遮挡区域" title="添加区域" @click="add"><UIcon name="i-tabler-plus" /></button>
+      <button type="button" class="hover:bg-white/10" :class="toolButton" aria-label="删除选中区域" title="删除选中区域" :disabled="selected < 0" @click="remove"><UIcon name="i-tabler-trash" /></button>
+      <button type="button" class="hover:bg-white/10" :class="toolButton" aria-label="移动工具栏" title="移动工具栏" @click="toolsAtTop = !toolsAtTop"><UIcon name="i-tabler-arrows-vertical" /></button>
+      <button type="button" class="hover:bg-white/10" :class="toolButton" @click="emit('cancel')">取消</button>
+      <button type="button" class="bg-primary font-semibold text-[#10151d]" :class="toolButton" @click="emit('save', draft)">完成</button>
     </div>
   </div>
 </template>
-
-<style scoped>
-.mask-layer{position:absolute;inset:0;overflow:hidden;pointer-events:none}
-.mask{position:absolute;background:rgb(22 27 34 / 36%);backdrop-filter:blur(14px);border-radius:3px}
-.automatic .mask{border-radius:0}
-.editing{z-index:70;pointer-events:auto;touch-action:none;cursor:crosshair;outline:none;user-select:none}
-.editing .mask{cursor:move;outline:1px solid white}
-.editing .selected{outline:2px solid var(--ui-primary)}
-.handle{position:absolute;right:-16px;bottom:-16px;width:34px;height:34px;cursor:nwse-resize;display:grid;place-items:center}
-.handle::after{content:'';width:14px;height:14px;border:2px solid #161b22;border-radius:50%;background:var(--ui-primary)}
-.tools{position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:4px;border-radius:12px;background:#10151df5;box-shadow:0 2px 10px #0006;color:white;cursor:auto;white-space:nowrap;font-size:13px}
-.tools.top{top:max(10px,env(safe-area-inset-top));bottom:auto}
-.hint{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#10151de6;padding:4px 10px;border-radius:6px;pointer-events:none}
-.top .hint{top:calc(100% + 6px);bottom:auto}
-.tools button{display:grid;place-items:center;min-width:38px;height:38px;padding:0 9px;border-radius:8px;cursor:pointer}
-.tools button:hover{background:#ffffff1a}
-.tools button:disabled{opacity:.4;cursor:default}
-.tools .save,.tools .save:hover{background:var(--ui-primary);color:#10151d;font-weight:600}
-.tools button:focus-visible{outline:2px solid white}
-</style>

@@ -1,20 +1,21 @@
 <script setup lang="ts">
+import { resultCard, resultPoster } from '~/styles/public';
 import type { useSearchView } from '~/composables/useSearchView';
 const props=defineProps<{view:ReturnType<typeof useSearchView>}>();
 const { ytvFailureMessage, rememberSearch, route, api, sourceSettingsOpen, query, page, sourceKeys, data, pending, error, refresh, showLoading, verificationSources, pageLink, retry }=toRefs(props.view);
 </script>
 <template>
   <div class="min-h-[calc(100dvh-4rem)] text-white">
-    <div data-search-workspace class="ytv-container space-y-4 py-9">
-      <div class="ytv-search-heading">
-        <h1>{{ query ? `“${query}” 的搜索结果` : '搜索影视' }}</h1>
-        <div v-if="query" data-search-summary class="ytv-search-summary min-h-6" role="status" aria-live="polite">
+    <div data-search-workspace class="mx-auto w-[calc(100%-32px)] sm:w-[min(92%,1600px)] space-y-4 py-9">
+      <div data-search-heading>
+        <h1 class="text-[24px] leading-[1.4] font-semibold max-sm:text-balance sm:text-[clamp(24px,2.5vw,36px)] md:text-[28px] md:wrap-anywhere">{{ query ? `“${query}” 的搜索结果` : '搜索影视' }}</h1>
+        <div v-if="query" data-search-summary class="mt-2 flex flex-wrap items-center gap-5 text-[15px] text-[#cbd5df] sm:text-[17px] md:gap-4 md:text-[14px] min-h-6" role="status" aria-live="polite">
           <p v-if="showLoading">正在搜索 · 第 {{ page }} 页</p>
           <p v-else-if="data">本页 {{ data.groups.length }} 部影片 · 第 {{ page }} / {{ data.totalPages }} 页</p>
-          <p v-if="data && !showLoading && !data.complete" class="ytv-search-degraded"><UIcon name="i-tabler-info-circle" />部分来源暂时不可用</p>
+          <p v-if="data && !showLoading && !data.complete" class="flex flex-wrap items-center gap-2 text-[14px] [&_button]:cursor-pointer [&_button]:text-primary"><UIcon name="i-tabler-info-circle" />部分来源暂时不可用</p>
         </div>
         <div class="flex flex-wrap items-center gap-3">
-        <button class="ytv-source-scope" @click="() => { sourceSettingsOpen = true; }"><UIcon name="i-tabler-database" />{{ sourceKeys.length ? `已选 ${sourceKeys.length} 个来源` : '全部可用来源' }}<span class="mx-2 text-white/30">|</span><UIcon name="i-tabler-adjustments-horizontal" />来源设置</button>
+        <button class="mt-4 inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-(--ytv-line) bg-[#a0c8e00a] px-3 py-2 text-[13px] text-[#c8e8fa] sm:px-4.5 sm:text-[15px]" @click="() => { sourceSettingsOpen = true; }"><UIcon name="i-tabler-database" />{{ sourceKeys.length ? `已选 ${sourceKeys.length} 个来源` : '全部可用来源' }}<span class="mx-2 text-white/30">|</span><UIcon name="i-tabler-adjustments-horizontal" />来源设置</button>
         <UButton v-if="query" label="重新搜索" icon="i-tabler-refresh" color="neutral" variant="ghost" size="sm" class="mt-4" :loading="pending" :disabled="pending" @click="retry" />
         </div>
         <SearchCommand v-if="!query" history-only :initial-sources="sourceKeys" />
@@ -30,10 +31,10 @@ const { ytvFailureMessage, rememberSearch, route, api, sourceSettingsOpen, query
       </div>
 
       <div v-if="showLoading" class="grid gap-5" role="status" aria-label="正在搜索影片">
-        <div v-for="item in 3" :key="item" class="ytv-result-card" aria-hidden="true">
-          <USkeleton class="ytv-result-poster bg-white/10" />
+        <div v-for="item in 3" :key="item" :class="resultCard" aria-hidden="true">
+          <USkeleton :class="resultPoster" />
           <div class="space-y-3"><USkeleton class="h-6 w-2/5 bg-white/10" /><USkeleton class="h-4 w-1/4 bg-white/10" /></div>
-          <div class="ytv-result-sources grid gap-2 xl:grid-cols-3"><USkeleton v-for="source in 3" :key="source" class="h-16 rounded-lg bg-white/10" /></div>
+          <div class="col-span-full sm:col-start-2 sm:col-end-auto grid gap-2 xl:grid-cols-3"><USkeleton v-for="source in 3" :key="source" class="h-16 rounded-lg bg-white/10" /></div>
         </div>
       </div>
       <UAlert v-else-if="error" color="error" title="搜索暂时不可用" :description="ytvFailureMessage(error, '请稍后再搜一次。')">

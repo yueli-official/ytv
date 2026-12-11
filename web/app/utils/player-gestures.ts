@@ -42,7 +42,7 @@ export function bindPlayerGestures(surface: HTMLElement, media: GestureMedia, on
     if (pointer || event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey ||
         Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
     if (event.composedPath().some(node => node instanceof Element &&
-      node.matches('.ytv-player-panels, media-menu, [role="menu"], [role="dialog"], [role="listbox"], input, textarea, select'))) return;
+      node.matches('[data-player-panels], media-menu, [role="menu"], [role="dialog"], [role="listbox"], input, textarea, select'))) return;
     event.preventDefault();
     const percent = Math.round((media.muted ? 0 : media.volume) * 100);
     changeVolume(clamp(percent - Math.sign(event.deltaY) * 5, 0, 100) / 100);

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { primaryButton } from '~/styles/public';
 import Playlist from "~/components/public/shared/Playlist.vue";
 import PlaybackHelp from "~/components/public/shared/PlaybackHelp.vue";
 const contentCardUI = {
@@ -94,16 +95,19 @@ async function syncProgress(record: LocalPlaybackProgress) {
 // Third-party media is fetched directly; do not send our page URL to its CDN.
 useHead({ meta: [{ name: "referrer", content: "no-referrer" }] });
 useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpisodeTitle.value}` : "播放" });
+
+const watchAction =
+  'min-h-9 p-2 text-xs max-[360px]:gap-[3px] max-[360px]:px-[5px]';
 </script>
 
 <template>
-  <div class="ytv-watch min-h-[calc(100dvh-4rem)] text-white">
-    <div class="ytv-container py-7">
-      <UButton v-if="mobile" :to="titleLink" label="影片详情" icon="i-tabler-chevron-left" variant="ghost" color="neutral" class="mb-3"/>
+  <div class="min-h-[calc(100dvh-4rem)] text-white">
+    <div :class="mobile ? 'w-full pt-3 pb-6' : 'mx-auto w-[min(92%,1600px)] py-7'">
+      <UButton v-if="mobile" :to="titleLink" label="影片详情" icon="i-tabler-chevron-left" variant="ghost" color="neutral" class="mb-3 ml-3"/>
       <div v-if="pending" class="aspect-video max-h-[70vh] animate-pulse rounded-xl bg-white/5" role="status" aria-label="正在载入影片" />
       <UAlert v-else-if="error" color="error" title="影片暂时无法打开" :description="ytvFailureMessage(error, '请重试或返回搜索选择其他来源。')"><template #actions><UButton label="重试" @click="() => refresh()" /></template></UAlert>
-      <div v-else-if="data" class="ytv-watch-grid" :class="{ wide: theatre }">
-        <section ref="playerRegion" class="ytv-watch-player relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-black shadow-2xl" :class="{ 'is-lights-off': lightsOff }" aria-label="播放器区域">
+      <div v-else-if="data" :class="mobile ? 'flex flex-col gap-4' : ['grid items-start gap-4 min-[68.8125rem]:gap-6', theatre ? 'grid-cols-1' : 'grid-cols-[minmax(0,1fr)_260px] min-[68.8125rem]:grid-cols-[minmax(0,1fr)_288px]']">
+        <section ref="playerRegion" class="relative aspect-video overflow-hidden border border-white/10 bg-black" :class="[lightsOff && 'z-51', mobile ? 'w-full border-x-0 landscape:pointer-coarse:aspect-auto landscape:pointer-coarse:h-[calc(100dvh-56px)] landscape:pointer-coarse:min-h-[180px]' : 'rounded-xl shadow-2xl']" aria-label="播放器区域">
           <YtvPlayer v-if="currentEpisode" ref="player" :source-key="sourceKey" :external-id="externalId" :episode-key="episodeKey" :next-episode-key="nextEpisode?.key" :title="data.title.name" :episode-label="currentEpisodeTitle" :poster="data.title.imageUrl" :playlist-title="data.title" :episodes="episodes" :line-options="lineOptions" :line-key="selectedLine" :movie="movie" :playback-link="playbackLink" @line="selectedLine = $event" @lights="lightsOff = $event" @ended="nextEpisode && navigateTo(playbackLink(nextEpisode.key))" @started="recordPlaybackStart" @progress="syncProgress">
             <template #recovery>
               <UButton v-if="alternateEpisode" :to="playbackLink(alternateEpisode.key)" label="换条线路" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" />
@@ -113,23 +117,23 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
           <div v-else class="grid h-full place-items-center p-5 text-white/60">这里暂时无法播放，请重新选择线路。</div>
         </section>
         <Playlist v-if="!mobile && !theatre" v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="episodes" :line-options="lineOptions" :line-name="currentLine?.name" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink"/>
-        <div class="ytv-watch-meta">
-          <div class="min-w-0 space-y-3"><h1>{{ data.title.name }}<span class="ml-3 text-base font-normal text-white/75">{{ currentEpisodeTitle }}</span></h1><div class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70"><p>{{ [data.title.year, data.title.category, data.title.language].filter(Boolean).join(' · ') }}</p><NuxtLink :to="titleLink" class="text-inherit no-underline hover:text-white">影片详情</NuxtLink><NuxtLink v-if="contextQuery.from" :to="contextQuery.from" class="text-inherit no-underline hover:text-white">返回搜索结果</NuxtLink></div></div>
+        <div :class="mobile ? 'w-full items-start gap-3 px-4' : 'items-center gap-5'" class="col-span-full my-2 flex flex-wrap justify-between">
+          <div class="min-w-0 space-y-3"><h1 class="font-semibold" :class="mobile ? 'text-[19px] leading-normal landscape:pointer-coarse:text-[16px]' : 'text-[26px]'">{{ data.title.name }}<span class="font-normal text-white/75" :class="mobile ? 'mt-1 block text-[12px]' : 'ml-3 text-base'">{{ currentEpisodeTitle }}</span></h1><div v-if="!mobile" class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-white/70"><p>{{ [data.title.year, data.title.category, data.title.language].filter(Boolean).join(' · ') }}</p><NuxtLink :to="titleLink" class="text-inherit no-underline hover:text-white">影片详情</NuxtLink><NuxtLink v-if="contextQuery.from" :to="contextQuery.from" class="text-inherit no-underline hover:text-white">返回搜索结果</NuxtLink></div></div>
           <div v-if="!mobile" class="flex flex-wrap gap-3">
-            <UButton v-if="nextEpisode" label="下一集" trailing-icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" class="ytv-primary" />
-            <UButton :label="theatre ? '退出宽屏' : '宽屏'" icon="i-tabler-layout-bottombar-collapse" color="neutral" variant="ghost" class="ytv-secondary hidden lg:inline-flex" :aria-pressed="theatre" @click="toggleTheatre" />
+            <UButton v-if="nextEpisode" label="下一集" trailing-icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" :class="primaryButton" />
+            <UButton :label="theatre ? '退出宽屏' : '宽屏'" icon="i-tabler-layout-bottombar-collapse" color="neutral" variant="ghost" class="min-h-9 rounded-lg border border-(--ui-border) bg-transparent px-3 py-2 text-[14px] text-[#f4f7fa] sm:min-h-10.5 sm:px-4.5 sm:text-[15px] hidden lg:inline-flex" :aria-pressed="theatre" @click="toggleTheatre" />
           </div>
         </div>
-        <div v-if="mobile" class="mobile-watch-actions">
-          <UButton label="全屏观看" icon="i-tabler-maximize" color="neutral" variant="outline" size="sm" @click="enterFullscreen" />
-          <UButton v-if="nextEpisode" label="下一集" icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" variant="outline" size="sm" />
-          <UButton v-if="episodes.length > 1 || lines.length > 1" label="选集" icon="i-tabler-list" :color="mobileEpisodesOpen ? 'primary' : 'neutral'" :variant="mobileEpisodesOpen ? 'soft' : 'outline'" size="sm" :aria-expanded="mobileEpisodesOpen" :aria-controls="mobileEpisodesId" @click="toggleMobileEpisodes"/>
-          <UButton :to="{path:'/search',query:{q:data.title.name}}" label="换源" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" size="sm"/>
+        <div v-if="mobile" class="flex w-full flex-wrap gap-2 px-4 max-[360px]:gap-1">
+          <UButton :class="watchAction" label="全屏观看" icon="i-tabler-maximize" color="neutral" variant="outline" size="sm" @click="enterFullscreen" />
+          <UButton :class="watchAction" v-if="nextEpisode" label="下一集" icon="i-tabler-chevron-right" :to="playbackLink(nextEpisode.key)" color="neutral" variant="outline" size="sm" />
+          <UButton :class="watchAction" v-if="episodes.length > 1 || lines.length > 1" label="选集" icon="i-tabler-list" :color="mobileEpisodesOpen ? 'primary' : 'neutral'" :variant="mobileEpisodesOpen ? 'soft' : 'outline'" size="sm" :aria-expanded="mobileEpisodesOpen" :aria-controls="mobileEpisodesId" @click="toggleMobileEpisodes"/>
+          <UButton :class="watchAction" :to="{path:'/search',query:{q:data.title.name}}" label="换源" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" size="sm"/>
         </div>
         <div v-if="mobile" v-show="mobileEpisodesOpen" :id="mobileEpisodesId" class="w-full px-4">
           <Playlist v-if="mobileEpisodesOpen" inline-mobile v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title" :movie="movie" :episodes="episodes" :line-options="lineOptions" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectMobileEpisode"/>
         </div>
-        <aside class="ytv-playback-notice" aria-label="视频广告">
+        <aside :class="{ 'mx-4': mobile }" class="col-span-full grid grid-cols-[auto_minmax(0,1fr)] items-start gap-2 rounded-lg border border-primary/14 bg-primary/3 px-3 py-2 text-[13px] leading-normal text-default" aria-label="视频广告">
           <UIcon name="i-tabler-shield-exclamation" class="mt-0.5 size-4" aria-hidden="true" />
           <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
             <p>请勿按视频广告提示转账或下载软件。</p>
@@ -139,54 +143,19 @@ useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpi
             </div>
           </div>
         </aside>
-        <div class="ytv-watch-help space-y-4">
+        <div class="col-span-full space-y-4" :class="{ 'w-full px-4': mobile }">
           <div v-if="theatre" class="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 p-4"><span class="text-white/70">线路</span><USelect v-if="lines.length > 1" v-model="selectedLine" :items="lineOptions" aria-label="播放线路" class="w-44" /><span v-else class="text-white/70">{{ currentLine?.name }}</span><UButton v-if="!movie" label="展开选集" color="neutral" variant="ghost" @click="showEpisodes" /></div>
-          <UTabs :items="detailTabs" default-value="reviews" variant="link" :unmount-on-hide="false" class="ytv-watch-tabs" :ui="{ list: 'justify-start border-b border-[var(--ytv-line)]', trigger: 'grow-0 px-4 py-3 text-sm', content: 'pt-4' }">
+          <UTabs :items="detailTabs" default-value="reviews" variant="link" :unmount-on-hide="false" :ui="{ list: 'justify-start border-b border-[var(--ytv-line)]', trigger: 'grow-0 px-4 py-3 text-sm', content: 'pt-4' }">
             <template #reviews>
               <SourceReviewControl :key="sourceKey" :source-key="sourceKey" :source-name="data.title.sourceName" :total="currentSource?.reviews?.total" />
               <div v-if="currentSource?.reviews?.total" class="mt-4 flex flex-wrap items-center gap-3 text-xs text-muted"><span>大家的评价</span><SourceBadges :reviews="currentSource.reviews" /></div>
             </template>
-            <template #summary><UCard as="section" :ui="contentCardUI" :aria-labelledby="summaryHeadingId"><template #header><h2 :id="summaryHeadingId" class="watch-card-heading"><UIcon name="i-tabler-file-description" class="size-5" />剧情简介</h2></template><p v-if="plotSummary" class="watch-summary">{{ plotSummary }}</p><p v-else class="watch-summary-empty">当前来源暂未提供剧情简介。</p></UCard></template>
-            <template #help><UCard as="section" :ui="contentCardUI" :aria-labelledby="helpHeadingId"><template #header><h2 :id="helpHeadingId" class="watch-card-heading"><UIcon name="i-tabler-help-circle" class="size-5" />播放帮助</h2></template><PlaybackHelp /></UCard></template>
+            <template #summary><UCard as="section" :ui="contentCardUI" :aria-labelledby="summaryHeadingId"><template #header><h2 :id="summaryHeadingId" class="flex items-center gap-[9px] text-[16px] font-semibold text-highlighted"><UIcon name="i-tabler-file-description" class="size-5 text-primary" />剧情简介</h2></template><p v-if="plotSummary" class="max-w-[80ch] text-[14px] leading-[1.95] whitespace-pre-line text-muted wrap-anywhere">{{ plotSummary }}</p><p v-else class="text-[14px] leading-[1.8] text-muted">当前来源暂未提供剧情简介。</p></UCard></template>
+            <template #help><UCard as="section" :ui="contentCardUI" :aria-labelledby="helpHeadingId"><template #header><h2 :id="helpHeadingId" class="flex items-center gap-[9px] text-[16px] font-semibold text-highlighted"><UIcon name="i-tabler-help-circle" class="size-5" />播放帮助</h2></template><PlaybackHelp /></UCard></template>
           </UTabs>
         </div>
       </div>
     </div>
   </div>
-  <Teleport to="#page-content"><button v-if="lightsOff" type="button" aria-label="开灯" class="ytv-lights-shade" @click="player?.turnLightsOn()" /></Teleport>
+  <Teleport to="#page-content"><button v-if="lightsOff" type="button" aria-label="开灯" class="fixed inset-0 z-50 cursor-pointer border-0 bg-black/88" @click="player?.turnLightsOn()" /></Teleport>
 </template>
-
-<style scoped>
-.ytv-playback-notice{grid-column:1/-1;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:8px;padding:8px 12px;border:1px solid color-mix(in srgb,var(--ui-primary) 14%,transparent);border-radius:8px;background:color-mix(in srgb,var(--ui-primary) 3%,transparent);color:var(--ui-text);font-size:13px;line-height:1.5}
-.ytv-lights-shade{position:fixed;inset:0;z-index:50;border:0;background:rgb(0 0 0 / 88%);cursor:pointer}.ytv-watch-player.is-lights-off{z-index:51}
-.watch-card-heading{display:flex;align-items:center;gap:9px;margin:0;color:var(--ui-text-highlighted);font-size:16px;font-weight:600}.watch-card-heading>.iconify{color:var(--ui-primary)}
-.watch-summary{max-width:80ch;margin:0;color:var(--ui-text-muted);font-size:14px;line-height:1.95;white-space:pre-line;overflow-wrap:anywhere}
-.watch-summary-empty{margin:0;color:var(--ui-text-muted);font-size:14px;line-height:1.8}
-@media(max-width:767px), (pointer:coarse) and (max-height:767px) and (max-width:1024px){
-.ytv-watch>.ytv-container{width:100%;padding:12px 0 24px}
-.ytv-watch>.ytv-container>button,.ytv-watch>.ytv-container>a{margin-left:12px}
-.ytv-watch-grid,.ytv-watch-grid.wide{display:flex;flex-direction:column;gap:16px}
-.ytv-watch-player{border-radius:0;border-inline:0;box-shadow:none;width:100%}
-.ytv-watch-meta{padding:0 16px;align-items:start;gap:12px}
-.ytv-watch-meta h1{font-size:19px;line-height:1.5}
-.ytv-watch-meta h1>span{display:block;font-size:12px;margin:4px 0 0}
-.ytv-watch-meta>div:first-child>div{display:none}
-.ytv-watch-meta>div:last-child{flex-shrink:0}
-.mobile-watch-actions{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px}
-.mobile-watch-actions :is(button,a){min-height:36px;padding:8px;font-size:12px}
-@media(max-width:359px){
-  .mobile-watch-actions{gap:4px}
-  .mobile-watch-actions :is(button,a){padding-inline:5px;gap:3px}
-}
-.ytv-watch-help{padding:0 16px;width:100%}
-.ytv-playback-notice{margin:0 16px}
-.ytv-watch-meta,.mobile-watch-actions{width:100%}
-.ytv-fold{padding:12px;font-size:13px}
-.ytv-fold summary{font-size:13px}
-.ytv-fold p{font-size:13px;line-height:1.8}
-}
-@media (pointer:coarse) and (orientation:landscape) and (max-height:767px) and (max-width:1024px) {
-  .ytv-watch-player { aspect-ratio:auto; height:calc(100dvh - 56px); min-height:180px; }
-  .ytv-watch-meta h1 { font-size:16px; }
-}
-</style>

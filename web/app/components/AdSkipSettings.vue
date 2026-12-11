@@ -77,23 +77,23 @@ async function save() {
 </script>
 
 <template>
-  <div class="ad-settings">
+  <div class="grid content-start gap-[.7rem] text-[.875rem] text-[#f2f4f7] [&_p]:leading-normal [&_p]:text-[#b1bdc9] [&_small]:leading-normal [&_small]:text-[#b1bdc9] [&>button]:justify-self-start">
     <template v-if="frame || editing">
       <template v-if="frame">
         <p>框住固定的广告标志或文字，尽量避开背景。</p>
-        <div ref="preview" class="ad-frame" @pointerdown="begin" @pointermove="move" @pointerup="move($event); start = undefined" @pointercancel="start = undefined; selected = undefined">
-          <span v-if="selected" class="selection" :style="{ left: selected.x*100+'%', top: selected.y*100+'%', width: selected.width*100+'%', height: selected.height*100+'%' }" />
+        <div ref="preview" class="relative touch-none cursor-crosshair overflow-hidden rounded-lg bg-black select-none [&>canvas]:block [&>canvas]:h-auto [&>canvas]:w-full" @pointerdown="begin" @pointermove="move" @pointerup="move($event); start = undefined" @pointercancel="start = undefined; selected = undefined">
+          <span v-if="selected" class="pointer-events-none absolute border-2 border-primary bg-[#ffffff12] shadow-[0_0_0_100vmax_#0006]" :style="{ left: selected.x*100+'%', top: selected.y*100+'%', width: selected.width*100+'%', height: selected.height*100+'%' }" />
         </div>
       </template>
-      <div v-else class="edit-heading">
-        <img :src="editingImage" alt="已保存的广告标志"><strong>编辑跳过规则</strong>
+      <div v-else class="flex items-center gap-2">
+        <img class="h-10 w-11 rounded-[.35rem] bg-[#080b10] object-contain" :src="editingImage" alt="已保存的广告标志"><strong>编辑跳过规则</strong>
       </div>
-      <div class="rule-fields">
+      <div class="grid grid-cols-3 gap-2 [&>label]:grid [&>label]:min-w-0 [&>label]:content-start [&>label]:gap-[.35rem] [&>label]:text-xs [&>label]:text-[#b1bdc9]">
         <label><span>跳过秒数</span><UInput v-model.number="seconds" aria-label="跳过秒数" type="number" :min="1" :max="600" :step="1" inputmode="numeric" /></label>
         <label><span>检查间隔</span><USelect v-model="interval" aria-label="检查间隔" :items="intervals" :portal="false" /></label>
         <label><span>最低相似度</span><USelect v-model="threshold" aria-label="最低相似度" :items="thresholds" :portal="false" /></label>
       </div>
-      <div class="form-actions">
+      <div class="flex items-center justify-end gap-2">
         <UButton label="取消" color="neutral" variant="ghost" :disabled="saving" @click="close" />
         <UButton label="保存" :loading="saving" :disabled="busy || (!editing && (!selected?.width || !selected.height))" @click="save" />
       </div>
@@ -101,9 +101,9 @@ async function save() {
     <template v-else>
       <p>截取画面，框住固定的广告标志，下次出现时就会自动跳过设定的秒数。</p>
       <UButton label="截取当前画面" icon="i-tabler-crop" :disabled="busy" @click="capture" />
-      <div v-for="{ rule, url } in templates" :key="rule.id" class="ad-rule">
-        <img :src="url" alt="用于识别广告的截图">
-        <div class="rule-label">
+      <div v-for="{ rule, url } in templates" :key="rule.id" class="flex flex-wrap items-center gap-2 border-t border-[#2d3540] pt-3">
+        <img class="h-10 w-11 rounded-[.35rem] bg-[#080b10] object-contain" :src="url" alt="用于识别广告的截图">
+        <div class="grid min-w-20 flex-1 [&_small]:text-[.72rem]">
           <strong>跳过 {{ rule.seconds }} 秒</strong><small>每 {{ rule.interval }} 秒检查一次</small>
         </div>
         <UButton label="编辑" icon="i-tabler-pencil" size="xs" color="neutral" variant="soft" :disabled="busy" @click="edit(rule)" />
@@ -114,20 +114,3 @@ async function save() {
     <p v-if="message || error" role="alert">{{ message || error }}</p>
   </div>
 </template>
-
-<style scoped>
-.ad-settings{display:grid;gap:.7rem;align-content:start;color:#f2f4f7;font-size:.875rem}
-.ad-settings p,.ad-settings small{color:#b1bdc9;line-height:1.5}
-.ad-settings>button{justify-self:start}
-.ad-frame{position:relative;overflow:hidden;border-radius:.5rem;touch-action:none;cursor:crosshair;background:#000;user-select:none}
-.ad-frame :deep(canvas){display:block;width:100%;height:auto}
-.selection{position:absolute;border:2px solid var(--ui-primary);background:#ffffff12;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
-.rule-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
-.rule-fields label{display:grid;align-content:start;gap:.35rem;min-width:0;font-size:.75rem;color:#b1bdc9}
-.form-actions,.edit-heading,.ad-rule{display:flex;align-items:center;gap:.5rem}
-.form-actions{justify-content:flex-end}
-.ad-rule{border-top:1px solid #2d3540;padding-top:.75rem;flex-wrap:wrap}
-.ad-rule img,.edit-heading img{width:2.75rem;height:2.5rem;object-fit:contain;background:#080b10;border-radius:.35rem}
-.rule-label{flex:1;min-width:5rem;display:grid}
-.rule-label small{font-size:.72rem}
-</style>

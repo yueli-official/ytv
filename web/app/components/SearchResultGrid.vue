@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { resultCard, resultPoster } from '~/styles/public';
 import type { SearchGroup } from "~/types/ytv";
 
 const api = useYtvApi();
@@ -27,19 +28,19 @@ function summaryFor(group: SearchGroup) {
 </script>
 
 <template>
-  <div class="grid gap-5" :class="{'compact-results':compact}">
-    <article v-for="group in groups" :key="group.key" class="ytv-result-card">
-      <NuxtLink v-if="group.candidates[0]" :to="titleLink(group.candidates[0].sourceKey, group.candidates[0].externalId)" :aria-label="`查看 ${group.title}`" class="ytv-result-poster">
+  <div class="grid gap-5">
+    <article v-for="group in groups" :key="group.key" data-result-card :class="compact ? 'grid grid-cols-[76px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-x-3.5 gap-y-1.5 border-b border-(--ytv-line) pb-4' : resultCard">
+      <NuxtLink v-if="group.candidates[0]" :to="titleLink(group.candidates[0].sourceKey, group.candidates[0].externalId)" :aria-label="`查看 ${group.title}`" :class="compact ? 'relative row-span-2 block aspect-2/3 w-[76px] self-start overflow-hidden rounded-[7px] bg-[#132631]' : resultPoster">
         <UIcon name="i-tabler-photo-off" class="absolute left-1/2 top-1/2 size-7 -translate-x-1/2 -translate-y-1/2 text-white/25" />
         <img v-if="posterFor(group)" :key="posterFor(group)" :src="posterFor(group)" :alt="`${group.title} 海报`" class="absolute inset-0 size-full object-contain" loading="lazy" referrerpolicy="no-referrer" @error="failPoster(posterFor(group)!)">
       </NuxtLink>
       <div v-if="group.candidates[0]" class="min-w-0 space-y-3">
-        <NuxtLink :to="titleLink(group.candidates[0].sourceKey, group.candidates[0].externalId)" class="text-white no-underline"><h2 class="ytv-result-title break-words text-sm font-semibold sm:text-lg leading-7">{{ group.title }}</h2></NuxtLink>
+        <NuxtLink :to="titleLink(group.candidates[0].sourceKey, group.candidates[0].externalId)" class="text-white no-underline"><h2 class="font-semibold wrap-break-word" :class="compact ? 'text-[15px] leading-normal' : 'text-sm leading-7 sm:text-lg'">{{ group.title }}</h2></NuxtLink>
         <p class="text-sm leading-6 text-white/70">{{ [group.year, group.category, `${sourceCount(group)} 个来源`].filter(Boolean).join(' · ') }}</p>
         <p v-if="summaryFor(group)" class="hidden max-w-3xl text-sm leading-6 text-white/60 sm:line-clamp-2">{{ summaryFor(group) }}</p>
       </div>
-      <details v-if="group.candidates.length" :open="!compact && group.candidates.length <= 3" :class="['ytv-result-sources', { 'ytv-result-sources-open': !compact && group.candidates.length <= 3 }]">
-        <summary class="mb-3 cursor-pointer text-sm text-primary">选择来源 · {{ sourceCount(group) }} 个</summary>
+      <details v-if="group.candidates.length" :open="!compact && group.candidates.length <= 3" :class="compact ? 'col-start-2 open:col-span-full open:col-start-1' : 'col-span-full sm:col-start-2 sm:col-end-auto'">
+        <summary class="cursor-pointer text-primary" :class="compact ? 'my-1.5 text-xs' : group.candidates.length > 3 ? 'mb-3 text-sm' : 'hidden'">选择来源 · {{ sourceCount(group) }} 个</summary>
         <div class="grid gap-2 xl:grid-cols-3" aria-label="影片来源">
           <div v-for="(candidate, candidateIndex) in group.candidates" :key="`${candidate.sourceKey}:${candidate.externalId}`" class="min-w-0"><NuxtLink :aria-label="candidateLabel(group, candidateIndex)" :to="titleLink(candidate.sourceKey, candidate.externalId)" class="flex min-h-14 items-center gap-3 rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2 text-inherit no-underline hover:border-primary/40 hover:bg-white/5">
             <UIcon name="i-tabler-file-description" class="size-5 shrink-0 text-white/80" />
@@ -51,12 +52,3 @@ function summaryFor(group: SearchGroup) {
     </article>
   </div>
 </template>
-
-<style scoped>
-.compact-results .ytv-result-card{grid-template-columns:76px minmax(0,1fr);gap:6px 14px;padding:0 0 16px;border:0;border-bottom:1px solid var(--ytv-line);border-radius:0;background:none}
-.compact-results .ytv-result-poster{width:76px;aspect-ratio:2/3;grid-row:span 2}
-.compact-results .ytv-result-title{font-size:15px;line-height:1.5}
-.compact-results .ytv-result-sources{grid-column:2}
-.compact-results .ytv-result-sources summary{font-size:12px;margin:6px 0}
-.compact-results .ytv-result-sources[open]{grid-column:1/-1}
-</style>
