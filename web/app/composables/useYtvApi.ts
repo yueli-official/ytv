@@ -36,10 +36,12 @@ export function useYtvApi() {
     discover(page = 1) {
       return api.request<DiscoveryResponse>("/api/v1/discover", { query: { page }, auth: "optional" });
     },
-    trending(type = "movie", tag = "热门", page = 1, limit = 12) {
-      return api.request<{ type: string; tag: string; page: number; items: TrendingItem[] }>("/api/v1/trending", {
+    async trending(type = "movie", tag = "热门", page = 1, limit = 12) {
+      const response = await api.request<{ type: string; tag: string; page: number; items: Omit<TrendingItem, "provider">[] }>("/api/v1/trending", {
         query: { type, tag, page, limit }, auth: "optional"
       });
+      const provider: TrendingItem["provider"] = response.type === "anime" ? "bangumi" : "douban";
+      return { ...response, items: response.items.map(item => ({ ...item, provider })) };
     },
     title(sourceKey: string, externalId: string) {
       return api.request<TitleResponse>(`/api/v1/titles/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}`, { auth: "optional" });

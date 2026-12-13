@@ -46,12 +46,12 @@ export default defineNuxtConfig({
   app: {
     head: {
       link: [
-        { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=20261124-gold" },
+        { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=20261213-cinema" },
       ],
       htmlAttrs: { lang: "zh-CN" },
       titleTemplate: "%s · YTV",
       meta: [
-        { name: "theme-color", content: "#0d141b" },
+        { name: "theme-color", content: "#080f16" },
         { property: "og:type", content: "website" },
         { name: "twitter:card", content: "summary_large_image" }
       ]

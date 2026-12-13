@@ -1,21 +1,28 @@
-export const mobilePrimaryButton =
-  'w-fit max-w-full rounded-md bg-primary px-3 py-2 text-[13px] whitespace-nowrap text-(--ytv-on-accent) ' +
-  'hover:bg-(--ytv-accent-hover)';
-
+export const pageWidth = 'mx-auto w-[calc(100%-36px)] sm:w-[92%] max-w-[1640px]';
+export const contentWidth = 'mx-auto w-[calc(100%-36px)] sm:w-[92%] max-w-[1320px]';
+export const displayFace = 'font-(family-name:--ytv-display) font-black tracking-[-.035em]';
+export const sectionTitle = 'text-[21px] leading-tight font-bold tracking-tight text-highlighted md:text-[26px]';
+export const pageTitle = 'text-[26px] leading-tight font-bold tracking-tight text-highlighted md:text-[36px]';
 export const primaryButton =
-  'min-h-9 max-w-full justify-center rounded-lg bg-primary px-3.5 py-2 text-sm font-semibold ' +
-  'text-(--ytv-on-accent) hover:bg-(--ytv-accent-hover) max-sm:w-max sm:min-h-10.5 sm:px-5 sm:py-2.5 ' +
-  'md:min-h-9.5 md:px-4 md:py-2';
-
+  'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg bg-(--ytv-accent) px-6 py-2 ' +
+  'text-[15px] font-semibold whitespace-nowrap text-(--ytv-on-accent) transition-colors hover:bg-(--ytv-accent-hover) disabled:opacity-50';
+export const secondaryButton =
+  'inline-flex min-h-10 max-w-full items-center justify-center gap-2 rounded-lg border border-(--ytv-ink)/22 px-4 py-2 ' +
+  'text-sm font-medium text-highlighted transition-colors hover:border-(--ytv-ink)/40 hover:bg-(--ytv-ink)/6';
+export const subtleAction =
+  'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[13px] font-medium ' +
+  'text-muted transition-colors hover:bg-(--ytv-ink)/6 hover:text-highlighted disabled:opacity-50';
+export const circleButton =
+  'inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-(--ytv-ink)/20 text-toned ' +
+  'transition-colors hover:bg-(--ytv-ink)/10 hover:text-highlighted disabled:cursor-default disabled:opacity-35';
 export const progressTrack =
-  'block h-2 w-full overflow-hidden rounded-full bg-[#9babc34a] [&>span]:block [&>span]:h-full ' +
-  '[&>span]:rounded-full [&>span]:bg-primary';
-
-export const resultCard =
-  'grid grid-cols-[95px_minmax(0,1fr)] grid-rows-[auto_1fr] items-start gap-4 rounded-[10px] border ' +
-  'border-(--ytv-line) bg-(--ytv-panel) p-3 sm:grid-cols-[170px_minmax(0,1fr)] sm:gap-x-7 sm:gap-y-4.5 ' +
-  'sm:p-4 md:gap-x-5 md:gap-y-3 min-[68.8125rem]:grid-cols-[120px_minmax(0,1fr)]';
-
-export const resultPoster =
-  'relative block aspect-3/4 w-[95px] self-start overflow-hidden rounded-[7px] bg-[#132631] sm:row-span-2 ' +
-  'sm:w-[170px] md:aspect-2/3 min-[68.8125rem]:w-[120px]';
+  'block h-[3px] w-full overflow-hidden rounded-full bg-(--ytv-ink)/20 [&>span]:block [&>span]:h-full ' +
+  '[&>span]:rounded-full [&>span]:bg-(--ytv-brand)';
+export const posterGrid = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:gap-x-4 lg:grid-cols-6 lg:gap-y-8 xl:gap-x-5';
+export const watchlistGrid = 'grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-4 lg:gap-x-4 lg:gap-y-7 xl:grid-cols-5 xl:gap-x-5';
+export const watchlistCaption = 'mt-2 line-clamp-2 text-sm leading-snug font-medium text-balance break-keep wrap-anywhere text-highlighted group-hover:text-primary lg:mt-2.5 lg:text-base';
+export const posterRail =
+  'grid auto-cols-[36%] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto ' +
+  'overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:auto-cols-[calc((100%-3rem)/5)] ' +
+  'md:gap-4 md:auto-cols-[calc((100%-4rem)/5)] lg:auto-cols-[calc((100%-5rem)/6)] ' +
+  'xl:auto-cols-[14.6%]';

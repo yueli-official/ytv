@@ -24,7 +24,7 @@ test('fullscreen requests landscape and releases the lock on exit', async ({ pag
   await openPlayer(page);
   const mobile = info.project.name === 'mobile';
   if (mobile) await page.getByRole('button', { name: '全屏观看', exact: true }).click();
-  else await page.locator('video-neutral-skin').getByRole('button', { name: '全屏', exact: true }).click();
+  else await page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '全屏', exact: true }).click();
   await expect.poll(() => calls(page)).toContain('landscape');
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await page.evaluate(() => document.exitFullscreen());
@@ -37,9 +37,9 @@ test('unsupported orientation lock does not prevent fullscreen or playback', asy
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await openPlayer(page, true);
-  await page.locator('video-neutral-skin').getByRole('button', { name: '全屏', exact: true }).click();
+  await page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '全屏', exact: true }).click();
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
-  await page.locator('video-neutral-skin').getByRole('button', { name: '播放', exact: true }).click();
+  await page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '播放', exact: true }).click();
   await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state', 'playing');
   await page.evaluate(() => document.exitFullscreen());
   expect(errors).toEqual([]);

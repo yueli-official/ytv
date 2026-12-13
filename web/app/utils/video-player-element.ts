@@ -9,13 +9,15 @@ export type YtvVideoPlayerElement = InstanceType<typeof PlayerElement>;
 if (!customElements.get("ytv-video-player")) customElements.define("ytv-video-player", PlayerElement);
 
 // Customize the packaged skin through its public template extension point.
-// Keep the video unchanged when controls appear. Set the token on the skin
+// Limit contrast treatment to the bottom controls when visible. Set the token on the skin
 // container because its theme overrides values inherited from the outer host.
 class YtvVideoSkinElement extends NeutralVideoSkinElement {
   static override template = (() => {
     const template = NeutralVideoSkinElement.template!.cloneNode(true) as HTMLTemplateElement;
     const container = template.content.firstElementChild as HTMLElement;
-    container.style.setProperty("--media-controls-gradient", "none");
+    container.style.setProperty("--media-controls-gradient",
+      "linear-gradient(to top, rgb(0 0 0 / 72%), rgb(0 0 0 / 45%) 45px, transparent 98px)");
+    container.style.setProperty("--media-shadow-current-color", "rgb(0 0 0 / 70%)");
     // Paint above the media, below the controls, including in fullscreen.
     const masks = document.createElement('slot');
     masks.name = 'masks';

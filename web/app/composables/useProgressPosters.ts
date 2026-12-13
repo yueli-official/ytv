@@ -2,6 +2,7 @@ import type { Ref } from "vue";
 import type { TitleResponse } from "~/types/ytv";
 
 export interface ProgressTitleMeta {
+  detail: TitleResponse;
   imageUrl: string;
   sourceName: string;
 }
@@ -17,7 +18,7 @@ function locatorKey(locator: ProgressTitleLocator) {
 
 export function useProgressPosters(locators: Ref<ProgressTitleLocator[]>, limit = 24) {
   const api = useYtvApi();
-  const metadata = ref<Record<string, ProgressTitleMeta>>({});
+  const metadata = shallowRef<Record<string, ProgressTitleMeta>>({});
   const attempted = new Set<string>();
   let mounted = false;
 
@@ -39,6 +40,7 @@ export function useProgressPosters(locators: Ref<ProgressTitleLocator[]>, limit 
         const value = batch[index];
         if (!value) return;
         next[locatorKey(value)] = {
+          detail: response,
           imageUrl: response.title.imageUrl,
           sourceName: response.title.sourceName
         };

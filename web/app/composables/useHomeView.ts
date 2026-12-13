@@ -1,66 +1,60 @@
-
 export function useHomeView() {
-const api = useYtvApi();
-const sourcePage = ref(1);
-const trendingPage = ref(1);
-const trendingType = ref("movie");
-const trendingTag = ref("热门");
-const failedFeaturePosters = ref(new Set<string>());
-const failedTrendingPosters = ref(new Set<string>());
-const tags = ["热门", "美剧", "英剧", "日剧", "韩剧", "港剧", "综艺", "纪录片"];
-const { rail: trendingRail, canPrevious: canPreviousTrending, canNext: canNextTrending, previous: previousTrending, next: nextTrending } = useHorizontalRail();
-const { data: sourceData, pending: sourcePending, error: sourceError, refresh: refreshSources } = useAsyncData(
-  () => `ytv-discover-${sourcePage.value}`,
-  () => api.discover(sourcePage.value),
-  { watch: [sourcePage] }
-);
-const { data: trendingData, pending: trendingPending, error: trendingError, refresh: refreshTrending } = useAsyncData(
-  () => `ytv-trending-${trendingType.value}-${trendingTag.value}-${trendingPage.value}`,
-  () => api.trending(trendingType.value, trendingTag.value, trendingPage.value, 12),
-  { watch: [trendingType, trendingTag, trendingPage] }
-);
-const featureArtwork = ref<HTMLImageElement>();
-const activeFeatureIndex = ref(0);
-const features = computed(() => {
-  const items = trendingData.value?.items || [];
-  const selected = items.filter(item => Number(item.score) >= 7).slice(0, 3);
-  return [...selected, ...items.filter(item => !selected.includes(item))].slice(0, 3);
-});
-const activeFeature = computed(() => features.value[activeFeatureIndex.value] || features.value[0]);
-const remainingTrending = computed(() => trendingData.value?.items || []);
-watch(features, () => { activeFeatureIndex.value = 0; });
-onMounted(() => {
-  const image = featureArtwork.value;
-  if (image?.complete && !image.naturalWidth && image.dataset.id) failFeaturePoster(image.dataset.id);
-});
-function selectType(value: string) {
-  trendingType.value = value;
-  trendingTag.value = "热门";
-  trendingPage.value = 1;
-}
-function selectTag(value: string) {
-  trendingTag.value = value;
-  trendingPage.value = 1;
-}
-function changeSourceBatch() {
-  sourcePage.value += 1;
-}
-function changeTrendingBatch() {
-  trendingPage.value += 1;
-}
-function trendingPoster(item: { id: string; coverUrl: string }) {
-  return item.coverUrl && !failedTrendingPosters.value.has(item.id) ? item.coverUrl : "";
-}
-function failTrendingPoster(id: string) {
-  failedTrendingPosters.value = new Set([...failedTrendingPosters.value, id]);
-}
-function failFeaturePoster(id: string) {
-  if (failedFeaturePosters.value.has(id)) failTrendingPoster(id);
-  else failedFeaturePosters.value = new Set([...failedFeaturePosters.value, id]);
-}
-useSeoMeta({
-  title: "发现好电影",
-  description: "搜索想看的电影，浏览热门影片，接着上次的进度继续观看。"
-});
-return reactive({ api, sourcePage, trendingPage, trendingType, trendingTag, failedFeaturePosters, failedTrendingPosters, tags, trendingRail, canPreviousTrending, canNextTrending, previousTrending, nextTrending, sourceData, sourcePending, sourceError, refreshSources, trendingData, trendingPending, trendingError, refreshTrending, featureArtwork, activeFeatureIndex, features, activeFeature, remainingTrending, selectType, selectTag, changeSourceBatch, changeTrendingBatch, trendingPoster, failTrendingPoster, failFeaturePoster });
+  const api = useYtvApi();
+  const sourcePage = ref(1);
+  // Keep the current shelf when returning from a title search in this tab.
+  const shelf = useState('ytv-home-shelf', () => ({ type: 'movie', tag: '热门', page: 1 }));
+  const trendingType = computed(() => shelf.value.type);
+  const trendingTag = computed(() => shelf.value.tag);
+  const trendingPage = computed({
+    get: () => shelf.value.page,
+    set: page => { shelf.value = { ...shelf.value, page }; }
+  });
+  const anime = computed(() => trendingType.value === 'anime');
+  const tags = computed(() => {
+    if (anime.value) return ['热门', '高分番剧', '网络动画', '剧场版'];
+    if (trendingType.value === 'tv') return ['热门', '美剧', '英剧', '日剧', '韩剧', '港剧', '综艺', '纪录片'];
+    return [];
+  });
+  const shelfTitle = computed(() => anime.value ? '番组计划' : '豆瓣热门');
+  const category = computed(() => {
+    if (anime.value) return trendingTag.value === '热门' ? '年度番剧' : trendingTag.value;
+    if (trendingType.value === 'movie') return '热门电影';
+    return trendingTag.value === '热门' ? '热门电视剧' : '热门' + trendingTag.value;
+  });
+
+  const { data: sourceData, pending: sourcePending, error: sourceError, refresh: refreshSources } = useAsyncData(
+    () => `ytv-discover-${sourcePage.value}`,
+    () => api.discover(sourcePage.value)
+  );
+  const { data: trendingData, pending: trendingPending, error: trendingError, refresh: refreshTrending } = useAsyncData(
+    () => `ytv-trending-${shelf.value.type}-${shelf.value.tag}-${shelf.value.page}`,
+    () => api.trending(shelf.value.type, shelf.value.tag, shelf.value.page, 12)
+  );
+
+  const features = computed(() => {
+    const items = trendingData.value?.items ?? [];
+    const picks = items.filter(item => Number(item.score) >= 7).slice(0, 3).sort((a, b) => Number(b.score) - Number(a.score));
+    return [...picks, ...items.filter(item => !picks.includes(item))].slice(0, 3);
+  });
+  // Keep every title in the rail, with the featured posters at the far end.
+  const trending = computed(() => {
+    const items = trendingData.value?.items ?? [];
+    const featured = new Set(features.value.map(item => item.id));
+    return [...items.filter(item => !featured.has(item.id)), ...items.filter(item => featured.has(item.id))];
+  });
+  function selectType(type: string) {
+    if (type === trendingType.value) return;
+    shelf.value = { type, tag: '热门', page: 1 };
+  }
+  function selectTag(value: string) {
+    shelf.value = { ...shelf.value, tag: value, page: 1 };
+  }
+
+  useSeoMeta({ title: '发现好电影', description: '浏览热门电影、电视剧与动漫，搜索片源，接着上次的进度继续观看。' });
+  return {
+    anime, category, shelfTitle,
+    sourcePage, sourceData, sourcePending: useMinimumLoading(sourcePending), sourceError, refreshSources,
+    trendingPage, trendingType, trendingTag, tags, trending, trendingPending: useMinimumLoading(trendingPending),
+    trendingError, refreshTrending, features, selectType, selectTag,
+  };
 }

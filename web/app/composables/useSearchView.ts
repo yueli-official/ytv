@@ -1,4 +1,4 @@
-import { cachedSearch, cacheSearch, clearCachedSearch } from '~/utils/search-cache';
+import { cachedPage, searchCacheKey, clearCachedSearch } from '~/utils/search-cache';
 import { ytvFailureMessage } from "~/utils/ytv-failure";
 import { rememberSearch } from "~/utils/search-preferences";
 export function useSearchView() {
@@ -12,21 +12,17 @@ const { selected, sources, ready, status: sourceStatus, error: sourceError } = u
 const all = computed(() => router.currentRoute.value.path === "/search" && router.options.history.state.ytvAll === true);
 const sourceKeys = computed(() => all.value ? [] : selected.value);
 const canSearchAll = computed(() => sourceKeys.value.length > 0 && sourceKeys.value.length < sources.value.length);
-const search = computed(() => ({ q: query.value, page: page.value, all: all.value }));
+const search = computed(() => ({ q: query.value, page: page.value, explicitPage: route.query.page !== undefined, all: all.value }));
 const waiting = computed(() => !ready.value && !sourceError.value &&
   (sourceStatus.value !== "success" || sources.value.length > 0));
 
-const searchKey = computed(() => JSON.stringify([query.value, [...new Set(sourceKeys.value)].sort()]));
+const searchKey = computed(() => searchCacheKey(query.value, sourceKeys.value));
 const { data, status, pending, error: searchError, refresh } = useAsyncData(
   () => waiting.value ? "ytv-search-waiting" : `ytv-search-${searchKey.value}-${page.value}`,
   async () => {
     if (!query.value || waiting.value || sourceError.value) return null;
     const key = searchKey.value, requestedPage = page.value;
-    const cached = cachedSearch(key, requestedPage);
-    if (cached) return cached;
-    const result = await api.search(query.value, requestedPage, sourceKeys.value);
-    cacheSearch(key, requestedPage, result);
-    return result;
+    return cachedPage(key, requestedPage, () => api.search(query.value, requestedPage, sourceKeys.value));
   },
   { server: false }
 );

@@ -1,9 +1,17 @@
 <script setup lang="ts">
-import { primaryButton } from '~/styles/public';
+import { adsOptions, qualityOptions, sourceVotes } from '~/utils/source-reviews';
+import type { SourceReviewSummary } from '~/types/ytv';
 import { ytvFailureMessage } from "~/utils/ytv-failure";
-const props = defineProps<{ sourceKey: string; sourceName: string; total?: number }>();
+const props = defineProps<{ sourceKey: string; sourceName: string; reviews?: SourceReviewSummary }>();
+const expanded = ref(false);
+const formId = useId();
+const summary = computed(() => {
+  if (!props.reviews?.total) return '';
+  return sourceVotes(props.reviews, 'default')
+    .map(group => group.leaders.map(option => option.label).join(' / '))
+    .join(' · ');
+});
 const api = useYtvApi();
-const { loggedIn } = useAuth();
 const loading = ref(false);
 const saving = ref(false);
 const error = ref("");
@@ -13,8 +21,6 @@ const ads = ref("");
 const quality = ref("");
 const storedReview = ref({ ads: "", quality: "" });
 const editing = ref(true);
-const adsOptions = [{ value: "few", label: "广告少" }, { value: "normal", label: "广告一般" }, { value: "many", label: "广告多" }];
-const qualityOptions = [{ value: "hd", label: "高清" }, { value: "normal", label: "一般" }, { value: "blurry", label: "模糊" }];
 const hasReview = computed(() => Boolean(storedReview.value.ads || storedReview.value.quality));
 const canSubmit = computed(() => ads.value !== storedReview.value.ads || quality.value !== storedReview.value.quality);
 const withdrawing = computed(() => hasReview.value && !ads.value && !quality.value);
@@ -30,7 +36,9 @@ async function load() {
   catch (e) { error.value = ytvFailureMessage(e, "读取你的评价失败，请重试。"); }
   finally { loading.value = false; }
 }
-onMounted(() => { void load(); });
+watch(expanded, open => {
+  if (open && !loaded.value && !loading.value) void load();
+});
 async function submit() {
   if (saving.value || !canSubmit.value) return;
   saving.value = true; error.value = ""; saved.value = "";
@@ -43,33 +51,95 @@ async function submit() {
   finally { saving.value = false; }
 }
 
-const voteButton =
-  'min-h-9 cursor-pointer rounded-[7px] border border-default bg-default px-1 py-[7px] text-[13px] ' +
-  'text-muted hover:border-primary focus-visible:outline-2 focus-visible:outline-offset-3 ' +
-  'focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60 aria-pressed:border-primary ' +
-  'aria-pressed:bg-(--ytv-selected) aria-pressed:text-primary';
+// A viewer can answer just one question, so each distribution has its own denominator.
+const showResults = ref(false);
+const resultsVisible = computed(() => !editing.value || showResults.value);
+const groups = computed(() => [
+  { name: '画质', value: quality.value, choose: chooseQuality, options: qualityOptions },
+  { name: '广告', value: ads.value, choose: chooseAds, options: adsOptions }
+].map(group => {
+  const options = group.options.map(option => ({ ...option, count: props.reviews?.[option.key] ?? 0 }));
+  return { ...group, options, total: options.reduce((sum, option) => sum + option.count, 0) };
+}));
 </script>
 
 <template>
-  <section class="grid gap-3 rounded-xl border border-primary/22 bg-(--ytv-panel) bg-[linear-gradient(115deg,color-mix(in_srgb,var(--ui-primary)_4%,transparent),transparent_60%)] p-4 md:gap-4 md:p-5.5" aria-label="评价当前来源">
-    <div class="flex items-center gap-3 [&_h3]:text-[15px] [&_h3]:font-semibold [&_h3]:text-highlighted md:[&_h3]:text-[17px] [&_p]:text-[13px] [&_p]:text-muted">
-      <span class="grid size-9.5 shrink-0 place-items-center rounded-[10px] bg-(--ytv-selected) text-primary" aria-hidden="true"><UIcon name="i-tabler-message-star" class="size-5" /></span>
-      <div><h3>{{ loaded && !editing ? '你的来源评价' : '这个来源的观看体验怎么样？' }}</h3><p>{{ sourceName }}<span class="mx-2">·</span>{{ total ? `${total} 人已评价` : '暂无评价' }}</p></div>
-    </div>
-    <p v-if="loaded && editing" class="text-[13px] text-muted">{{ loggedIn ? '' : '无需登录，' }}画质和广告可以只评一项。再点一次可取消选择。</p>
-    <p v-if="loading" role="status" class="text-sm text-muted">正在读取你的评价…</p>
-    <div v-else-if="loaded && !editing" class="flex flex-wrap items-center justify-between gap-3">
-      <div class="flex flex-wrap gap-2 [&>span]:rounded-[7px] [&>span]:border [&>span]:border-primary/22 [&>span]:bg-(--ytv-selected) [&>span]:px-3 [&>span]:py-[7px] [&>span]:text-[13px] [&>span]:text-primary" aria-label="已保存的评价"><span v-for="label in storedLabels" :key="label">{{ label }}</span></div>
-      <UButton type="button" label="重新评价" icon="i-tabler-edit" size="sm" variant="ghost" color="neutral" @click="startEditing" />
-    </div>
-    <form v-else-if="loaded" class="grid gap-5" @submit.prevent="submit">
-      <div class="flex flex-wrap gap-4 md:gap-x-12 md:gap-y-5.5 [&_fieldset]:w-full [&_fieldset]:min-w-0 [&_fieldset]:max-w-full md:[&_fieldset]:w-[280px] [&_legend]:mb-2.5 [&_legend]:text-[13px] [&_legend]:font-medium">
-        <fieldset :disabled="saving"><legend>画质怎么样</legend><div class="grid grid-cols-3 gap-2"><button v-for="option in qualityOptions" :key="option.value" type="button" :class="voteButton" :aria-pressed="quality === option.value" @click="chooseQuality(option.value)">{{ option.label }}</button></div></fieldset>
-        <fieldset :disabled="saving"><legend>广告多不多</legend><div class="grid grid-cols-3 gap-2"><button v-for="option in adsOptions" :key="option.value" type="button" :class="voteButton" :aria-pressed="ads === option.value" @click="chooseAds(option.value)">{{ option.label }}</button></div></fieldset>
-      </div>
-      <div class="flex flex-wrap items-center gap-2 md:gap-3"><UButton type="submit" :label="withdrawing ? '撤回评价' : hasReview ? '更新评价' : '提交评价'" icon="i-tabler-check" :class="primaryButton" :disabled="!canSubmit" :loading="saving" /><UButton v-if="hasReview" type="button" label="取消" size="sm" variant="ghost" color="neutral" :disabled="saving" @click="cancelEditing" /></div>
+  <section aria-label="评价当前来源" class="@container min-w-0 text-sm">
+    <h2>
+      <button type="button" aria-label="片源评价" :aria-controls="formId" :aria-expanded="expanded"
+        class="flex min-h-14 w-full items-center gap-2.5 text-left text-highlighted hover:text-primary aria-expanded:text-primary"
+        @click="expanded = !expanded">
+        <span class="shrink-0 text-[15px] font-semibold">片源评价</span>
+        <span v-if="!expanded && summary" class="truncate text-[13px] text-muted" :title="summary">{{ summary }}</span>
+        <span class="ml-auto inline-flex shrink-0 items-center gap-1 text-[13px] text-muted">
+          <template v-if="reviews && !expanded">{{ reviews.total ? reviews.total + ' 人评价' : '暂无评价' }}</template>
+          <UIcon name="i-tabler-chevron-down" class="size-4" :class="expanded && 'rotate-180'" />
+        </span>
+      </button>
+    </h2>
+    <form v-show="expanded" :id="formId" class="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 pb-4" @submit.prevent="submit">
+      <span class="truncate text-[13px] text-toned" :title="sourceName">{{ sourceName }}</span>
+      <p v-if="loading" role="status" class="col-span-full text-muted">正在读取你的评价…</p>
+      <template v-else-if="loaded">
+        <div v-if="resultsVisible" class="col-span-full space-y-2.5">
+          <div v-for="group in groups" :key="group.name" class="flex items-center gap-4">
+            <h3 class="shrink-0 text-[13px] text-muted">{{ group.name }}<span class="sr-only">，共 {{ group.total }} 票</span></h3>
+            <div class="grid min-w-0 flex-1 grid-cols-3 gap-4">
+              <div v-for="option in group.options" :key="option.key">
+                <div class="mb-1 flex justify-between gap-1 text-[13px] text-toned">
+                  <span>{{ option.text }}</span><span class="tabular-nums">{{ option.count }}</span>
+                </div>
+                <div class="h-[3px] overflow-hidden rounded-full bg-(--ytv-ink)/10" aria-hidden="true">
+                  <span class="block h-full rounded-full bg-primary"
+                    :style="{ width: (group.total ? option.count / group.total * 100 : 0) + '%' }" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div v-if="!editing" class="flex flex-wrap items-center gap-x-2.5 text-[13px]">
+            <span class="text-muted">我的评价</span>
+            <span v-for="label in storedLabels" :key="label" class="font-medium text-highlighted">{{ label }}</span>
+            <button type="button" class="ml-auto min-h-8 text-primary hover:text-(--ytv-link-hover)" @click="startEditing">重新评价</button>
+          </div>
+        </div>
+        <div v-else class="col-span-full grid grid-cols-1 items-center gap-3 @min-[460px]:grid-cols-2">
+          <fieldset v-for="group in groups" :key="group.name" class="min-w-0" :disabled="saving">
+            <legend class="sr-only">{{ group.name }}</legend>
+            <div class="flex items-center gap-1.5 text-[13px] @min-[380px]:gap-2">
+              <span class="shrink-0 text-muted" aria-hidden="true">{{ group.name }}</span>
+              <div class="grid min-w-0 flex-1 grid-cols-3 items-center rounded-lg bg-(--ytv-ink)/6 p-0.5">
+                <button v-for="option in group.options" :key="option.key" type="button"
+                  class="relative inline-flex min-h-8 items-center justify-center rounded-md text-[13px] font-medium whitespace-nowrap text-toned transition-colors hover:bg-(--ytv-ink)/8 hover:text-highlighted aria-pressed:bg-(--ytv-accent) aria-pressed:font-semibold aria-pressed:text-(--ytv-on-accent) pointer-coarse:min-h-9"
+                  :aria-label="option.label" :aria-pressed="group.value === option.value" @click="group.choose(option.value)">
+                  {{ option.text }}
+                </button>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+        <div class="col-start-2 row-start-1 flex items-center gap-2.5 text-[13px]">
+          <template v-if="editing && !showResults && (canSubmit || hasReview)">
+            <button v-if="hasReview" type="button" class="min-h-8 text-toned hover:text-highlighted" :disabled="saving" @click="cancelEditing">取消</button>
+            <button type="submit" class="inline-flex min-h-8 items-center gap-1.5 rounded-md bg-(--ytv-accent) px-3 font-semibold text-(--ytv-on-accent) transition-colors enabled:hover:opacity-85 disabled:bg-(--ytv-ink)/8 disabled:text-muted" :disabled="saving || !canSubmit">
+              <UIcon v-if="saving" name="i-tabler-loader-2" class="size-4 animate-spin" />{{ withdrawing ? '撤回评价' : hasReview ? '更新评价' : '提交评价' }}
+            </button>
+          </template>
+          <button v-else-if="editing && (showResults || reviews?.total)" type="button"
+            class="inline-flex min-h-8 items-center gap-1 text-toned hover:text-highlighted"
+            :aria-expanded="showResults" :title="showResults ? '返回评价' : '查看投票结果'" @click="showResults = !showResults">
+            <UIcon v-if="showResults" name="i-tabler-arrow-left" class="size-4" />
+            {{ showResults ? '返回评价' : reviews?.total + ' 人评价' }}
+            <UIcon v-if="!showResults" name="i-tabler-chevron-right" class="size-3.5" />
+          </button>
+          <span v-else-if="reviews" class="text-xs text-muted">{{ reviews.total ? reviews.total + ' 人评价' : '暂无评价' }}</span>
+        </div>
+        <p v-if="editing && hasReview && !showResults" class="col-span-full text-xs text-muted">再点一次取消选项，清空后可撤回评价</p>
+        <p v-if="saved" role="status" :class="editing ? 'col-span-full text-xs text-toned' : 'sr-only'">{{ saved }}</p>
+      </template>
     </form>
-    <p v-if="saved" role="status" class="sr-only">{{ saved }}</p>
-    <div v-if="error" class="space-y-2"><p role="alert" class="text-sm text-error">{{ error }}</p><UButton v-if="!loaded" label="重试" size="sm" variant="outline" @click="load" /></div>
+    <div v-if="error && expanded" class="mt-2 space-y-2">
+      <p role="alert" class="text-sm text-error">{{ error }}</p>
+      <UButton v-if="!loaded" label="重试" size="sm" variant="outline" @click="load" />
+    </div>
   </section>
 </template>

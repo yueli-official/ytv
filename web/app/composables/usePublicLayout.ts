@@ -1,11 +1,25 @@
-// One viewport rule, shared by the shell and page views. Data controllers live
-// above either presentation, so switching views never creates another query.
+// Keep the same page and player instances when the viewport changes.
 export function usePublicLayout() {
- const mobile=useState('ytv-mobile-layout',()=>false);
- const ready=useState('ytv-layout-ready',()=>false);
- let query:MediaQueryList|undefined;
- const update=()=>{mobile.value=query?.matches||false;ready.value=true;};
- onMounted(()=>{query=window.matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 767px) and (max-width: 1024px)');update();query.addEventListener('change',update);});
- onBeforeUnmount(()=>query?.removeEventListener('change',update));
- return {mobile,ready};
+  const mobile = useState('ytv-mobile-layout', () => false);
+  const ready = useState('ytv-layout-ready', () => false);
+  const narrowPlayer = useState('ytv-narrow-player', () => false);
+  let phone: MediaQueryList | undefined;
+  let small: MediaQueryList | undefined;
+  function update() {
+    mobile.value = !!phone?.matches;
+    narrowPlayer.value = mobile.value || !!small?.matches;
+    ready.value = true;
+  }
+  onMounted(() => {
+    phone = window.matchMedia('(max-width: 767px), (pointer: coarse) and (max-height: 767px) and (max-width: 1024px)');
+    small = window.matchMedia('(max-width: 1023px)');
+    update();
+    phone.addEventListener('change', update);
+    small.addEventListener('change', update);
+  });
+  onBeforeUnmount(() => {
+    phone?.removeEventListener('change', update);
+    small?.removeEventListener('change', update);
+  });
+  return { mobile, ready, narrowPlayer };
 }

@@ -1,54 +1,57 @@
 <script setup lang="ts">
-import { progressTrack } from '~/styles/public';
-defineProps<{compact?:boolean}>();
-import type { LocalPlaybackProgress } from "~/utils/local-progress";
-import { browserProgress, mergeViewerProgress } from "~/utils/viewer-progress";
-import { watchPath } from "~/utils/title-lines";
+import { circleButton, progressTrack, sectionTitle, subtleAction } from '~/styles/public';
+import type { LocalPlaybackProgress } from '~/utils/local-progress';
+import { browserProgress, mergeViewerProgress } from '~/utils/viewer-progress';
+import { nextInSeries, watchPath } from '~/utils/title-lines';
 
-interface ContinueItem {
-  sourceKey: string;
-  externalId: string;
-  episodeKey: string;
-  title: string;
-  episode: string;
-  position: number;
-  duration: number;
-  updatedAt: number;
-}
-
-const items = ref<ContinueItem[]>([]);
+defineProps<{ personal?: boolean }>();
+const records = shallowRef<LocalPlaybackProgress[]>([]);
 const api = useYtvApi();
 const { loggedIn } = useAuth();
 const failedPosters = ref(new Set<string>());
-const locators = computed(() => items.value.map(({ sourceKey, externalId }) => ({ sourceKey, externalId })));
-const { metaFor } = useProgressPosters(locators, 6);
 const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 
+// Resolve each series once, even if its most recent episode was completed.
+const latest = computed(() => {
+  const seen = new Set<string>();
+  return records.value.filter(item => {
+    const key = posterKey(item);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 6);
+});
+const { metaFor } = useProgressPosters(latest, 6);
+const items = computed(() => latest.value.flatMap(last => {
+  const meta = metaFor(last.sourceKey, last.externalId);
+  const nextEpisode = last.completed && nextInSeries(meta?.detail, last.episodeKey);
+  if (last.completed && !nextEpisode) return [];
+  const progress = nextEpisode
+    ? records.value.find(item => posterKey(item) === posterKey(last) && item.episodeKey === nextEpisode.key)
+    : last;
+  if (progress?.completed) return [];
+  return [{
+    sourceKey: last.sourceKey, externalId: last.externalId,
+    episodeKey: nextEpisode ? nextEpisode.key : last.episodeKey,
+    title: meta?.detail.title.name || last.titleName || last.externalId,
+    source: meta?.sourceName,
+    episode: nextEpisode ? nextEpisode.title : last.episodeTitle,
+    next: !progress, position: progress?.position ?? 0, duration: progress?.duration ?? 0
+  }];
+}));
+
+type ContinueItem = typeof items.value[number];
 function elapsed(position: number) {
   const seconds = Math.max(0, Math.floor(position));
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function dedupe(values: ContinueItem[]) {
-  const seen = new Set<string>();
-  return values.sort((left, right) => right.updatedAt - left.updatedAt).filter((item) => {
-    const key = `${item.sourceKey}\u0000${item.externalId}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  }).slice(0, 6);
+function timeLabel(item: ContinueItem) {
+  if (item.duration <= item.position) return '看到 ' + elapsed(item.position);
+  return '还剩 ' + Math.ceil((item.duration - item.position) / 60) + ' 分钟';
 }
 
-function fromLocal(values: LocalPlaybackProgress[]) {
-  return dedupe(values.filter((item) => !item.completed).map((item) => ({
-    sourceKey: item.sourceKey, externalId: item.externalId, episodeKey: item.episodeKey,
-    title: item.titleName || item.externalId,
-    episode: item.episodeTitle || `第 ${Number(item.episodeKey) + 1} 集`,
-    position: item.position, duration: item.duration, updatedAt: item.updatedAt
-  })));
-}
-
-function posterKey(item: ContinueItem) {
+function posterKey(item: Pick<LocalPlaybackProgress, 'sourceKey' | 'externalId'>) {
   return `${item.sourceKey}\u0000${item.externalId}`;
 }
 
@@ -66,43 +69,56 @@ function percent(item: ContinueItem) {
 }
 
 onMounted(async () => {
-  const local = browserProgress();
-  items.value = fromLocal(local);
-  if (!loggedIn.value) {
-    items.value = fromLocal(local);
-    return;
-  }
+  const local = mergeViewerProgress(browserProgress());
+  records.value = local;
+  if (!loggedIn.value) return;
   const account = await api.listProgress().catch(() => null);
-  items.value = fromLocal(mergeViewerProgress(local, account?.items));
+  if (account) records.value = mergeViewerProgress(local, account.items);
 });
 </script>
 
 <template>
-  <section v-if="items.length" data-continue-watching class="space-y-3" aria-labelledby="continue-watching-title">
-    <div class="flex items-center justify-between gap-3 max-sm:flex-wrap">
-      <h2 id="continue-watching-title" class="font-semibold" :class="compact ? 'text-[17px]' : 'text-[20px] sm:text-[24px] md:text-[21px]'">继续观看</h2>
-      <UButton to="/history" label="全部记录" trailing-icon="i-tabler-chevron-right" color="neutral" variant="link" size="sm" />
+  <section v-if="items.length" data-continue-watching class="group/history grid min-w-0 gap-2 md:gap-4" aria-labelledby="continue-watching-title">
+    <div class="flex items-center gap-3">
+      <h2 id="continue-watching-title" :class="sectionTitle">
+        继续观看
+      </h2>
+      <NuxtLink to="/history" :class="subtleAction" class="ml-auto -mr-2 md:mr-0">全部记录<UIcon name="i-tabler-chevron-right" class="size-4" /></NuxtLink>
+      <div v-if="canPrevious || canNext" class="hidden gap-2 md:flex">
+        <button data-carousel-previous aria-label="上一组继续观看" :class="circleButton" :disabled="!canPrevious" @click="previous"><UIcon name="i-tabler-chevron-left" class="size-4" /></button>
+        <button data-carousel-next aria-label="下一组继续观看" :class="circleButton" :disabled="!canNext" @click="next"><UIcon name="i-tabler-chevron-right" class="size-4" /></button>
+      </div>
     </div>
-    <div class="relative">
-      <UButton v-if="!compact && canPrevious" data-carousel-previous icon="i-tabler-chevron-left" aria-label="上一组继续观看" color="neutral" variant="ghost" class="absolute -left-5 top-1/2 z-10 hidden min-h-11 min-w-11 -translate-y-1/2 justify-center rounded-full border border-white/15 bg-[#0d141b]/95 text-white shadow-lg hover:bg-[#1d2a36] sm:inline-flex" @click="previous" />
-      <ul ref="rail" data-continue-rail class="[scrollbar-width:none] [&::-webkit-scrollbar]:hidden flex snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain pb-1" aria-label="继续观看列表">
-        <li v-for="item in compact ? items.slice(0,1) : items" :key="posterKey(item)" :class="compact ? 'w-full shrink-0 snap-start' : 'w-[18rem] shrink-0 snap-start lg:w-[calc((100%-2rem)/3)]'">
-          <NuxtLink :to="watchPath(item.sourceKey, item.externalId, item.episodeKey)" class="group relative flex overflow-hidden rounded-lg border border-white/10 bg-white/[0.02] p-1.5 text-white no-underline transition hover:border-[var(--ui-primary)]/45 hover:bg-[#243544]" :class="compact ? 'h-[104px] gap-3' : 'h-32 gap-3 sm:h-40 sm:gap-5 lg:h-32 lg:gap-4'">
-            <div class="grid rounded shrink-0 place-items-center overflow-hidden bg-[#202c38] text-white/25" :class="compact ? 'w-[62px]' : 'w-20 sm:w-28 lg:w-20'">
-              <img v-if="posterFor(item)" :src="posterFor(item)" :alt="`${item.title} 海报`" loading="lazy" decoding="async" referrerpolicy="no-referrer" class="size-full object-cover" @error="failPoster(item)">
-              <UIcon v-else name="i-tabler-photo" class="size-6" aria-hidden="true" />
-            </div>
-            <div class="min-w-0 flex-1" :class="compact ? 'py-0.5 pr-2 sm:pr-3' : 'py-2 pr-2 sm:py-3 sm:pr-3 lg:py-1'">
-              <h3 class="line-clamp-2" :class="compact ? 'text-[14px] leading-normal font-semibold' : 'text-base font-semibold leading-6 sm:text-lg lg:text-base lg:leading-5'">{{ item.title }}</h3>
-              <p v-if="!compact" class="mt-2 truncate text-xs sm:text-sm lg:mt-1 lg:text-xs text-white/70">{{ metaFor(item.sourceKey, item.externalId)?.sourceName || item.sourceKey }}</p>
-              <span v-if="item.duration > 0" :class="[progressTrack, compact ? 'mt-1.5' : 'mt-3 lg:mt-2']"><span :style="{ width: `${percent(item)}%` }" /></span>
-              <p class="mt-2 truncate text-xs sm:text-sm lg:mt-1 lg:text-xs text-white/75">{{ item.episode }} · {{ elapsed(item.position) }}</p>
-            </div>
 
-          </NuxtLink>
-        </li>
-      </ul>
-      <UButton v-if="!compact && canNext" data-carousel-next icon="i-tabler-chevron-right" aria-label="下一组继续观看" color="neutral" variant="ghost" class="absolute -right-5 top-1/2 z-10 hidden min-h-11 min-w-11 -translate-y-1/2 justify-center rounded-full border border-white/15 bg-[#0d141b]/95 text-white shadow-lg hover:bg-[#1d2a36] sm:inline-flex" @click="next" />
-    </div>
+    <ul ref="rail" data-continue-rail
+      class="grid min-w-0 grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:gap-4"
+      :class="[items.length === 1 ? 'auto-cols-[100%]' : 'auto-cols-[min(88%,330px)]', personal
+        ? 'sm:auto-cols-[calc((100%-1rem)/2)] xl:auto-cols-[calc((100%-2rem)/3)]'
+        : 'sm:auto-cols-[calc((100%-1rem)/2)] lg:auto-cols-[calc((100%-2rem)/3)] xl:auto-cols-[calc((100%-3rem)/4)] min-[1680px]:auto-cols-[calc((100%-4rem)/5)]']"
+      aria-label="继续观看列表">
+      <li v-for="item in items" :key="posterKey(item)" class="min-w-0 snap-start">
+        <NuxtLink :to="watchPath(item.sourceKey, item.externalId, item.episodeKey)"
+          :aria-description="item.source" :title="[item.title, item.episode, item.source].filter(Boolean).join(' · ')"
+          class="group flex items-center gap-3 rounded-xl bg-(--ytv-panel) p-2 pr-3 transition-colors hover:bg-elevated focus-visible:-outline-offset-2 md:gap-3.5 md:pr-4">
+          <span class="grid aspect-2/3 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-white/5 md:w-14">
+            <img v-if="posterFor(item)" :src="posterFor(item)" alt="" decoding="async" referrerpolicy="no-referrer"
+              class="size-full object-cover" @error="failPoster(item)">
+            <UIcon v-else name="i-tabler-movie" class="size-6 text-white/35" />
+          </span>
+          <div class="min-w-0 flex-1">
+            <span v-if="personal && item.source" class="mb-0.5 block truncate text-[11px] text-muted">{{ item.source }}</span>
+            <h3 class="truncate text-base leading-tight font-bold text-highlighted">{{ item.title }}</h3>
+            <div class="mt-1 flex items-center gap-1 text-xs text-toned tabular-nums">
+              <span v-if="item.episode" class="truncate">{{ item.next ? '接着看' + item.episode : item.episode }}</span>
+              <span v-if="!item.next" class="shrink-0">{{ item.episode ? '· ' : '' }}{{ timeLabel(item) }}</span>
+            </div>
+            <span v-if="item.duration > 0" :class="progressTrack" class="mt-2.5"><span :style="{ width: percent(item) + '%' }" /></span>
+          </div>
+          <span class="grid size-9 shrink-0 place-items-center rounded-full bg-white/10 text-white transition-colors group-hover:bg-(--ytv-brand) group-hover:text-(--ytv-on-accent)">
+            <UIcon name="i-tabler-player-play-filled" class="ml-0.5 size-[18px]" /><span class="sr-only">{{ item.next ? '看下一集' : '继续播放' }}</span>
+          </span>
+        </NuxtLink>
+      </li>
+    </ul>
   </section>
 </template>

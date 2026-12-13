@@ -42,24 +42,38 @@ test('holding the picture uses temporary 2x and release restores the saved speed
  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('plyr')!).speed)).toBe(1.5);
 });
 
-test('keyboard and double-tap skip ten seconds without a second seek handler',async({page},info)=>{
+test('keyboard and mouse seek once while touch double-tap toggles playback',async({page,isMobile})=>{
  const video=await openFilm(page);
+ const settledAt=async(seconds:number)=>{
+  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>[v.currentTime,v.seeking])).toEqual([seconds,false]);
+ };
  await video.evaluate((v:HTMLVideoElement)=>{v.pause();v.currentTime=20;});
- await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBe(20);
- const container=page.locator('media-container');
- await container.focus();
+ await settledAt(20);
+ const player=page.getByRole('group',{name:'媒体播放器',exact:true});
+ await player.focus();
  await page.keyboard.press('ArrowRight');
- await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBe(30);
+ await settledAt(30);
  await page.keyboard.press('ArrowLeft');
- await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBe(20);
- const box=(await page.locator('video-neutral-skin').boundingBox())!;
+ await settledAt(20);
+ const box=(await player.boundingBox())!;
  const y=box.y+box.height*0.4;
- for(const [fraction,expected] of [[0.15,10],[0.85,20]]){
-  const x=box.x+box.width*fraction!;
-  if(info.project.name==='mobile'){await page.touchscreen.tap(x,y);await page.touchscreen.tap(x,y);}
-  else await page.mouse.dblclick(x,y);
-  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBe(expected);
+ const seeks=await video.evaluateHandle((v:HTMLVideoElement)=>{
+  const events:number[]=[];
+  v.addEventListener('seeking',()=>events.push(v.currentTime));
+  return events;
+ });
+ for(const [fraction,expected] of [[0.15,10],[0.85,20]] as const){
+  const x=box.x+box.width*fraction;
+  if(isMobile){
+   await page.touchscreen.tap(x,y);
+   await page.touchscreen.tap(x,y);
+   await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.paused)).toBe(fraction===0.85);
+  }else{
+   await page.mouse.dblclick(x,y);
+   await settledAt(expected);
+  }
  }
+ await expect.poll(()=>seeks.jsonValue()).toEqual(isMobile?[]:[10,20]);
  await expect(page.locator('[data-hold-speed]')).toHaveCount(0);
 });
 
@@ -93,7 +107,7 @@ test('HLS pause during a hold restores speed and clears the acceleration state',
  await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state','ready');
  await video.evaluate((v:HTMLVideoElement)=>{v.muted=true;v.playbackRate=1.25;});
  await page.locator('[data-primary-play]').click();
- const box=(await page.locator('video-neutral-skin').boundingBox())!;
+ const box=(await page.getByRole('group',{name:'媒体播放器',exact:true}).boundingBox())!;
  await page.mouse.move(box.x+box.width/2,box.y+box.height*0.4);await page.mouse.down();
  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.playbackRate)).toBe(2);
  await video.evaluate((v:HTMLVideoElement)=>v.pause());

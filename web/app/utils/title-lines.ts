@@ -1,6 +1,6 @@
 import type { TitleResponse } from "../types/ytv";
 
-function episodeNumber(title: string) {
+export function episodeNumber(title: string) {
   return title.trim().match(/^(?:第\s*|EP\.?\s*)?(\d{1,4})(?:\s*[集话話期])?$/iu)?.[1];
 }
 
@@ -35,4 +35,13 @@ export function isSingleFeature(title?: TitleResponse | null) {
 }
 export function watchPath(source: string, id: string, episode: string) {
   return `/watch/${encodeURIComponent(source)}/${encodeURIComponent(id)}/${encodeURIComponent(episode)}`;
+}
+
+// A source can list more than one cut of a film, or several lines of a series.
+// Use the provider's order in the same line, never arithmetic on episode IDs.
+export function nextInSeries(title: TitleResponse | null | undefined, key: string) {
+  if (!title || isSingleFeature(title)) return;
+  const line = titleLines(title).find(line => line.episodes.some(episode => episode.key === key));
+  if (!line) return;
+  return line.episodes[line.episodes.findIndex(episode => episode.key === key) + 1];
 }

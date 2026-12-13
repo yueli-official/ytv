@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"path"
@@ -78,14 +79,14 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 	if query.Type == "" {
 		query.Type = "movie"
 	}
-	if query.Type != "movie" && query.Type != "tv" {
-		return Page{}, fmt.Errorf("%w: type must be movie or tv", ErrInvalid)
+	if query.Type != "movie" && query.Type != "tv" && query.Type != "anime" {
+		return Page{}, fmt.Errorf("%w: type must be movie, tv or anime", ErrInvalid)
 	}
 	query.Tag = strings.TrimSpace(query.Tag)
 	if query.Tag == "" {
 		query.Tag = "热门"
 	}
-	if !allowedTags[query.Tag] {
+	if (query.Type == "anime" && animeCategories[query.Tag] == "") || (query.Type != "anime" && !allowedTags[query.Tag]) {
 		return Page{}, fmt.Errorf("%w: tag is not supported", ErrInvalid)
 	}
 	if query.Page < 1 {
@@ -97,7 +98,14 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 	if query.Limit < 1 || query.Limit > 24 {
 		return Page{}, fmt.Errorf("%w: limit must be between 1 and 24", ErrInvalid)
 	}
-	key := strings.Join([]string{query.Type, query.Tag, strconv.Itoa(query.Page), strconv.Itoa(query.Limit)}, "\x00")
+	if query.Page-1 > math.MaxInt/query.Limit {
+		return Page{}, fmt.Errorf("%w: page is too large", ErrInvalid)
+	}
+	year := ""
+	if query.Type == "anime" && query.Tag == "热门" {
+		year = strconv.Itoa(service.clock().In(chinaTime).Year())
+	}
+	key := strings.Join([]string{query.Type, query.Tag, year, strconv.Itoa(query.Page), strconv.Itoa(query.Limit)}, "\x00")
 	service.mu.Lock()
 	if cached, ok := service.cache[key]; ok && service.clock().Before(cached.expiresAt) {
 		service.mu.Unlock()
@@ -105,6 +113,34 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 	}
 	service.mu.Unlock()
 
+	timeout := 5 * time.Second
+	if query.Type == "anime" {
+		// Bangumi returns full subject details for a whole batch, including summaries.
+		timeout = 12 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+
+	var page Page
+	var err error
+	if query.Type == "anime" {
+		page, err = service.bangumi(ctx, query, year)
+	} else {
+		page, err = service.douban(ctx, query)
+	}
+	if err != nil {
+		return Page{}, err
+	}
+	service.mu.Lock()
+	if len(service.cache) >= 32 {
+		service.cache = map[string]cacheEntry{}
+	}
+	service.cache[key] = cacheEntry{page: page, expiresAt: service.clock().Add(30 * time.Minute)}
+	service.mu.Unlock()
+	return page, nil
+}
+
+func (service *Service) douban(ctx context.Context, query Query) (Page, error) {
 	endpoint, _ := url.Parse("https://movie.douban.com/j/search_subjects")
 	values := endpoint.Query()
 	values.Set("type", query.Type)
@@ -113,20 +149,6 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 	values.Set("page_limit", strconv.Itoa(query.Limit))
 	values.Set("page_start", strconv.Itoa((query.Page-1)*query.Limit))
 	endpoint.RawQuery = values.Encode()
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
-	if err != nil {
-		return Page{}, fmt.Errorf("build trending request: %w", err)
-	}
-	request.Header.Set("Accept", "application/json")
-	request.Header.Set("User-Agent", "Mozilla/5.0")
-	response, err := service.client.Do(request)
-	if err != nil {
-		return Page{}, fmt.Errorf("request trending provider: %w", err)
-	}
-	defer response.Body.Close()
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		return Page{}, fmt.Errorf("trending provider status %d", response.StatusCode)
-	}
 	var payload struct {
 		Subjects []struct {
 			ID    string `json:"id"`
@@ -136,8 +158,8 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 			IsNew bool   `json:"is_new"`
 		} `json:"subjects"`
 	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseBytes+1)).Decode(&payload); err != nil {
-		return Page{}, fmt.Errorf("decode trending response: %w", err)
+	if err := service.fetch(ctx, endpoint, "Mozilla/5.0", &payload); err != nil {
+		return Page{}, err
 	}
 	page := Page{Query: query, Items: make([]Item, 0, len(payload.Subjects))}
 	for _, subject := range payload.Subjects {
@@ -149,13 +171,28 @@ func (service *Service) List(ctx context.Context, query Query) (Page, error) {
 			Score: strings.TrimSpace(subject.Rate), CoverURL: safeDoubanCoverPath(subject.Cover), IsNew: subject.IsNew,
 		})
 	}
-	service.mu.Lock()
-	if len(service.cache) >= 32 {
-		service.cache = map[string]cacheEntry{}
-	}
-	service.cache[key] = cacheEntry{page: page, expiresAt: service.clock().Add(30 * time.Minute)}
-	service.mu.Unlock()
 	return page, nil
+}
+
+func (service *Service) fetch(ctx context.Context, endpoint *url.URL, userAgent string, payload any) error {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
+	if err != nil {
+		return fmt.Errorf("build trending request: %w", err)
+	}
+	request.Header.Set("Accept", "application/json")
+	request.Header.Set("User-Agent", userAgent)
+	response, err := service.client.Do(request)
+	if err != nil {
+		return fmt.Errorf("request trending provider: %w", err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		return fmt.Errorf("trending provider status %d", response.StatusCode)
+	}
+	if err := json.NewDecoder(io.LimitReader(response.Body, maxResponseBytes+1)).Decode(payload); err != nil {
+		return fmt.Errorf("decode trending response: %w", err)
+	}
+	return nil
 }
 
 func safeDoubanCoverPath(raw string) string {

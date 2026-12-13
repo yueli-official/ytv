@@ -1,21 +1,49 @@
 :root { --ytv-accent: #ffc533; --ui-primary: color-mix(in srgb, var(--ytv-accent) 49%, black); }
 :root.dark { --ui-primary: var(--ytv-accent); }
-.ytv-public {
- --ui-primary:var(--ytv-accent); --ui-bg:#080b10; --ui-bg-muted:#10151d; --ui-bg-elevated:#181f29;
- --ui-text:#dce2ea; --ui-text-muted:#9aa5b5; --ui-text-highlighted:#f3f5f8; --ui-border:#28313e;
- --ytv-canvas:#080b10; --ytv-panel:#10151d; --ytv-line:rgb(161 180 205 / .14); --ytv-accent-hover:#ffd45d; --ytv-on-accent:#17130b; --ytv-selected:color-mix(in srgb,var(--ui-primary) 12%,var(--ui-bg));
- --font-sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI Variable","Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;
+
+.ytv-public, .ytv-media {
+  color-scheme: dark;
+  --ytv-ink: #f8fbff;
+  --ytv-canvas: #0d0e12;
+  --ytv-panel: #191b21;
+  --ytv-line: rgb(204 224 239 / .14);
+  --ytv-accent-hover: #ffd45d;
+  --ytv-brand: var(--ytv-accent);
+  --ytv-link-hover: var(--ytv-accent-hover);
+  --ytv-on-accent: #17130b;
+  --ytv-selected: color-mix(in srgb, var(--ytv-accent) 12%, var(--ytv-canvas));
+  --ytv-star: var(--ytv-accent);
+  --ui-primary: var(--ytv-accent);
+  --ui-bg: var(--ytv-canvas);
+  --ui-bg-muted: var(--ytv-panel);
+  --ui-bg-elevated: #20222b;
+  --ui-bg-accented: #2c3039;
+  --ui-bg-inverted: #f6f7f6;
+  --ui-text-dimmed: #95a3b4;
+  --ui-text-muted: #a2b0bf;
+  --ui-text-toned: #c5d0da;
+  --ui-text: #e6eaef;
+  --ui-text-highlighted: #fbfcfe;
+  --ui-text-inverted: #0b0c10;
+  --ui-border: #293643;
+  --ui-border-muted: #202e3b;
+  --ui-border-accented: #405463;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --ytv-display: Georgia, "Songti SC", "STZhongsong", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
 }
 
 @layer base {
-  .ytv-public :where(a,button,summary):focus-visible {
+  .ytv-public :where(a, button, summary, [role="button"]):focus-visible {
     outline: 2px solid var(--ui-primary);
-    outline-offset: 4px;
+    outline-offset: 3px;
   }
+  .ytv-public :where(button:not(:disabled), summary) { cursor: pointer; }
+  .ytv-public :where(summary::-webkit-details-marker) { display: none; }
   .ytv-public, .ytv-public :where(*) {
     scrollbar-width: thin;
-    scrollbar-color: #455662 transparent;
+    scrollbar-color: color-mix(in srgb, var(--ytv-ink) 24%, transparent) transparent;
   }
+  .ytv-public :where(*)::selection { background: var(--ytv-accent); color: var(--ytv-on-accent); }
 }
 
 /* Match usePublicLayout before hydration, including landscape phones. */

@@ -2,15 +2,11 @@
 import { clearSearchHistory, readSearchHistory, rememberSearch } from "~/utils/search-preferences";
 
 const props = withDefaults(defineProps<{
-  compact?: boolean;
   historyOnly?: boolean;
   historyPopover?: boolean;
-  showSubmit?: boolean;
   initialValue?: string;
   showHistory?: boolean;
 }>(), {
-  compact: false,
-  showSubmit: true,
   initialValue: "",
   showHistory: true
 });
@@ -26,13 +22,26 @@ const draft = ref(props.initialValue);
 watch(() => props.initialValue, value => { draft.value = value; });
 const composing = ref(false);
 const history = ref<string[]>([]);
-const hydrated = ref(false);
 const searchEnabled = computed(() => draft.value.trim() !== "" && !composing.value);
 const historyHeading = useId();
+const field = useTemplateRef<HTMLInputElement>('field');
+
+function clearQuery() {
+  draft.value = '';
+  field.value?.focus();
+}
+
+function focusSearch(event: KeyboardEvent) {
+  if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.defaultPrevented) return;
+  if ((event.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable], [role="dialog"]') || document.fullscreenElement || document.querySelector('dialog[open], [role="dialog"]')) return;
+  event.preventDefault();
+  field.value?.select();
+}
+onBeforeUnmount(() => window.removeEventListener('keydown', focusSearch));
 
 onMounted(() => {
+  if (!props.historyOnly) window.addEventListener('keydown', focusSearch);
   history.value = readSearchHistory();
-  hydrated.value = true;
   focused.value = Boolean(searchRoot.value?.contains(document.activeElement));
 });
 
@@ -54,52 +63,36 @@ function historyTo(query: string) {
 </script>
 
 <template>
-  <div v-if="!historyOnly || (showHistory && history.length)" ref="searchRoot" class="relative w-full" @focusin="focused = true" @focusout="leaveSearch" @keydown.esc="focused = false">
-    <form v-if="!historyOnly" role="search" action="/search" method="get" @submit.prevent="submit">
-      <div class="flex w-full items-center gap-2">
-        <UInput
-          v-model="draft"
-          name="q"
-          icon="i-tabler-search"
-          autocomplete="off"
-          :size="compact ? 'lg' : 'xl'"
-          placeholder="搜索想看的影视"
-          aria-label="搜索想看的影视"
-          class="min-w-0 flex-1"
-          :ui="{
-            root: 'w-full',
-            base: compact
-              ? 'min-h-11 rounded-full bg-white/5 text-base text-white ring-white/20 placeholder:text-white/55'
-              : 'min-h-12 rounded-full bg-white/5 text-base text-white ring-white/20 placeholder:text-white/55'
-          }"
-          @compositionstart="composing = true"
-          @compositionend="composing = false"
-        />
-        <UButton
-          type="submit"
-          label="搜索"
-          color="neutral"
-          variant="ghost"
-          :size="compact ? 'lg' : 'xl'"
-          :aria-label="draft.trim() ? `搜索 ${draft.trim()}` : '开始搜索'"
-          :disabled="hydrated ? !searchEnabled : false"
-          :class="showSubmit ? 'min-h-10 justify-center rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-(--ytv-on-accent) hover:bg-(--ytv-accent-hover)' : 'sr-only'"
-          :tabindex="showSubmit ? undefined : -1"
-        />
-      </div>
+  <div v-if="!historyOnly || (showHistory && history.length)" ref="searchRoot" class="relative w-full min-w-0" @focusin="focused = true" @focusout="leaveSearch" @keydown.esc="focused = false">
+    <form v-if="!historyOnly" role="search" action="/search" method="get" class="flex h-[50px] w-full items-center gap-1 rounded-full border border-(--ytv-ink)/10 bg-muted pr-1.5 pl-4 transition-shadow focus-within:border-primary focus-within:ring-3 focus-within:ring-primary/10 md:h-11" @submit.prevent="submit">
+      <UIcon name="i-tabler-search" class="size-[18px] shrink-0 text-muted" />
+      <input ref="field" v-model="draft" name="q" type="text" autocomplete="off" enterkeyhint="search"
+        placeholder="搜索电影、剧集、动漫" aria-label="搜索想看的影视"
+        class="min-w-0 flex-1 bg-transparent px-1.5 text-[16px] text-highlighted outline-none placeholder:text-dimmed md:text-sm"
+        @compositionstart="composing = true" @compositionend="composing = false" />
+      <button v-if="draft" type="button" aria-label="清空搜索词" class="grid size-7 shrink-0 place-items-center rounded-full text-muted hover:bg-(--ytv-ink)/10 hover:text-highlighted" @click="clearQuery">
+        <UIcon name="i-tabler-x" class="size-4" />
+      </button>
+      <kbd v-if="!draft && !focused && historyPopover" class="mr-2 hidden h-5 w-5 place-items-center rounded border border-(--ytv-ink)/15 text-xs text-muted md:grid" aria-label="按斜杠搜索">/</kbd>
+      <button type="submit" :aria-label="draft.trim() ? `搜索 ${draft.trim()}` : '开始搜索'" :disabled="!searchEnabled"
+        class="h-8 shrink-0 rounded-full px-2 text-sm font-semibold text-primary transition-colors hover:text-(--ytv-link-hover) disabled:text-muted md:bg-(--ytv-accent) md:px-4 md:text-[13px] md:text-(--ytv-on-accent) md:hover:bg-(--ytv-accent-hover) md:disabled:bg-transparent"
+        :class="{'md:hidden': !draft && !focused && historyPopover}">搜索</button>
     </form>
 
-    <section v-if="showHistory && history.length && (!historyPopover || focused)" :aria-labelledby="historyHeading" :class="historyPopover ? 'absolute inset-x-0 top-[calc(100%+10px)] rounded-[14px] border border-(--ytv-line) bg-elevated p-4 shadow-[0_16px_40px_#0008]' : 'mt-4'">
+    <section v-if="showHistory && history.length && (!historyPopover || focused)" :aria-labelledby="historyHeading"
+      :class="historyPopover ? 'absolute inset-x-0 top-[calc(100%+8px)] z-30 rounded-2xl border border-(--ytv-line) bg-muted p-4 shadow-2xl shadow-black/60' : 'mt-6'">
       <div class="mb-2 flex items-center justify-between gap-3">
-        <h2 :id="historyHeading" class="text-xs font-semibold text-white/60">搜索历史</h2>
-        <UButton label="清空" color="neutral" variant="link" size="xs" @click="clearHistory" />
+        <h2 :id="historyHeading" class="text-sm font-semibold text-highlighted">搜索历史</h2>
+        <UButton label="清空" icon="i-tabler-trash" color="neutral" variant="ghost" size="xs" @click="clearHistory" />
       </div>
-      <ul class="m-0 grid max-h-80 list-none gap-0.5 overflow-y-auto p-1">
-        <li v-for="item in history" :key="item">
-          <NuxtLink :to="historyTo(item)" class="flex items-center gap-2.5 rounded-lg px-2 py-2.5 text-[13px] leading-normal text-[#d1d9e0] no-underline hover:bg-white/4 hover:text-white focus-visible:bg-white/4 focus-visible:text-white">
-            <UIcon name="i-tabler-history" class="size-4 shrink-0 opacity-50" />
-            <span class="min-w-0 flex-1 break-words">{{ item }}</span>
-            <UIcon name="i-tabler-arrow-up-left" class="size-4 shrink-0 opacity-40" />
+      <ul :class="historyPopover ? 'grid max-h-[min(44dvh,320px)] gap-0.5 overflow-y-auto p-1' : 'flex flex-wrap gap-2'">
+        <li v-for="item in history" :key="item" class="min-w-0">
+          <NuxtLink :to="historyTo(item)"
+            class="flex items-center gap-2.5 py-2 text-[13px] text-toned no-underline hover:bg-(--ytv-ink)/8 hover:text-highlighted focus-visible:bg-(--ytv-ink)/8"
+            :class="historyPopover ? 'rounded-lg px-2' : 'rounded-full bg-(--ytv-ink)/6 px-3.5'">
+            <UIcon v-if="historyPopover" name="i-tabler-history" class="size-4 shrink-0 text-muted" />
+            <span class="min-w-0 flex-1 wrap-anywhere">{{ item }}</span>
+            <UIcon v-if="historyPopover" name="i-tabler-arrow-up-left" class="size-4 shrink-0 text-muted" />
           </NuxtLink>
         </li>
       </ul>

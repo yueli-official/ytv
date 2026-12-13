@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-FROM golang:1.27.4-bookworm AS api-builder
+FROM golang:1.27.5-bookworm AS api-builder
 WORKDIR /src/api
 COPY api/go.mod api/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -42,7 +42,7 @@ USER node
 EXPOSE 3000
 CMD ["node", ".output/server/index.mjs"]
 
-FROM golang:1.27.4-alpine AS migration-builder
+FROM golang:1.27.5-alpine AS migration-builder
 RUN CGO_ENABLED=0 go install -tags postgres github.com/golang-migrate/migrate/v4/cmd/migrate@v4.19.1
 
 FROM alpine:3.22 AS migrate

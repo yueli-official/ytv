@@ -94,7 +94,8 @@ test("fatal manifest failure stops loading and offers recovery", async ({ page }
 
 test("watch keeps long-series navigation and a primary play action inside the player", async ({ page }) => {
   await page.goto("/watch/fixture/long-voyage/61", { waitUntil: "networkidle" });
-  await expect(page.locator("video-neutral-skin").getByRole("button", { name: "播放", exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("group", { name: "媒体播放器", exact: true }).getByRole("button", { name: "播放", exact: true }).first()).toBeVisible();
+  await page.getByRole("button", { name: "选集", exact: true }).click();
   await expect(page.getByLabel("剧集范围")).toBeVisible();
   const rows = page.locator("[data-player-episode-row]");
   await expect(rows).toHaveCount(50);

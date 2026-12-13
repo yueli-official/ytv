@@ -32,3 +32,15 @@ export function cacheSearch(key: string, page: number, result: DiscoveryResponse
   write([entry, ...entries.filter(item => item.key !== key)].slice(0, limit));
 }
 export function clearCachedSearch(key: string) { write(read().filter(item => item.key !== key)); }
+
+export function searchCacheKey(query: string, sources: string[]) {
+  return JSON.stringify([query, [...new Set(sources)].sort()]);
+}
+
+export async function cachedPage(key: string, page: number, get: () => Promise<DiscoveryResponse>) {
+  const cached = cachedSearch(key, page);
+  if (cached) return cached;
+  const result = await get();
+  cacheSearch(key, page, result);
+  return result;
+}

@@ -1,6 +1,7 @@
 import {expect,test} from '@playwright/test';
 
 test('mobile journey keeps source selection, history and a single player across layouts',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
  await page.addInitScript(()=>localStorage.setItem('ytv-progress-v2:fixture:ring-sea:0',JSON.stringify({titleName:'环海之门',episodeTitle:'第 1 集',position:12,duration:120,completed:false,updatedAt:Date.now()})));
  await page.goto('/',{waitUntil:'networkidle'});
@@ -50,6 +51,7 @@ test('search state survives width changes without issuing another search',async(
 });
 
 test('mobile long-series selection closes the list and settings stay reachable',async({page},info)=>{
+ await page.setViewportSize({width:390,height:844});
  const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/watch/fixture/long-voyage/61',{waitUntil:'networkidle'});
  await page.getByRole('button',{name:'选集',exact:true}).click();

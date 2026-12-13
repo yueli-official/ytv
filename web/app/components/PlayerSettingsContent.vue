@@ -3,8 +3,8 @@ import type { PlayerSettings } from '~/utils/player-picture';
 import type { AudioBalanceMode } from '~/utils/audio-balance';
 import type { MaskMode } from '~/utils/video-masks';
 const adTabs = [
-  { label: '广告遮挡', value: 'mask', slot: 'mask' },
-  { label: '广告跳过', value: 'skip', slot: 'skip' }
+  { label: '广告跳过', value: 'skip', slot: 'skip', icon: 'i-tabler-player-skip-forward' },
+  { label: '广告遮挡', value: 'mask', slot: 'mask', icon: 'i-tabler-layers-subtract' }
 ];
 const masks = [{ value: 'off', label: '关闭', icon: 'i-tabler-circle-off' }, { value: 'auto', label: '自动', icon: 'i-tabler-wand' }, { value: 'manual', label: '手动', icon: 'i-tabler-crop' }] as const;
 const settings = defineModel<PlayerSettings>({ required: true });
@@ -16,47 +16,47 @@ const audioModes = [{ value: 'off', label: '关闭' }, { value: 'standard', labe
 function resetPicture() { Object.assign(settings.value, { brightness: 1, ratio: 'auto', fill: false, mirror: false }); }
 
 const optionLabel =
-  'flex cursor-pointer items-center justify-center rounded-lg text-center text-[13px] text-[#c5ced9] ' +
-  'hover:bg-[#ffffff12] hover:text-white peer-checked:bg-primary peer-checked:font-semibold ' +
-  'peer-checked:text-[#161a20] peer-disabled:cursor-default peer-disabled:opacity-45 ' +
+  'flex cursor-pointer items-center justify-center rounded-md text-center text-[13px] text-toned ' +
+  'hover:bg-white/8 hover:text-white peer-checked:bg-accented peer-checked:font-semibold ' +
+  'peer-checked:text-white peer-disabled:cursor-default peer-disabled:opacity-45 ' +
   'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white';
 
 const settingsMessage =
-  'm-0 text-[13px] leading-[1.65] text-[#c1cbd7] [&[role=status]]:text-[#ffd183]';
+  'm-0 text-[13px] leading-[1.65] text-toned [&[role=status]]:text-primary';
 
 const settingsAction =
-  'flex min-h-10 cursor-pointer items-center justify-center gap-2.5 rounded-[10px] border border-[#ffffff24] ' +
-  'bg-[#ffffff06] hover:bg-[#ffffff12] hover:text-white focus-visible:outline-2 ' +
-  'focus-visible:outline-offset-2 focus-visible:outline-white [&>span]:text-[19px] [&>span]:text-[#b6c1cf]';
+  'flex min-h-10 cursor-pointer items-center justify-center gap-2.5 rounded-full border border-white/15 ' +
+  'bg-white/4 hover:bg-white/8 hover:text-white focus-visible:outline-2 ' +
+  'focus-visible:outline-offset-2 focus-visible:outline-white [&>span]:text-[19px] [&>span]:text-toned';
 
 const rangeControl =
   'col-span-full min-h-[30px] w-full cursor-pointer touch-pan-y accent-primary';
 
 const switchControl =
-  'ml-auto h-[21px] w-9 cursor-pointer appearance-none rounded-full bg-[#475365] p-[3px] after:block ' +
-  'after:size-[15px] after:rounded-full after:bg-white checked:bg-primary checked:after:translate-x-[15px] ' +
-  'checked:after:bg-[#161a20] focus-visible:outline-2 focus-visible:outline-offset-2 ' +
+  'ml-auto h-[21px] w-9 cursor-pointer appearance-none rounded-full bg-[#555660] p-[3px] after:block ' +
+  'after:size-[15px] after:rounded-full after:bg-white checked:bg-(--ytv-accent) checked:after:translate-x-[15px] ' +
+  'checked:after:bg-(--ytv-on-accent) focus-visible:outline-2 focus-visible:outline-offset-2 ' +
   'focus-visible:outline-white';
 </script>
 
 <template>
-  <div class="grid gap-4 text-[14px] leading-normal text-[#f5f7fa] scheme-dark">
-    <UTabs v-if="section === 'ads'" :items="adTabs" default-value="mask" variant="link" :unmount-on-hide="false" aria-label="广告处理方式" :ui="{ list: 'border-b border-white/10', trigger: 'flex-1 justify-center', content: 'pt-3' }">
+  <div class="grid gap-5 text-[14px] leading-normal text-highlighted scheme-dark">
+    <UTabs v-if="section === 'ads'" :items="adTabs" default-value="skip" variant="pill" :unmount-on-hide="false" aria-label="广告处理方式" :ui="{ list: 'rounded-lg bg-black/35 p-[3px]', indicator: 'rounded-md bg-accented', trigger: 'min-h-10 flex-1 justify-center text-[13px] data-[state=active]:text-white', content: 'pt-3' }">
       <template #mask>
-        <div class="grid gap-4 text-[14px] leading-normal text-[#f5f7fa] scheme-dark">
+        <div class="grid gap-5 text-[14px] leading-normal text-highlighted scheme-dark">
           <fieldset class="m-0 min-w-0 border-0 p-0">
             <legend class="sr-only">遮挡方式</legend>
-            <div class="flex gap-[3px] rounded-xl bg-[#090e15] p-1">
+            <div class="flex gap-[3px] rounded-lg bg-black/30 p-[3px]">
               <label class="relative min-w-0 flex-1" v-for="option in masks" :key="option.value">
                 <input type="radio" class="peer absolute size-px opacity-0" name="mask-mode" :value="option.value" :checked="maskMode === option.value" @change="emit('mask', option.value)" />
-                <span class="min-h-[60px] flex-col gap-1" :class="optionLabel"><UIcon :name="option.icon" class="size-5" />{{ option.label }}</span>
+                <span class="min-h-14 flex-col gap-1" :class="optionLabel"><UIcon :name="option.icon" class="size-5" />{{ option.label }}</span>
               </label>
             </div>
           </fieldset>
           <p :class="settingsMessage" v-if="maskError" role="status">{{ maskError }}</p>
-          <dl class="m-0 grid gap-1 text-[13px] leading-[1.6] [&>div]:flex [&>div]:gap-2.5 [&_dt]:flex-none [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:text-[#c1cbd7]">
-            <div><dt>自动</dt><dd>自动模糊画面顶部的广告横幅</dd></div>
-            <div><dt>手动</dt><dd>自行框选要遮挡的广告区域</dd></div>
+          <dl class="m-0 grid gap-1 text-[13px] leading-[1.6] [&>div]:flex [&>div]:gap-2.5 [&_dt]:flex-none [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:text-toned">
+            <div><dt>自动</dt><dd>模糊画面顶部的滚动广告</dd></div>
+            <div><dt>手动</dt><dd>框选要遮挡的位置</dd></div>
           </dl>
           <button v-if="maskMode === 'manual'" :class="settingsAction" type="button" @click="emit('editMasks')"><UIcon name="i-tabler-crop" />编辑遮挡区域</button>
         </div>
@@ -71,7 +71,7 @@ const switchControl =
       </label>
       <fieldset class="m-0 min-w-0 border-0 p-0">
         <legend class="mb-2 font-medium">视频比例</legend>
-        <div class="flex gap-[3px] rounded-xl bg-[#090e15] p-1">
+        <div class="flex gap-[3px] rounded-lg bg-black/30 p-[3px]">
           <label class="relative min-w-0 flex-1" v-for="option in ratios" :key="option.value">
             <input v-model="settings.ratio" type="radio" class="peer absolute size-px opacity-0" name="picture-ratio" :value="option.value" />
             <span class="min-h-9" :class="optionLabel">{{ option.label }}</span>
@@ -79,9 +79,9 @@ const switchControl =
         </div>
       </fieldset>
       <div class="grid border-y border-[#ffffff15] py-1">
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-[#b6c1cf]"><UIcon name="i-tabler-maximize" />填满画面<input v-model="settings.fill" type="checkbox" :class="switchControl" role="switch" /></label>
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-[#b6c1cf]"><UIcon name="i-tabler-flip-horizontal" />水平镜像<input v-model="settings.mirror" type="checkbox" :class="switchControl" role="switch" /></label>
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-[#b6c1cf]"><UIcon name="i-tabler-moon" />关灯模式<input v-model="settings.lightsOff" type="checkbox" :class="switchControl" role="switch" /></label>
+        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-maximize" />填满画面<input v-model="settings.fill" type="checkbox" :class="switchControl" role="switch" /></label>
+        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-flip-horizontal" />水平镜像<input v-model="settings.mirror" type="checkbox" :class="switchControl" role="switch" /></label>
+        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-moon" />关灯模式<input v-model="settings.lightsOff" type="checkbox" :class="switchControl" role="switch" /></label>
       </div>
       <button :class="settingsAction" type="button" @click="resetPicture"><UIcon name="i-tabler-restore" />还原画面</button>
     </template>
@@ -94,7 +94,7 @@ const switchControl =
       <p :class="settingsMessage" v-if="!volumeSupported">请使用设备音量键。</p>
       <fieldset class="m-0 min-w-0 border-0 p-0" :aria-busy="audioBusy">
         <legend class="mb-2 font-medium">音量均衡</legend>
-        <div class="flex gap-[3px] rounded-xl bg-[#090e15] p-1">
+        <div class="flex gap-[3px] rounded-lg bg-black/30 p-[3px]">
           <label class="relative min-w-0 flex-1" v-for="option in audioModes" :key="option.value">
             <input type="radio" class="peer absolute size-px opacity-0" name="audio-balance" :value="option.value" :checked="audioMode === option.value"
               :disabled="audioBusy || (option.value !== 'off' && !audioAvailable)" @change="emit('audio', option.value)" />
@@ -102,7 +102,7 @@ const switchControl =
           </label>
         </div>
       </fieldset>
-      <dl v-if="audioAvailable" class="m-0 grid gap-1 text-[13px] leading-[1.6] [&>div]:flex [&>div]:gap-2.5 [&_dt]:flex-none [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:text-[#c1cbd7]">
+      <dl v-if="audioAvailable" class="m-0 grid gap-1 text-[13px] leading-[1.6] [&>div]:flex [&>div]:gap-2.5 [&_dt]:flex-none [&_dt]:font-semibold [&_dd]:m-0 [&_dd]:text-toned">
         <div><dt>标准</dt><dd>让忽大忽小的声音更均匀</dd></div>
         <div><dt>高动态</dt><dd>保留更多声音的强弱变化</dd></div>
       </dl>
@@ -112,8 +112,8 @@ const switchControl =
 
     <template v-else>
       <fieldset class="m-0 min-w-0 border-0 p-0">
-        <legend class="mb-2 font-medium">播完后</legend>
-        <div class="flex gap-[3px] rounded-xl bg-[#090e15] p-1">
+        <legend class="mb-2 font-medium">播放结束后</legend>
+        <div class="flex gap-[3px] rounded-lg bg-black/30 p-[3px]">
           <label class="relative min-w-0 flex-1" v-for="option in ends" :key="option.value">
             <input v-model="settings.endAction" type="radio" class="peer absolute size-px opacity-0" name="end-action" :value="option.value" />
             <span class="min-h-9" :class="optionLabel">{{ option.label }}</span>

@@ -1,15 +1,19 @@
 <script setup lang="ts">
-import type { SourceReviewSummary } from "~/types/ytv";
-const props = defineProps<{ recommended?: boolean; reviews?: SourceReviewSummary }>();
-const badges = computed(() => [
- {label:"广告少", count:props.reviews?.adsFew || 0}, {label:"广告一般", count:props.reviews?.adsNormal || 0}, {label:"广告多", count:props.reviews?.adsMany || 0},
- {label:"高清", count:props.reviews?.hd || 0}, {label:"画质一般", count:props.reviews?.normal || 0}, {label:"画质模糊", count:props.reviews?.blurry || 0}
-].filter(item => item.count > 0));
+import { sourceVotes, type SourceOrder } from '~/utils/source-reviews';
+import type { SourceReviewSummary } from '~/types/ytv';
+
+const props = defineProps<{ recommended?: boolean; reviews?: SourceReviewSummary; order?: SourceOrder }>();
+const groups = computed(() => props.reviews ? sourceVotes(props.reviews, props.order ?? 'default') : []);
 </script>
 
 <template>
-  <span v-if="recommended || badges.length" class="mt-[5px] flex flex-wrap gap-1">
-    <span v-if="recommended" class="inline-flex items-center gap-[3px] rounded border px-1.5 py-0.5 text-[11px] leading-[1.4] font-normal border-current text-primary"><UIcon name="i-tabler-star-filled" class="size-3" />推荐</span>
-    <span v-for="badge in badges" :key="badge.label" class="inline-flex items-center gap-[3px] rounded border px-1.5 py-0.5 text-[11px] leading-[1.4] font-normal border-(--ytv-line) text-muted" :title="`${badge.count} 位用户评价：${badge.label}`" :aria-label="`${badge.label}，${badge.count} 人`">{{ badge.label }} <span>{{ badge.count }}</span></span>
+  <span v-if="recommended || groups.length" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-xs font-normal text-muted tabular-nums">
+    <span v-if="recommended" class="inline-flex items-center gap-1 text-(--ytv-star)"><UIcon name="i-tabler-star-filled" class="size-3" />推荐</span>
+    <span v-for="group in groups" :key="group.title" :title="group.title" class="inline-flex flex-wrap items-center gap-x-2">
+      <span v-for="vote in group.leaders" :key="vote.key" :aria-label="vote.label + '，' + vote.count + ' 人'" class="inline-flex shrink-0 items-baseline gap-1">
+        <span :class="order === vote.key && 'text-primary'">{{ vote.label }}</span>
+        <span class="text-toned">{{ vote.count }}<span v-if="group.total > vote.count" class="text-muted">/{{ group.total }}</span> 票</span>
+      </span>
+    </span>
   </span>
 </template>

@@ -6,8 +6,8 @@ const touch = {
   actions: [
     { label: '双击画面', content: '暂停或继续播放。' },
     { label: '左右拖动', content: '预览进度，松开后跳转。' },
-    { label: '在左侧上下滑动', content: '调整画面亮度。' },
-    { label: '在右侧上下滑动', content: '调整音量。也可以用手机音量键。' },
+    { label: '左侧上下滑', content: '调整画面亮度。' },
+    { label: '右侧上下滑', content: '调整音量。也可以用手机音量键。' },
     { label: '全屏与返回', content: '点「全屏观看」进入全屏，点左上角的返回键退出。' }
   ] as HelpAction[]
 };
@@ -36,30 +36,29 @@ const helpActions =
 
 <template>
   <div class="grid gap-5 text-[13px] leading-[1.8] text-muted md:gap-6 md:text-[14px] [&_h3]:flex [&_h3]:items-center [&_h3]:gap-2 [&_h3]:text-[14px] [&_h3]:font-semibold [&_h3]:text-highlighted">
-    <div class="grid gap-2.5 rounded-lg bg-[#ffffff04] p-3 md:px-4 md:py-3.5 [&>p]:flex [&>p]:items-baseline [&>p]:gap-2 [&_strong]:font-medium [&_strong]:text-default">
-      <p><UIcon name="i-tabler-player-track-next" class="mt-1 size-4 shrink-0 self-start text-primary" /><span>按住画面以 <strong>2 倍速</strong>播放，松开恢复原速。</span></p>
+    <div class="grid gap-2.5 rounded-lg bg-(--ytv-ink)/3 p-3 md:px-4 md:py-3.5 [&>p]:flex [&>p]:items-baseline [&>p]:gap-2 [&_strong]:font-medium [&_strong]:text-default">
+      <p><UIcon name="i-tabler-player-track-next" class="mt-1 size-4 shrink-0 self-start text-primary" /><span>长按画面以 <strong>2 倍速</strong>播放，松开恢复原速。</span></p>
     </div>
-    <div class="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-x-8 md:gap-y-6">
-      <section v-for="section in sections" :key="section.key" :aria-labelledby="`help-${section.key}`">
-        <h3 class="mb-3" :id="`help-${section.key}`"><UIcon :name="section.icon" class="size-4 text-primary" />{{ section.title }}</h3>
-        <p v-if="section.intro" class="-mt-1 mb-3 text-[12px] text-muted">{{ section.intro }}</p>
-        <dl :class="helpActions"><div v-for="action in section.actions" :key="action.label"><dt><template v-if="action.keys"><kbd class="mr-1 inline-block min-w-6 rounded-[5px] border border-b-2 border-(--ytv-line) bg-[#ffffff04] px-1.5 text-center font-sans text-[12px] leading-6 text-default" v-for="key in action.keys" :key="key">{{ key }}</kbd><span class="sr-only">{{ action.label }}</span></template><template v-else>{{ action.label }}</template></dt><dd>{{ action.content }}</dd></div></dl>
-      </section>
-    </div>
+    <section v-for="(section, index) in sections" :key="section.key" :aria-labelledby="`help-${section.key}`"
+      :class="index === 1 && 'order-1 border-t border-(--ytv-line) pt-5'">
+      <h3 class="mb-3" :id="`help-${section.key}`"><UIcon :name="section.icon" class="size-4 text-primary" />{{ section.title }}</h3>
+      <p v-if="section.intro" class="-mt-1 mb-3 text-[12px] text-muted">{{ section.intro }}</p>
+      <dl :class="helpActions"><div v-for="action in section.actions" :key="action.label"><dt><template v-if="action.keys"><kbd class="mr-1 inline-block min-w-6 rounded-[5px] border border-b-2 border-(--ytv-line) bg-(--ytv-ink)/3 px-1.5 text-center font-sans text-[12px] leading-6 text-default" v-for="key in action.keys" :key="key">{{ key }}</kbd><span class="sr-only">{{ action.label }}</span></template><template v-else>{{ action.label }}</template></dt><dd>{{ action.content }}</dd></div></dl>
+    </section>
     <section class="border-t border-(--ytv-line) pt-4.5 md:pt-5" aria-labelledby="help-settings-title">
       <h3 class="mb-3" id="help-settings-title"><UIcon name="i-tabler-settings" class="size-4 text-primary" />选集与设置</h3>
       <dl :class="helpActions">
-        <div><dt>选集</dt><dd>全屏时点「选集」可以换集。</dd></div>
-        <div><dt>广告遮挡</dt><dd>在「广告处理」里选「广告遮挡」。自动模式会模糊画面顶部的广告横幅，手动模式可自行框选要遮挡的区域。</dd></div>
-        <div><dt>广告跳过</dt><dd>在「广告处理」里选「广告跳过」。截取广告画面，框住固定的标志或文字，填好跳过秒数后保存。换片、换来源或线路后，画面同一位置出现相同标志也会跳过。跳错了可以点「撤销」。</dd></div>
+        <div><dt>选集</dt><dd>在画面下方选集。手机和全屏播放时，也可以点「选集」查看剧集和线路。</dd></div>
+        <div><dt>广告遮挡</dt><dd>在「广告处理」里选「广告遮挡」，自动模糊顶部横幅，或手动框选要遮挡的区域。</dd></div>
+        <div><dt>广告跳过</dt><dd>在「广告处理」中截图，放大并框住固定标志，试播 1 秒检查效果。保存后对本浏览器的所有片源生效。漏跳时可重新框选或降低相似度。跳错时点「撤销」回到原处。</dd></div>
         <div><dt>画面设置</dt><dd>调整亮度、比例、镜像和关灯模式。填满画面可能裁切边缘。</dd></div>
         <div><dt>声音设置</dt><dd>声音忽大忽小时，可以打开「音量均衡」。换集后需要重新开启。</dd></div>
         <div><dt>播放设置</dt><dd>选择一集播完后是自动播下一集、暂停，还是循环播放。</dd></div>
       </dl>
     </section>
-    <section class="border-t border-(--ytv-line) pt-4.5 md:pt-5" aria-labelledby="help-questions-title">
+    <section class="order-2 border-t border-(--ytv-line) pt-4.5 md:pt-5" aria-labelledby="help-questions-title">
       <h3 class="mb-1" id="help-questions-title"><UIcon name="i-tabler-help-circle" class="size-4 text-primary" />常见播放问题</h3>
-      <UAccordion :items="questions" type="multiple" trailing-icon="i-tabler-chevron-down" :ui="{ item: 'border-white/8', trigger: 'gap-3 py-3 text-sm font-medium text-[#dce2ea]', body: 'pb-4 text-sm leading-7 text-[#9aa5b5]', trailingIcon: 'text-[#9aa5b5]' }" />
+      <UAccordion :items="questions" type="multiple" trailing-icon="i-tabler-chevron-down" :ui="{ item: 'border-(--ytv-ink)/8', trigger: 'gap-3 py-3 text-sm font-medium text-default', body: 'pb-4 text-sm leading-7 text-muted', trailingIcon: 'text-muted' }" />
     </section>
   </div>
 </template>

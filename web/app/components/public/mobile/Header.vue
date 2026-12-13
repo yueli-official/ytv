@@ -1,4 +1,22 @@
 <script setup lang="ts">
-defineProps<{siteName:string;logoUrl?:string}>();
+import AccountEntry from '~/components/public/shared/AccountEntry.vue';
+import SourceTrigger from '~/components/public/shared/SourceTrigger.vue';
+import Brand from '~/components/public/shared/Brand.vue';
+defineProps<{ siteName: string; logoUrl?: string }>();
+const { loggedIn } = useAuth();
+const route = useRoute();
 </script>
-<template><header class="flex h-[60px] items-center justify-between px-4 py-2 [&>a]:text-[24px] [&>a]:font-extrabold [&>a]:text-primary [&>a]:no-underline [&>div]:flex [&>div]:items-center [&>div]:gap-2"><NuxtLink to="/" :aria-label="`${siteName} 首页`"><img v-if="logoUrl" :src="logoUrl" alt="" class="mr-2 inline-block size-7 object-contain align-middle" />{{siteName}}</NuxtLink><div><YSiteLauncher /></div></header></template>
+
+<template>
+  <header class="relative z-30 flex h-[var(--ytv-header)] items-center justify-between gap-3 px-4">
+    <Brand :site-name="siteName" :logo-url="logoUrl" />
+    <div class="flex items-center gap-1 text-highlighted">
+      <NuxtLink to="/search" aria-label="搜索影视" class="inline-flex size-9 items-center justify-center rounded-full hover:bg-(--ytv-ink)/6">
+        <UIcon name="i-tabler-search" class="size-5" />
+      </NuxtLink>
+      <SourceTrigger compact />
+      <YSiteLauncher />
+      <div v-if="!loggedIn && route.path === '/'" class="ml-2 [&_button]:min-h-9 [&_button]:rounded-full [&_button]:px-4"><AccountEntry /></div>
+    </div>
+  </header>
+</template>

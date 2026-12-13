@@ -1,61 +1,65 @@
 <script setup lang="ts">
-import { episodeList } from '~/utils/title-lines';
 import type { TitleResponse } from '~/types/ytv';
+import type { PlaybackProgressRecord } from '~/utils/progress';
 import type { RouteLocationRaw } from 'vue-router';
+import EpisodeRail from './EpisodeRail.vue';
 
 const props = defineProps<{
   title: TitleResponse['title']; movie: boolean; episodes: TitleResponse['episodes'];
   lineOptions: { label: string; value: string }[]; lineName?: string;
   ranges: { label: string; value: number }[]; episodeKey: string;
-  playbackLink: (key: string) => RouteLocationRaw; compact?: boolean; contained?: boolean; inlineMobile?: boolean;
+  playbackLink: (key: string) => RouteLocationRaw;
+  progress?: ReadonlyMap<string, PlaybackProgressRecord>;
+  contained?: boolean;
+  desktop?: boolean;
+  sidebar?: boolean;
 }>();
 const line = defineModel<string>('line', { required: true });
 const range = defineModel<number>('range', { required: true });
 const emit = defineEmits<{ select: [key: string] }>();
-
-const listLayout = computed(() => episodeList(props.episodes, props.movie));
-const entries = computed(() => props.episodes.slice(range.value, range.value + 50));
-const grid = ref<HTMLElement | null>(null);
-watch([grid, range, () => props.episodeKey], () => {
-  if (!grid.value) return;
-  const list = grid.value;
-  const active = list.querySelector<HTMLElement>('[aria-current="page"]');
-  if (props.contained) {
-    active?.scrollIntoView({ block: 'nearest' });
-    return;
-  }
-  list.scrollTop = 0;
-  if (active && active.offsetTop + active.offsetHeight > list.clientHeight) {
-    list.scrollTop = active.offsetTop;
-  }
-}, { flush: 'post' });
+const reverse = ref(false);
+const rangeOptions = computed(() => reverse.value ? [...props.ranges].reverse() : props.ranges);
+const currentRange = computed(() => Math.floor(props.episodes.findIndex(item => item.key === props.episodeKey) / 50) * 50);
+const sectionName = computed(() => props.movie ? '观看选项' : '选集');
+const canReorder = computed(() => !props.movie && props.episodes.length > 2);
+const hasNavigation = computed(() => canReorder.value || props.ranges.length > 1);
+function toggleOrder() {
+  reverse.value = !reverse.value;
+  range.value = reverse.value ? Math.floor((props.episodes.length - 1) / 50) * 50 : 0;
+}
 </script>
 
 <template>
-  <section class="min-w-0 text-[color:var(--ui-text,#dce2ea)]" :class="compact ? 'bg-transparent' : ['border border-(--ytv-line) bg-[var(--ytv-panel,#10151d)]', inlineMobile ? 'rounded-xl p-3.5' : 'rounded-[14px] p-4 pt-4.5']" :aria-label="compact ? '剧集与线路' : movie ? '观看选项' : '选集'">
-    <header v-if="!compact && !inlineMobile" class="mb-4.5 flex items-center justify-between gap-3">
-      <h2 class="text-[16px] leading-[1.4] font-semibold text-[color:var(--ui-text-highlighted,#f3f5f8)]">{{ movie ? '观看选项' : '选集' }}</h2>
-      <span class="text-[12px] text-[color:var(--ui-text-muted,#9aa5b5)] tabular-nums">{{ movie ? `${lineOptions.length} 条线路` : `${episodes.length} 集` }}</span>
-    </header>
-    <div :class="inlineMobile ? 'mb-3 flex flex-wrap [&>*]:min-w-0 [&>*]:flex-[1_1_124px] [&>div:first-child]:basis-full' : ['grid', compact ? 'mb-5' : 'mb-4.5']" class="gap-2.5">
-      <div class="flex min-w-0 items-center justify-between gap-3">
-        <span class="flex min-w-0 items-center gap-[7px] text-[13px] leading-[1.6] font-medium [&>span]:wrap-anywhere"><UIcon name="i-tabler-broadcast" class="size-4 shrink-0 text-[color:var(--ui-text-muted,#9aa5b5)]" /><span>{{ title.sourceName }}</span></span>
-        <span v-if="inlineMobile" class="text-[12px] text-[color:var(--ui-text-muted,#9aa5b5)] tabular-nums shrink-0">{{ movie ? `${lineOptions.length} 条线路` : `共 ${episodes.length} 集` }}</span>
-        <NuxtLink v-else :to="{ path: '/search', query: { q: title.name } }" class="inline-flex shrink-0 items-center gap-1 rounded-[5px] text-[12px] leading-7 text-[color:var(--ui-text-muted,#9aa5b5)] no-underline hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="查找其他来源"><UIcon name="i-tabler-switch-horizontal" class="size-3.5" />换源</NuxtLink>
-      </div>
-      <USelect v-if="lineOptions.length > 1" v-model="line" :items="lineOptions" :portal="contained ? false : undefined" aria-label="播放线路" size="sm" variant="soft" color="neutral" class="w-full" />
-      <p v-else-if="lineName" class="flex items-baseline gap-2 text-[12px] leading-[1.6] text-[color:var(--ui-text-muted,#9aa5b5)] [&>span:first-child]:shrink-0 [&>span:first-child]:text-[#7e8c9c] [&>span:last-child]:wrap-anywhere"><span>线路</span><span>{{ lineName }}</span></p>
-      <USelect v-if="ranges.length > 1" v-model="range" :items="ranges" :portal="contained ? false : undefined" aria-label="剧集范围" size="sm" variant="soft" color="neutral" class="w-full" />
-    </div>
-    <nav ref="grid" :class="inlineMobile ? 'max-h-[min(320px,44dvh)] grid-cols-[repeat(auto-fill,minmax(48px,1fr))] overflow-y-auto' : ['grid-cols-3 overscroll-contain', !compact && 'max-h-[min(27rem,60dvh)] overflow-y-auto [scrollbar-gutter:stable]']" class="relative -m-1 grid content-start gap-2 p-1 [scrollbar-width:thin]" aria-label="选择剧集">
-      <NuxtLink v-for="episode in entries" :key="episode.key" :to="playbackLink(episode.key)" data-player-episode-row class="relative flex min-w-0 items-center rounded-[9px] border leading-normal font-medium no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none [&>span]:wrap-anywhere" :class="[
-        episode.key === episodeKey ? 'border-primary bg-primary text-(--ytv-on-accent)' : 'border-[#ffffff0e] bg-[#ffffff04] text-[#c3ceda] hover:border-primary/40 hover:bg-primary/4 hover:text-(--ytv-accent-hover)',
-        listLayout.titled ? 'col-span-full justify-start px-3.5 text-left' : 'justify-center px-0.5 text-center tabular-nums',
-        inlineMobile ? 'min-h-10.5 py-2 text-[14px]' : listLayout.titled ? 'min-h-12 py-2.5 text-[13px]' : 'min-h-[46px] py-2.5 text-[15px]'
-      ]" :aria-label="movie ? listLayout.label(episode.title) : episode.title" :aria-current="episode.key === episodeKey ? 'page' : undefined" @click="emit('select', episode.key)">
-        <UIcon v-if="episode.key === episodeKey" name="i-tabler-player-play-filled" class="size-3" :class="inlineMobile ? 'hidden' : listLayout.titled ? 'mr-2 shrink-0' : 'absolute top-1/2 left-2 -translate-y-1/2'" />
-        <span>{{ listLayout.label(episode.title) }}</span>
+  <section class="min-w-0 text-default" :class="(contained || sidebar) && 'flex h-full min-h-0 flex-col'" :aria-label="contained ? '剧集与线路' : sectionName">
+    <div v-if="contained" class="mb-3 flex min-w-0 shrink-0 items-center justify-between gap-3">
+      <span class="min-w-0 truncate text-sm font-medium">{{ title.sourceName }}</span>
+      <NuxtLink :to="{ path: '/search', query: { q: title.name } }" class="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-(--ytv-ink)/6 px-2.5 py-1 text-xs text-toned hover:text-primary" aria-label="查找其他来源">
+        <UIcon name="i-tabler-switch-horizontal" class="size-3.5" />换源
       </NuxtLink>
-    </nav>
+    </div>
+    <div v-if="!desktop && (lineOptions.length > 1 || lineName)" class="mb-3 flex shrink-0 items-center gap-3">
+      <span class="min-w-0 flex-1 truncate text-[13px] text-muted">{{ contained ? '线路' : title.sourceName }}</span>
+      <USelect v-if="lineOptions.length > 1" v-model="line" :items="lineOptions" :portal="contained ? false : undefined" aria-label="播放线路" size="sm" variant="subtle" color="neutral" class="w-40 max-w-[72%]" />
+      <span v-else class="min-w-0 truncate text-xs text-toned">{{ lineName }}</span>
+    </div>
+    <div v-if="desktop || hasNavigation || (!contained && episodes.length > 1)" class="mb-3 flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1">
+      <h2 v-if="desktop" class="text-[19px] font-bold tracking-tight text-highlighted">{{ sectionName }}</h2>
+      <span v-if="!contained" class="text-[13px] text-muted" :class="!desktop && 'font-medium text-toned'">
+        {{ movie ? `${lineOptions.length} 条线路` : `共 ${episodes.length} 集` }}
+      </span>
+      <div v-if="hasNavigation" class="ml-auto flex min-h-8 items-center gap-2" :class="sidebar && ranges.length > 1 ? 'order-2 basis-full justify-between' : 'md:gap-4'">
+        <button v-if="currentRange >= 0 && currentRange !== range" type="button" class="flex min-h-8 items-center gap-1 text-[13px] text-primary" aria-label="定位当前集" title="定位当前集" @click="range = currentRange">
+          <UIcon name="i-tabler-current-location" class="size-[17px]" /><span v-if="desktop && !sidebar">当前集</span>
+        </button>
+        <USelect v-if="ranges.length > 1" v-model="range" :items="rangeOptions" :portal="contained ? false : undefined" aria-label="剧集范围" size="sm" variant="subtle" color="neutral" class="w-30" />
+        <button v-if="canReorder" type="button" class="inline-flex min-h-8 shrink-0 items-center gap-1.5 text-[13px] text-toned hover:text-highlighted" :aria-label="reverse ? '正序排列' : '倒序排列'" @click="toggleOrder">
+          <UIcon :name="reverse ? 'i-tabler-sort-ascending-numbers' : 'i-tabler-sort-descending-numbers'" class="size-[18px]" />
+          {{ reverse ? '正序' : '倒序' }}
+        </button>
+      </div>
+      <div v-if="$slots.close" :class="!hasNavigation || ranges.length > 1 ? 'order-1 ml-auto' : ''"><slot name="close" /></div>
+    </div>
+    <EpisodeRail :mode="contained ? 'panel' : sidebar ? 'sidebar' : 'grid'" :movie="movie" :episode-key="episodeKey" :episodes="episodes" :progress="progress"
+      :range="range" :reverse="reverse" :playback-link="playbackLink" @select="emit('select', $event)" />
   </section>
 </template>

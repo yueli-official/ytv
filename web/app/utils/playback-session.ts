@@ -57,7 +57,17 @@ export function createPlaybackSession(options: Options) {
     finally { clearTimeout(timeout); }
   }
   function state(value: PlaybackState, message = "") {
-    if (!disposed) options.onState({ state: value, message });
+    if (disposed) return;
+    if (value === "playing") {
+      timer ??= setInterval(save, 10_000);
+    } else {
+      stopSaving();
+    }
+    options.onState({ state: value, message });
+  }
+  function stopSaving() {
+    clearInterval(timer);
+    timer = undefined;
   }
   function save() {
     const media = active?.media;
@@ -72,8 +82,7 @@ export function createPlaybackSession(options: Options) {
     save();
     removeListeners();
     removeListeners = () => {};
-    clearInterval(timer);
-    timer = undefined;
+    stopSaving();
     metadataReady = false;
     restorePending = false;
     active?.destroy();
@@ -133,7 +142,6 @@ export function createPlaybackSession(options: Options) {
       listen("ended", () => { state("ended"); save(); options.onEnded(); });
       listen("error", () => { save(); state("error", "这条线路暂时无法播放，可以重新连接或选择其他线路。"); });
       removeListeners = () => listeners.forEach(([name, handler]) => media.removeEventListener(name, handler));
-      timer = setInterval(save, 10_000);
       state("loading", "正在载入影片");
     } catch (cause) {
       if (!disposed && request === generation) state("error", options.describeError?.(cause) || "这条线路暂时无法播放，请重试或换一条线路。");

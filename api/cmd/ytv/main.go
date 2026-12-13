@@ -154,7 +154,7 @@ func main() {
 	must(err)
 	profileService, err := siteprofile.New(environment("YTV_SITE_KEY", "ytv-main"), profileStore, nil)
 	must(err)
-	trendingService, err := trending.New(&http.Client{Timeout: 5 * time.Second}, nil)
+	trendingService, err := trending.New(http.DefaultClient, nil)
 	must(err)
 
 	controller, err := httpapi.New(environment("YTV_SITE_KEY", "ytv-main"), httpapi.Dependencies{

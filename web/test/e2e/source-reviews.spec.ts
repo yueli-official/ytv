@@ -54,6 +54,7 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
         await retry.click();
       }
       await expect(page.getByRole('region', { name: '评价当前来源' })).toBeVisible();
+      await editor.getByRole('button', { name: '片源评价', exact: true }).click();
     };
     const editor = page.getByRole('region', { name: '评价当前来源' });
     const button = (name: string) => editor.getByRole('button', { name, exact: true });
@@ -112,4 +113,3 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     await guest.close();
   }
 });
-

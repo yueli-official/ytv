@@ -77,10 +77,13 @@ export function useViewerSourcePreferences() {
     if (selected.value.includes(key) && selected.value.length === 1) return;
     void persist(selected.value.includes(key) ? selected.value.filter((item) => item !== key) : [...selected.value, key]);
   }
-  function selectAll() { void persist([...availableKeys.value]); }
+  function enableSources(keys: string[]) {
+    const enabled = new Set([...selected.value, ...keys]);
+    void persist(availableKeys.value.filter(key => enabled.has(key)));
+  }
 
   onMounted(() => void load());
   watch([availableKeys, userKey], () => void load(), { flush: "post" });
 
-  return { sources, selected, ready, status, error, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, selectAll };
+  return { sources, selected, ready, status, error, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, enableSources };
 }

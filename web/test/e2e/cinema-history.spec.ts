@@ -11,8 +11,11 @@ test("source status distinguishes empty results from timeout without losing usab
  });
  await page.goto('/search',{waitUntil:'networkidle'});
  await page.getByLabel('搜索想看的影视').fill('霜线');await page.getByLabel('搜索想看的影视').press('Enter');
- await page.getByText('查看来源状态 · 2/3 个来源已搜完',{exact:true}).click();
+ const summary=page.locator('summary').filter({hasText:/\b2\/3\b/u});
+ await expect(summary).toBeVisible();
+ await summary.click();
  const states=page.getByRole('list',{name:'本次搜索来源状态'});
+ await expect(states.getByRole('listitem')).toHaveCount(3);
  await expect(states.getByText('没有匹配结果',{exact:true})).toBeVisible();
  await expect(states.getByText('请求超时',{exact:true})).toBeVisible();
  await expect(page.getByRole('heading',{name:'霜线',exact:true})).toBeVisible();

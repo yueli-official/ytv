@@ -1,29 +1,55 @@
 <script setup lang="ts">
+import { UModal, USlideover } from '#components';
 import type { AccountMenuAction } from '@yueli/ui/account-menu/pattern';
 import DesktopHeader from '~/components/public/desktop/Header.vue';
 import MobileHeader from '~/components/public/mobile/Header.vue';
 import MobileNavigation from '~/components/public/mobile/Navigation.vue';
-const route=useRoute();
-const {mobile}=usePublicLayout();
-const immersive=computed(()=>route.path.startsWith('/watch/')||route.path.startsWith('/title/'));
-const sourceSettingsOpen=useState('ytv-source-settings-open',()=>false);
-const api=useYtvApi();
-const {data:siteMeta}=await useAsyncData('ytv-site-meta',()=>api.meta());
-const siteName=computed(()=>siteMeta.value?.name||'YTV');
-const { data: branding } = useNuxtData<{ logoUrl: string }>("ytv-branding");
-const logoUrl = computed(() => branding.value?.logoUrl === "/favicon.svg" ? "" : branding.value?.logoUrl);
-const accountActions:readonly AccountMenuAction[]=[{label:'播放历史',icon:'i-tabler-history',to:'/history'},{label:'控制台',icon:'i-tabler-layout-dashboard',to:'/manage'}];
+import { pageWidth } from '~/styles/public';
+
+const route = useRoute();
+useWatchlist().listen();
+const { mobile } = usePublicLayout();
+const immersive = computed(() => route.path.startsWith('/watch/') || route.path.startsWith('/title/'));
+const sourceSettingsOpen = useState('ytv-source-settings-open', () => false);
+const api = useYtvApi();
+const { data: siteMeta } = await useAsyncData('ytv-site-meta', () => api.meta());
+const siteName = computed(() => siteMeta.value?.name || 'YTV');
+const { data: branding } = useNuxtData<{ logoUrl: string }>('ytv-branding');
+const logoUrl = computed(() => branding.value?.logoUrl === '/favicon.svg' ? '' : branding.value?.logoUrl);
+const accountActions: readonly AccountMenuAction[] = [
+  { label: '我的', icon: 'i-tabler-user', to: '/me' },
+  { label: '播放历史', icon: 'i-tabler-history', to: '/history' },
+  { label: '控制台', icon: 'i-tabler-layout-dashboard', to: '/manage' },
+];
 </script>
+
 <template>
- <div class="ytv-public min-h-dvh bg-(--ytv-canvas) font-sans text-[15px] leading-[1.6] text-default antialiased">
-  <a href="#page-content" class="fixed top-2 left-4 z-100 -translate-y-[180%] bg-primary p-3 text-(--ytv-on-accent) focus:translate-y-0">跳到内容</a>
-  <main id="main-content">
-   <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" :account-actions="accountActions" @sources="sourceSettingsOpen=true"/>
-   <MobileHeader v-else-if="!immersive" :site-name="siteName" :logo-url="logoUrl" />
-   <div id="page-content" tabindex="-1"><slot/></div>
-  </main>
-  <MobileNavigation v-if="mobile&&!immersive"/>
-  <footer v-if="!mobile" class="border-t border-white/8"><div class="mx-auto w-[calc(100%-32px)] sm:w-[min(92%,1600px)] flex flex-wrap items-center justify-between gap-4 py-8 text-xs text-white/45"><p><span class="font-semibold tracking-wide text-white/65">{{siteName}}</span></p><div class="flex items-center gap-5"><NuxtLink to="/history" class="text-inherit no-underline hover:text-white">播放历史</NuxtLink><button @click="sourceSettingsOpen=true">选择来源</button></div></div></footer>
-  <USlideover v-model:open="sourceSettingsOpen" :side="mobile?'bottom':'right'" title="来源设置" description="打开想用来找片的来源。" :ui="{content:mobile?'ytv-public max-h-[85dvh] bg-[#141e28] text-white':'ytv-public w-full max-w-md bg-[#141e28] text-white',body:'p-4 sm:p-5'}"><template #body><ViewerSourceSettings/></template></USlideover>
- </div>
+  <div class="ytv-public [--ytv-header:60px] md:[--ytv-header:76px] flex min-h-dvh flex-col bg-(--ytv-canvas) font-sans text-[15px] leading-relaxed text-default antialiased">
+    <a href="#page-content" class="fixed top-2 left-4 z-100 not-focus:sr-only rounded-lg bg-(--ytv-accent) px-3 py-2 text-(--ytv-on-accent)">跳到内容</a>
+    <main id="main-content" class="min-w-0 flex-1">
+      <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" :account-actions="accountActions" />
+      <MobileHeader v-else-if="!immersive && !['/me', '/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
+      <div id="page-content" tabindex="-1"><slot /></div>
+    </main>
+    <MobileNavigation v-if="mobile && !immersive" />
+    <footer v-if="!mobile" :class="pageWidth" class="flex items-center justify-between gap-4 border-t border-(--ytv-line) py-6 text-[13px] text-muted">
+      <NuxtLink to="/" class="font-bold tracking-tight hover:text-highlighted">{{ siteName }}</NuxtLink>
+      <div class="flex items-center gap-6">
+        <NuxtLink to="/history" class="hover:text-highlighted">播放历史</NuxtLink>
+        <button @click="sourceSettingsOpen = true" class="hover:text-highlighted">选择来源</button>
+      </div>
+    </footer>
+    <component :is="mobile ? USlideover : UModal" v-model:open="sourceSettingsOpen" v-bind="mobile ? { side: 'bottom' as const } : {}"
+      title="来源设置" description="选择搜索时使用的片源。"
+      :ui="{
+        overlay: 'bg-black/55 backdrop-blur-sm',
+        content: ['ytv-public divide-y-0 bg-default text-default shadow-2xl ring-(--ytv-line)', mobile ? 'h-[90dvh] max-h-[94dvh] rounded-t-[26px] pb-[env(safe-area-inset-bottom)]' : 'h-[min(750px,92dvh)] max-w-[790px] rounded-[26px] sm:max-h-[92dvh]'].join(' '),
+        header: 'min-h-0 shrink-0 px-4 pt-5 pb-4 sm:px-7 sm:pt-6 sm:pb-5',
+        title: 'text-[22px] font-bold tracking-tight sm:text-[25px]',
+        description: 'sr-only',
+        body: 'flex min-h-0 flex-1 flex-col overflow-hidden p-0 sm:p-0'
+      }">
+      <template #body><ViewerSourceSettings @close="sourceSettingsOpen = false" /></template>
+    </component>
+  </div>
 </template>

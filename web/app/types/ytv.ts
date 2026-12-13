@@ -184,6 +184,7 @@ export interface SiteProfile {
 }
 
 export interface TrendingItem {
+  provider: 'douban' | 'bangumi';
   id: string;
   title: string;
   score: string;

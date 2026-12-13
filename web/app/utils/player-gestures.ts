@@ -51,7 +51,14 @@ export function bindPlayerGestures(surface: HTMLElement, media: GestureMedia, on
   }, { passive: false, signal: events.signal });
   // SDK custom controls expose some roles through ElementInternals, so role
   // attribute selectors alone miss their slider hit areas and play buttons.
-  const interactive = (event: Event) => event.composedPath().some(node => node instanceof Element && node.matches('button, a, input, select, textarea, media-controls, media-play-button, media-menu, media-error-dialog, [role="button"], [role="slider"], [role="menu"], [role="menuitem"], [role="dialog"], [contenteditable="true"]'));
+  // The native screenshot dialog owns the whole drag, including its canvas.
+  // This capture listener runs before the dialog's own pointerdown handler.
+  const controls = [
+    'button, a, input, select, textarea, dialog, [data-interactive]',
+    'media-controls, media-play-button, media-menu, media-error-dialog',
+    '[role="button"], [role="slider"], [role="menu"], [role="menuitem"], [role="dialog"], [contenteditable="true"]',
+  ].join(', ');
+  const interactive = (event: Event) => event.composedPath().some(node => node instanceof Element && node.matches(controls));
   const restoreRate = () => {
     if (originalRate === null) return;
     const rate = originalRate;

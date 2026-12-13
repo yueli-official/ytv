@@ -78,14 +78,66 @@ export function signature(pixels: ImageData) {
 
 export type Signature = ReturnType<typeof signature>
 
-export function similarity(a: Signature, b: Signature) {
-  if (a.width !== b.width || a.height !== b.height || !a.norm || !b.norm) return 0
-  let dot = 0
+// Sample a bounded grid of strong strokes. A moving backdrop contributes much
+// less than lettering. Keep the search around the selected location.
+export function pattern(sample: Signature) {
+  const { width, height, edges } = sample
+  const step = Math.max(1, Math.ceil(Math.sqrt(width * height / 220)))
+  const points = []
+  for (let y = 1; y < height - 1; y += step) {
+    for (let x = 1; x < width - 1; x += step) {
+      const i = (y * width + x) * 2
+      const dx = edges[i]!, dy = edges[i + 1]!
+      const power = dx * dx + dy * dy
+      if (power > 0.15) points.push({ x, y, dx, dy, power })
+    }
+  }
+  return { sample, points }
+}
+
+export function similarity({ sample: a, points }: ReturnType<typeof pattern>, b: Signature) {
+  const { width, height } = a
+  if (width !== b.width || height !== b.height || !a.norm || !b.norm) return 0
+  let dot = 0, edgeDot = 0
   for (let i = 0; i < a.values.length; i++) dot += a.values[i]! * b.values[i]!
-  let edgeDot = 0
   for (let i = 0; i < a.edges.length; i++) edgeDot += a.edges[i]! * b.edges[i]!
   const contours = a.edgeNorm && b.edgeNorm ? edgeDot / (a.edgeNorm * b.edgeNorm) : 0
-  return Math.max(0, Math.min(1, 0.75 * contours + 0.25 * dot / (a.norm * b.norm)))
+  let best = Math.max(0, 0.75 * contours + 0.25 * dot / (a.norm * b.norm))
+  if (points.length >= 24 && best < 0.95) {
+    const cx = (width - 1) / 2, cy = (height - 1) / 2, stride = width * 2
+    const e = b.edges
+    const energy = points.reduce((sum, p) => sum + p.power, 0)
+    function score(scale: number, dx: number, dy: number) {
+      let sum = 0, norm = 0, coverage = 0
+      for (const p of points) {
+        const x = (p.x - cx) * scale + cx + dx, y = (p.y - cy) * scale + cy + dy
+        if (x < 0 || y < 0 || x >= width - 1 || y >= height - 1) continue
+        const l = Math.floor(x), t = Math.floor(y), u = x - l, v = y - t
+        const i = (t * width + l) * 2
+        const tl = (1-u)*(1-v), tr = u*(1-v), bl = (1-u)*v, br = u*v
+        const gx = e[i]! * tl + e[i+2]! * tr + e[i+stride]! * bl + e[i+stride+2]! * br
+        const gy = e[i+1]! * tl + e[i+3]! * tr + e[i+stride+1]! * bl + e[i+stride+3]! * br
+        sum += gx * p.dx + gy * p.dy
+        norm += gx * gx + gy * gy
+        coverage += p.power
+      }
+      return coverage > energy * 0.85 && norm > energy * 0.12 ? sum / Math.sqrt(norm * energy) : 0
+    }
+    let peak = 0, zoom = 1, left = 0, top = 0
+    for (let z = -3; z <= 3; z++) {
+      const scale = 1 + z * 0.06
+      for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) {
+        const value = score(scale, x, y)
+        if (value > peak) { peak = value; zoom = scale; left = x; top = y }
+      }
+    }
+    if (peak > 0.4) {
+      for (let z = -1; z <= 1; z++) for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++)
+        peak = Math.max(peak, score(zoom + z * 0.03, left + x * 0.5, top + y * 0.5))
+    }
+    best = Math.max(best, peak)
+  }
+  return Math.min(1, best)
 }
 
 async function database() {
@@ -111,7 +163,7 @@ export async function storedTemplates(): Promise<AdTemplate[]> {
   } finally { db.close() }
 }
 
-type TemplateChange = { add: AdTemplate } | { id: string; update?: Partial<Pick<AdTemplate, 'enabled' | 'threshold' | 'interval' | 'seconds'>> }
+type TemplateChange = { add: AdTemplate; replace?: string } | { id: string; update?: Partial<Pick<AdTemplate, 'enabled' | 'threshold' | 'interval' | 'seconds'>> }
 
 export async function writeTemplate(change: TemplateChange) {
   const db = await database()
@@ -120,8 +172,10 @@ export async function writeTemplate(change: TemplateChange) {
       const tx = db.transaction('templates', 'readwrite'), store = tx.objectStore('templates')
       tx.oncomplete = () => resolve()
       tx.onabort = () => reject(tx.error)
-      if ('add' in change) store.add(change.add)
-      else if (!change.update) store.delete(change.id)
+      if ('add' in change) {
+        if (change.replace) store.delete(change.replace)
+        store.add(change.add)
+      } else if (!change.update) store.delete(change.id)
       else {
         const request = store.get(change.id)
         request.onsuccess = () => {

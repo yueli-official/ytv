@@ -8,7 +8,7 @@ const api = useYtvApi();
 const { loggedIn, login } = useAuth();
 const localItems = ref<LocalPlaybackProgress[]>([]);
 const failedPosters = ref(new Set<string>());
-const { data: remote, error, refresh } = useAsyncData(
+const { data: remote, pending, error, refresh } = useAsyncData(
   "ytv-playback-history",
   () => loggedIn.value ? api.listProgress() : Promise.resolve({ items: [] as PlaybackProgress[] }),
   { watch: [loggedIn] }
@@ -42,6 +42,7 @@ function posterFor(item: { sourceKey: string; externalId: string }) {
 function sourceName(item: { sourceKey: string; externalId: string }) { return metaFor(item.sourceKey, item.externalId)?.sourceName || item.sourceKey; }
 function failPoster(item: { sourceKey: string; externalId: string }) { failedPosters.value = new Set([...failedPosters.value, posterKey(item)]); }
 const filter = ref("");
+const completion = ref<"全部" | "未看完" | "已看完">("全部");
 const today = ref(0);
 onMounted(() => { today.value = new Date().setHours(0, 0, 0, 0); });
 function elapsed(position: number) {
@@ -52,6 +53,7 @@ const groups = computed(() => {
   const result: { label: string; records: LocalPlaybackProgress[] }[] = [];
   const yesterday = new Date(today.value); yesterday.setDate(yesterday.getDate() - 1);
   for (const item of items.value) {
+    if (completion.value !== "全部" && item.completed !== (completion.value === "已看完")) continue;
     if (filter.value.trim() && !(item.titleName || item.externalId).toLocaleLowerCase().includes(filter.value.trim().toLocaleLowerCase())) continue;
     const label = item.updatedAt >= today.value ? "今天" : item.updatedAt >= yesterday.getTime() ? "昨天" : "更早";
     let group = result.find(value => value.label === label);
@@ -60,5 +62,5 @@ const groups = computed(() => {
   }
   return result;
 });
-return reactive({ browserProgress, mergeViewerProgress, watchPath, api, loggedIn, login, localItems, failedPosters, remote, error, refresh, rawItems, items, locators, metaFor, dateFormatter, percent, startLogin, posterKey, posterFor, sourceName, failPoster, filter, today, elapsed, groups });
+return reactive({ browserProgress, mergeViewerProgress, watchPath, api, loggedIn, login, localItems, failedPosters, remote, pending, error, refresh, rawItems, items, locators, metaFor, dateFormatter, percent, startLogin, posterKey, posterFor, sourceName, failPoster, filter, completion, today, elapsed, groups });
 }
