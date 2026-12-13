@@ -18,6 +18,8 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     container.style.setProperty("--media-controls-gradient",
       "linear-gradient(to top, rgb(0 0 0 / 72%), rgb(0 0 0 / 45%) 45px, transparent 98px)");
     container.style.setProperty("--media-shadow-current-color", "rgb(0 0 0 / 70%)");
+    // The app owns recovery, including retry and switching to another source.
+    container.querySelector('media-error-dialog')?.remove();
     // Paint above the media, below the controls, including in fullscreen.
     const masks = document.createElement('slot');
     masks.name = 'masks';
@@ -39,7 +41,7 @@ class YtvVideoSkinElement extends NeutralVideoSkinElement {
     settingsMenu.classList.add('ytv-settings-menu');
     settingsMenu.querySelector('media-menu-content')!.prepend(settingsSlot);
     const popupLayout = document.createElement('style');
-    popupLayout.textContent = ':host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}@media(max-width:640px){.ytv-settings-menu{min-width:min(260px,calc(100vw - 24px))}slot[name=picture-settings]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
+    popupLayout.textContent = ':host([data-recovering]) media-controls,:host([data-recovering]) .video-status-indicators,:host([data-recovering]) media-gesture{display:none}:host([data-editing-masks]) media-controls,:host([data-editing-masks]) .video-status-indicators{visibility:hidden;pointer-events:none}.ytv-settings-menu{min-width:220px;max-width:calc(100vw - 24px)}@media(max-width:640px){.ytv-settings-menu{min-width:min(260px,calc(100vw - 24px))}slot[name=picture-settings]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px}}.media-container:fullscreen .ytv-settings-menu{position:fixed!important;inset:auto 12px 60px auto!important;max-height:calc(100dvh - 80px);overflow-y:auto}';
     template.content.append(popupLayout);
     // Desktop uses the SDK slider inline. Mobile adjusts volume with gestures.
     const volumePopup = template.content.querySelector('media-volume-popover')!;

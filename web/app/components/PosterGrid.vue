@@ -18,7 +18,10 @@ function updateLabel(remarks: string) {
           <UIcon name="i-tabler-player-play-filled" class="size-5" />
         </FilmPoster>
         <h3 class="mt-2 truncate text-[14px] font-semibold text-highlighted group-hover:text-primary md:mt-2.5 md:text-[15px]">{{ group.title }}</h3>
-        <p class="mt-0.5 truncate text-xs text-muted md:text-[13px]">{{ [group.year, group.category, group.candidates[0].sourceName].filter(Boolean).join(' · ') }}</p>
+        <p class="mt-0.5 truncate text-xs text-muted md:text-[13px]">
+          {{ [group.year, group.category].filter(Boolean).join(' · ') }}<span v-if="group.candidates[0].sourceName"
+            :class="(group.year || group.category) && 'max-md:sr-only'">{{ group.year || group.category ? ' · ' : '' }}{{ group.candidates[0].sourceName }}</span>
+        </p>
       </NuxtLink>
     </li>
   </ul>

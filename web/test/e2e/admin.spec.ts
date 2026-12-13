@@ -48,6 +48,8 @@ test("signed-in source preference survives reload", async ({ page }) => {
     const before = await first.getAttribute("aria-checked");
     const saved = page.waitForResponse((response) => response.request().method() === "PUT" && response.url().endsWith("/api/v1/preferences/sources"));
     await first.click();
+    await drawer.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(drawer).toBeHidden();
     const saveResponse = await saved;
     expect(saveResponse.ok()).toBe(true);
     await page.reload({ waitUntil: "networkidle" });

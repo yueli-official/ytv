@@ -48,6 +48,7 @@ onMounted(() => {
 async function submit() {
   if (!searchEnabled.value) return;
   const query = draft.value.trim();
+  field.value?.blur();
   history.value = rememberSearch(query);
   await navigateTo(historyTo(query));
 }

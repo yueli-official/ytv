@@ -1,8 +1,31 @@
 <script setup lang="ts">
 import { compareVotes, type SourceOrder } from '~/utils/source-reviews';
+import { ytvFailureMessage } from "~/utils/ytv-failure";
 
-defineEmits<{ close: [] }>();
-const { sources, selected, ready, status, error, saving, synced, toggle, enableSources } = useViewerSourcePreferences();
+const emit = defineEmits<{ close: [] }>();
+const { sources, selected: applied, ready, status, error, saving, synced, needsSync, persist, reloadPreferences } = useViewerSourcePreferences();
+const selected = ref<string[]>([]);
+const saveError = ref('');
+watch(applied, keys => { selected.value = [...keys]; }, { immediate: true });
+const changed = computed(() => selected.value.length !== applied.value.length || selected.value.some(key => !applied.value.includes(key)));
+function toggle(key: string) {
+  saveError.value = '';
+  selected.value = selected.value.includes(key) ? selected.value.filter(item => item !== key) : [...selected.value, key];
+}
+async function finish() {
+  if (saving.value) return;
+  saveError.value = '';
+  if (needsSync.value) {
+    reloadPreferences();
+    return;
+  }
+  try {
+    if (!changed.value || await persist(selected.value)) emit('close');
+    else saveError.value = '未能保存本次选择，请重试。';
+  } catch (e) {
+    saveError.value = ytvFailureMessage(e, '未能保存，请重试。');
+  }
+}
 const filters = ['全部', '推荐', '动漫推荐'] as const;
 const filter = ref<typeof filters[number]>('全部');
 const order = ref<SourceOrder>('default');
@@ -13,6 +36,7 @@ const groups = computed(() => {
   const anime = recommended.filter(source => source.key.startsWith('kazumi-') || source.key === 'age');
   return { 全部: sources.value, 推荐: recommended, 动漫推荐: anime };
 });
+const activeFilters = computed(() => filters.filter(item => groups.value[item].length));
 const visibleSources = computed(() => groups.value[filter.value]
   .toSorted((a, b) => compareVotes(order.value, a.reviews, b.reviews) || Number(b.recommended) - Number(a.recommended)));
 const inactiveKeys = computed(() => visibleSources.value.filter(source => !selected.value.includes(source.key)).map(source => source.key));
@@ -23,6 +47,7 @@ const colors = {
   动漫推荐: 'from-[#452261] to-[#9850bc]',
 };
 const list = ref<HTMLUListElement>();
+watch(groups, value => { if (!value[filter.value].length) filter.value = '全部'; });
 watch([filter, order], () => list.value?.scrollTo(0, 0));
 </script>
 
@@ -37,8 +62,8 @@ watch([filter, order], () => list.value?.scrollTo(0, 0));
     </div>
     <template v-else>
       <div class="shrink-0 px-4 pt-1.5 sm:px-7">
-        <div role="group" aria-label="筛选来源" class="grid grid-cols-3 gap-2 sm:gap-4">
-          <button v-for="tag in filters" :key="tag" type="button" :class="colors[tag]"
+        <div v-if="groups['推荐'].length" role="group" aria-label="筛选来源" class="grid auto-cols-fr grid-flow-col gap-2 sm:gap-4">
+          <button v-for="tag in activeFilters" :key="tag" type="button" :class="colors[tag]"
             class="group relative isolate flex h-[85px] min-w-0 flex-col items-start overflow-hidden rounded-[14px] bg-linear-115 px-3 pt-3 text-left text-white ring-(--ytv-ink) ring-offset-2 ring-offset-(--ytv-canvas) transition-shadow aria-pressed:ring-2 sm:h-25 sm:justify-center sm:rounded-2xl sm:px-5 sm:pt-0 [@media(max-height:520px)]:h-12 [@media(max-height:520px)]:justify-center [@media(max-height:520px)]:py-0"
             :aria-label="tag" :aria-pressed="filter === tag" @click="filter = tag">
             <SourceCollectionArt :kind="tag" class="absolute -right-1.5 -bottom-1.5 -z-10 w-16 drop-shadow-md transition-transform motion-safe:group-hover:-translate-y-1 sm:-right-1 sm:-bottom-1 sm:w-[53%] [@media(max-height:520px)]:w-12" />
@@ -46,10 +71,11 @@ watch([filter, order], () => list.value?.scrollTo(0, 0));
             <span class="mt-1 text-[12px] font-semibold text-white/85 tabular-nums sm:text-sm [@media(max-height:520px)]:hidden">{{ groups[tag].length }} 个</span>
           </button>
         </div>
-        <div v-if="visibleSources.length" class="mt-3 flex flex-wrap items-center justify-between gap-x-1 py-2">
+        <div v-if="visibleSources.length" class="flex flex-wrap items-center justify-between gap-x-1 pb-2" :class="groups['推荐'].length > 0 && 'pt-4'">
+          <span v-if="!groups['推荐'].length && !rated" class="text-sm font-semibold text-toned">搜索来源</span>
           <SourceOrderControl v-if="rated" v-model="order" class="-ml-1 [&_button]:min-h-9 [&_button]:rounded-full [&_button]:px-2.5 max-[360px]:[&_button]:px-1.5" />
           <button type="button" class="ml-auto inline-flex min-h-9 shrink-0 items-center gap-1 text-[13px] font-medium text-primary hover:text-(--ytv-link-hover) disabled:text-muted"
-            :aria-label="filter === '全部' ? '全选' : '全选' + filter" :disabled="saving || !inactiveKeys.length" @click="enableSources(inactiveKeys)">
+            :aria-label="filter === '全部' ? '全选' : '全选' + filter" :disabled="saving || needsSync || !inactiveKeys.length" @click="selected.push(...inactiveKeys)">
             <UIcon name="i-tabler-check" v-if="!inactiveKeys.length" class="size-[17px]" />{{ inactiveKeys.length ? '全选' : '已全选' }}<span v-if="filter !== '全部'" class="max-sm:sr-only">{{ filter }}</span>
           </button>
         </div>
@@ -58,7 +84,7 @@ watch([filter, order], () => list.value?.scrollTo(0, 0));
         <li v-if="!visibleSources.length" class="col-span-full py-10 text-center text-sm text-muted">{{ filter === '全部' ? '暂无可选来源' : `暂无${filter}来源` }}</li>
         <li v-for="source in visibleSources" :key="source.key" class="min-w-0">
           <button type="button" role="switch" :aria-checked="selected.includes(source.key)" :aria-label="'使用来源 ' + source.name"
-            :disabled="saving || (selected.includes(source.key) && selected.length === 1)"
+            :disabled="saving || needsSync || (selected.includes(source.key) && selected.length === 1)"
             class="group flex h-full min-h-[70px] w-full items-center gap-3 rounded-2xl bg-muted px-3 py-3 text-left ring-1 ring-(--ytv-ink)/5 ring-inset transition-colors hover:bg-(--ytv-ink)/[.065] focus-visible:-outline-offset-2 sm:min-h-[76px] sm:px-4"
             @click="toggle(source.key)">
             <SourceMark :source="source.key" />
@@ -75,16 +101,17 @@ watch([filter, order], () => list.value?.scrollTo(0, 0));
           </button>
         </li>
       </ul>
-      <div class="flex shrink-0 items-center justify-between gap-3 border-t border-(--ytv-line) bg-default px-4 py-3 sm:px-7 sm:py-4">
+      <div class="flex max-h-[40%] shrink-0 items-center justify-between gap-3 overflow-y-auto border-t border-(--ytv-line) bg-default px-4 py-3 sm:px-7 sm:py-4">
         <div role="status" class="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-muted max-sm:flex-col max-sm:items-start">
           <span v-if="sources.length" class="text-[14px] font-semibold text-highlighted tabular-nums">已选 {{ selected.length }} / {{ sources.length }}</span>
-          <span v-if="selected.length === 1" class="text-toned">至少保留一个来源</span>
+          <span v-if="saveError || needsSync" role="alert" class="text-toned">{{ saveError || '未能同步到账号' }}{{ needsSync && changed ? ' 重新读取将放弃本次修改。' : '' }}</span>
+          <span v-else-if="selected.length === 1" class="text-toned">至少保留一个来源</span>
           <span v-else class="inline-flex items-center gap-1.5">
             <UIcon :name="saving ? 'i-tabler-loader-2' : synced ? 'i-tabler-check' : 'i-tabler-device-desktop'" class="size-4" :class="saving && 'animate-spin'" />
-            {{ saving ? '正在保存…' : synced ? '已同步到账号' : '保存在此浏览器' }}
+            {{ saving ? '正在保存…' : changed ? '尚未保存' : synced ? '已同步到账号' : '保存在此浏览器' }}
           </span>
         </div>
-        <button type="button" class="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-(--ytv-accent) px-10 text-[15px] font-semibold text-(--ytv-on-accent) transition-colors hover:bg-(--ytv-accent-hover)" @click="$emit('close')">完成</button>
+        <button type="button" class="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-(--ytv-accent) px-10 text-[15px] font-semibold text-(--ytv-on-accent) transition-colors hover:bg-(--ytv-accent-hover)" :disabled="saving" @click="finish">{{ needsSync ? '重新读取' : changed ? '保存' : '完成' }}</button>
       </div>
     </template>
   </div>

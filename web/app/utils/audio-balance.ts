@@ -1,6 +1,6 @@
 export type AudioBalanceMode = 'off' | 'standard' | 'dynamic';
 /** Only an active hls.js MediaSource is eligible; never capture cross-origin direct media. */
-export function audioBalanceTarget(media: { engine?: { media: HTMLMediaElement | null } }): HTMLMediaElement | null {
+export function audioBalanceTarget(media: { engine?: { media: HTMLMediaElement | null } | null }): HTMLMediaElement | null {
   const target = media.engine?.media;
   return typeof AudioContext !== 'undefined' && target instanceof HTMLMediaElement && target.currentSrc.startsWith('blob:') ? target : null;
 }

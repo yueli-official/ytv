@@ -2,7 +2,7 @@
 import { AccountPageTemplate } from '@yueli/ui/templates';
 import { contentWidth } from '~/styles/public';
 
-const { mobile, ready } = usePublicLayout();
+const { mobile } = usePublicLayout();
 const sourceSettingsOpen = useState('ytv-source-settings-open', () => false);
 const { selected, ready: sourcesReady } = useViewerSourcePreferences();
 const accountOpen = ref(false);
@@ -39,7 +39,7 @@ function openAccount() {
 </script>
 
 <template>
-  <div :class="contentWidth" class="ytv-surface grid items-start gap-7 pt-3 pb-12 md:gap-9 md:pt-7 lg:grid-cols-[minmax(260px,25%)_minmax(0,1fr)] lg:gap-12" :data-ready="ready">
+  <div :class="contentWidth" class="grid items-start gap-7 pt-3 md:gap-9 md:pt-7 lg:grid-cols-[minmax(260px,25%)_minmax(0,1fr)] lg:gap-12">
     <aside class="min-w-0 lg:sticky lg:top-6">
       <div class="mb-4 flex items-center justify-between md:mb-6">
         <h1 class="text-[26px] leading-tight font-bold tracking-tight text-highlighted md:text-[32px]">我的</h1>

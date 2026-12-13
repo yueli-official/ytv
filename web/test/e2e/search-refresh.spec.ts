@@ -7,19 +7,26 @@ test("search can be repeated without changing the query and duplicate source ent
   const body = await response.json();
   const candidate = body.groups[0]?.candidates[0];
   calls++;
-  if (calls === 1) body.groups = [];
+  if (calls === 1) {
+   body.groups = [];
+   body.succeeded = body.attempted;
+   body.complete = true;
+   for (const source of body.sources) Object.assign(source, { outcome: 'success', itemCount: 0 });
+  }
   else if (candidate) body.groups[0].candidates = [candidate, {...candidate, externalId: "alternate"}];
   await route.fulfill({ response, json: body });
  });
  await page.goto("/search", {waitUntil:"networkidle"});
- await page.locator("header").getByLabel("搜索想看的影视").fill("霜线");
- await page.locator("header").getByLabel("搜索想看的影视").press("Enter");
+ await page.getByLabel("搜索想看的影视").fill("霜线");
+ await page.getByLabel("搜索想看的影视").press("Enter");
  await expect(page.locator("header").getByRole("link", {name:"搜索",exact:true})).toHaveCount(0);
  await expect(page.getByRole("heading", {name:"没有找到相关影片"})).toBeVisible();
  const before = calls;
  await page.getByRole("button", {name:"重新搜索",exact:true}).click();
  await expect.poll(()=>calls).toBe(before+1);
  await expect(page.getByRole("heading", {name:"霜线",exact:true})).toBeVisible();
+ const options = page.getByRole("article").filter({ has: page.getByRole("heading", {name: "霜线", exact: true}) }).locator("details");
+ if (!await options.evaluate(element => element.open)) await options.locator("summary").click();
  await expect(page.getByRole("link", {name:"本地演示源 · 条目 1",exact:true})).toHaveAttribute("href", /frost-line/);
  await expect(page.getByRole("link", {name:"本地演示源 · 条目 2",exact:true})).toHaveAttribute("href", /alternate/);
  await expect(page).toHaveURL(url => url.searchParams.get("q") === "霜线" && !url.searchParams.has("sources"));
@@ -62,7 +69,8 @@ test("switching lines retains a matching episode instead of restarting the serie
   await route.fulfill({response,json:body});
  });
  await page.goto('/history',{waitUntil:'networkidle'});
- await page.getByRole('link',{name:'继续观看',exact:true}).click();
+ await page.getByRole('link',{name:'环海之门',exact:true}).click();
+ await expect(page).toHaveURL(/\/watch\/fixture\/ring-sea\/1$/);
  await page.getByRole('combobox',{name:'播放线路'}).click();
  await page.getByRole('option',{name:'备用线路',exact:true}).click();
  await expect(page).toHaveURL(/\/ring-sea\/backup-1$/);

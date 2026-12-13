@@ -59,6 +59,7 @@ function toggleOrder() {
       </div>
       <div v-if="$slots.close" :class="!hasNavigation || ranges.length > 1 ? 'order-1 ml-auto' : ''"><slot name="close" /></div>
     </div>
+    <p v-if="episodeKey && currentRange < 0" class="mb-3 text-sm text-toned" role="status">此线路未匹配到当前集，请选择要播放的内容。</p>
     <EpisodeRail :mode="contained ? 'panel' : sidebar ? 'sidebar' : 'grid'" :movie="movie" :episode-key="episodeKey" :episodes="episodes" :progress="progress"
       :range="range" :reverse="reverse" :playback-link="playbackLink" @select="emit('select', $event)" />
   </section>

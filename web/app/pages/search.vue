@@ -2,7 +2,7 @@
 import { contentWidth, pageTitle, subtleAction } from '~/styles/public';
 import TrendingSearches from '~/components/public/shared/TrendingSearches.vue';
 
-const { mobile, ready } = usePublicLayout();
+const { mobile } = usePublicLayout();
 const view = useSearchView();
 const {
   query, page, sourceKeys, data, pending, error, showLoading, verificationSources, sourceSettingsOpen
@@ -12,7 +12,7 @@ const retrying = computed(() => pending.value && !!query.value);
 </script>
 
 <template>
-  <div :class="[contentWidth, mobile && !query && 'flex flex-col']" class="ytv-surface pt-5 pb-10 md:pt-8 md:pb-14" data-search-workspace :data-ready="ready" :data-mobile-page="mobile ? 'search' : undefined">
+  <div :class="[contentWidth, mobile && !query && 'flex flex-col']" class="pt-5 md:pt-8" data-search-workspace :data-mobile-page="mobile ? 'search' : undefined">
     <div v-if="mobile" class="flex items-center gap-2">
       <NuxtLink v-if="query" to="/" aria-label="返回发现" class="-ml-2 grid size-10 shrink-0 place-items-center rounded-full text-highlighted active:bg-muted">
         <UIcon name="i-tabler-chevron-left" class="size-6" />
@@ -26,6 +26,7 @@ const retrying = computed(() => pending.value && !!query.value);
       </h1>
       <div v-if="query" role="status" aria-live="polite" data-search-summary class="text-[13px] text-muted">
         <span v-if="showLoading || skeleton">正在搜索…</span>
+        <span v-else-if="data && !data.succeeded && !data.complete">搜索未完成</span>
         <span v-else-if="data">{{ data.groups.length }} 部影片<span v-if="page > 1"> · 第 {{ page }} 页</span></span>
       </div>
       <div class="ml-auto flex items-center gap-1">
@@ -49,7 +50,7 @@ const retrying = computed(() => pending.value && !!query.value);
       <details v-if="data?.sources.length && !showLoading && !skeleton" :key="`${query}-${page}`"
         :open="verificationSources.length > 0 && !data.groups.length" class="group mb-1 text-xs md:mb-3 md:text-[13px]">
         <summary :aria-label="mobile ? `查看来源状态，${data.succeeded} 个已响应，共 ${data.attempted} 个` : undefined" class="flex w-fit max-w-full list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-md py-1 text-muted hover:text-highlighted">
-          <span v-if="!data.complete" class="flex items-center gap-1.5 text-toned">
+          <span v-if="!data.complete && data.succeeded > 0" class="flex items-center gap-1.5 text-toned">
             <UIcon name="i-tabler-info-circle" class="size-4 text-primary" />部分来源暂时不可用
           </span>
           <span v-if="mobile">{{ data.succeeded }}/{{ data.attempted }} 已响应</span><span v-else>查看来源状态 · {{ data.succeeded }}/{{ data.attempted }} 个来源已搜完</span>
@@ -75,13 +76,21 @@ const retrying = computed(() => pending.value && !!query.value);
         </div>
       </div>
       <template v-else-if="!showLoading">
-        <UAlert v-if="error" color="error" title="搜索暂时不可用" :description="view.ytvFailureMessage(error, '请稍后再搜一次。')">
-          <template #actions><UButton label="重试" color="error" variant="soft" @click="view.retry" /></template>
+        <UAlert v-if="error" color="error" variant="soft" title="搜索暂时不可用" :description="view.ytvFailureMessage(error, '请稍后再搜一次。')">
+          <template #actions><UButton label="重试" icon="i-tabler-refresh" @click="view.retry" /></template>
         </UAlert>
         <SearchResultGrid v-else-if="data?.groups.length" :groups="data.groups" :search="view.search" :compact="mobile" />
         <UEmpty v-else-if="verificationSources.length" icon="i-tabler-shield-lock" title="部分来源需要验证" description="换个来源再搜。" class="mt-6 border-0 bg-muted py-10">
           <template #actions>
             <UButton v-if="view.canSearchAll" label="搜索全部来源" icon="i-tabler-search" @click="view.searchAll" />
+            <UButton label="来源设置" color="neutral" variant="soft" @click="sourceSettingsOpen = true" />
+          </template>
+        </UEmpty>
+        <UEmpty v-else-if="data && !data.complete" icon="i-tabler-cloud-off"
+          :title="data.succeeded ? '已响应的来源中没有匹配结果' : '所有来源暂时不可用'"
+          :description="data.succeeded ? '还有来源未能完成搜索，可以再试一次。' : '本次搜索未完成，请重试或更换来源。'" class="mt-6 border-0 bg-muted py-10">
+          <template #actions>
+            <UButton label="重试" icon="i-tabler-refresh" @click="view.retry" />
             <UButton label="来源设置" color="neutral" variant="soft" @click="sourceSettingsOpen = true" />
           </template>
         </UEmpty>
@@ -94,7 +103,7 @@ const retrying = computed(() => pending.value && !!query.value);
         </UEmpty>
       </template>
 
-      <nav v-if="data && (data.hasNext || page > 1) && !skeleton && !showLoading"
+      <nav v-if="data && (data.groups.length && data.hasNext || page > 1) && !skeleton && !showLoading"
         class="mt-6 flex flex-wrap items-center justify-center gap-5 border-t border-(--ytv-line) pt-6" aria-label="搜索结果分页">
         <UButton label="上一页" icon="i-tabler-chevron-left" color="neutral" variant="soft" :disabled="page <= 1" :to="page > 1 ? view.pageLink(page - 1) : undefined" />
         <span class="text-sm text-muted tabular-nums">第 {{ page }} / {{ data.totalPages }} 页</span>

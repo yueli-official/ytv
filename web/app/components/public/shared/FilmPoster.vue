@@ -1,5 +1,5 @@
 <script setup lang="ts">
-defineProps<{ title: string; image?: string; score?: string | number; badge?: string }>();
+defineProps<{ title: string; compact?: boolean; image?: string; score?: string | number; badge?: string }>();
 const failed = ref('');
 </script>
 
@@ -10,7 +10,7 @@ const failed = ref('');
       @error="failed = image">
     <div v-else class="flex flex-col items-center gap-2 px-2 text-center text-muted">
       <UIcon name="i-tabler-movie" class="size-7 text-highlighted/35" />
-      <span class="line-clamp-2 text-xs wrap-anywhere">{{ title }}</span>
+      <span v-if="!compact" class="line-clamp-2 text-xs wrap-anywhere">{{ title }}</span>
     </div>
     <span v-if="badge" class="absolute top-2 left-2 max-w-[calc(100%-1rem)] truncate rounded-md bg-black/70 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-md">{{ badge }}</span>
     <span v-if="Number(score) > 0" class="absolute inset-x-0 bottom-0 inline-flex items-center justify-end gap-1 bg-linear-to-t from-black/80 to-black/0 px-2 pt-10 pb-2 text-[13px] font-semibold text-white tabular-nums md:px-2.5 md:pb-2">

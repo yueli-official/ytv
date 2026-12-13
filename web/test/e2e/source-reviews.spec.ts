@@ -73,6 +73,8 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     await button('更新评价').click();
     await expect.poll(summary).toEqual({ ...baseline, total: baseline.total + 1, adsNormal: baseline.adsNormal + 1, normal: baseline.normal + 1 });
     await openWatch();
+    await expect(button('广告一般')).toHaveAttribute('aria-pressed', 'true');
+    await button('取消').click();
     await expect(editor.getByText('广告一般', { exact: true })).toBeVisible();
     await expect(editor.getByText('画质一般', { exact: true })).toBeVisible();
     await button('重新评价').click();
@@ -100,7 +102,6 @@ for (const identity of ['guest', 'account']) test(`${identity} source reviews co
     expect((await put('made-up', 'hd')).status).toBe(400);
     expect((await (await page.request.get(endpoint)).json()).review).toMatchObject({ ads: 'many', quality: 'blurry' });
     await openWatch();
-    await button('重新评价').click();
     await expect(button('广告多')).toHaveAttribute('aria-pressed', 'true');
     await button('广告多').click();
     await button('模糊').click();

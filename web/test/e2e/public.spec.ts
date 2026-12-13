@@ -13,6 +13,8 @@ test("anonymous source preference stays in the browser", async ({ page }) => {
     const first = switches.first();
     const before = await first.getAttribute("aria-checked");
     await first.click();
+    await drawer.getByRole("button", { name: "保存", exact: true }).click();
+    await expect(drawer).toBeHidden();
     await page.reload({ waitUntil: "networkidle" });
     await page.getByRole("button", { name: "来源设置" }).click();
     await expect(page.getByRole("dialog", { name: "来源设置" }).getByRole("switch").first()).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");

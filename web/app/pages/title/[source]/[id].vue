@@ -4,7 +4,7 @@ import EpisodeRail from '~/components/public/shared/EpisodeRail.vue';
 import Synopsis from '~/components/public/shared/Synopsis.vue';
 import { contentWidth } from '~/styles/public';
 
-const { mobile, ready } = usePublicLayout();
+const { mobile } = usePublicLayout();
 const view = useTitleView();
 const { data, pending, error, returnTo, line, lines, movie, episodes, rangeStart, ranges, resume, nextUp, startKey, episodeProgress, posterFailed } = toRefs(view);
 const busy = useMinimumLoading(pending);
@@ -21,7 +21,7 @@ watch(title, () => { choicesOpen.value = false; });
 </script>
 
 <template>
-  <div class="ytv-surface pb-12 md:pb-16" :data-ready="ready" :data-mobile-page="mobile ? 'title' : undefined">
+  <div class="pb-12 md:pb-16" :data-mobile-page="mobile ? 'title' : undefined">
     <UAlert v-if="error && !busy" :class="contentWidth" color="error" variant="soft" class="mt-5"
       title="影片详情暂时不可用" :description="view.ytvFailureMessage(error, '请重试，或返回搜索选择其他来源。')">
       <template #actions>

@@ -15,6 +15,17 @@ export function episodeList(episodes: TitleResponse["episodes"], movie: boolean)
   return { titled, label };
 }
 
+// Provider IDs and ordering are local to each line. Never guess by position.
+export function matchingEpisode(episodes: TitleResponse["episodes"], title: string) {
+  const label = title.trim();
+  if (!label) return;
+  const number = episodeNumber(label);
+  const matches = episodes.filter(item => number
+    ? Number(episodeNumber(item.title)) === Number(number)
+    : item.title.trim() === label);
+  if (matches.length === 1) return matches[0];
+}
+
 export function titleLines(title?: TitleResponse | null) {
   const lines = new Map<string, { key: string; name: string; episodes: TitleResponse["episodes"] }>();
   for (const episode of title?.episodes || []) {

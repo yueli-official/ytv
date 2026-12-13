@@ -4,7 +4,7 @@ import { trendingChannels } from '~/utils/trending-channels';
 import FilmPoster from '~/components/public/shared/FilmPoster.vue';
 import { circleButton, pageWidth, posterGrid, posterRail, sectionTitle, subtleAction } from '~/styles/public';
 
-const { mobile, ready } = usePublicLayout();
+const { mobile } = usePublicLayout();
 const {
   anime, category, shelfTitle,
   sourcePage, sourceData, sourcePending, sourceError, refreshSources,
@@ -15,7 +15,7 @@ const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 </script>
 
 <template>
-  <div class="ytv-surface pb-14" :data-ready="ready" :data-mobile-page="mobile ? 'home' : undefined">
+  <div :data-mobile-page="mobile ? 'home' : undefined">
     <h1 class="sr-only">发现好电影</h1>
     <div :class="pageWidth" class="relative z-10 grid gap-3 pb-2 md:pt-3 md:pb-3">
       <div class="flex items-center justify-between gap-2">

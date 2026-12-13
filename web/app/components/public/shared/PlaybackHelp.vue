@@ -6,8 +6,8 @@ const touch = {
   actions: [
     { label: '双击画面', content: '暂停或继续播放。' },
     { label: '左右拖动', content: '预览进度，松开后跳转。' },
-    { label: '左侧上下滑', content: '调整画面亮度。' },
-    { label: '右侧上下滑', content: '调整音量。也可以用手机音量键。' },
+    { label: '全屏左侧上下滑', content: '调整画面亮度。' },
+    { label: '全屏右侧上下滑', content: '调整音量。也可以用手机音量键。' },
     { label: '全屏与返回', content: '点「全屏观看」进入全屏，点左上角的返回键退出。' }
   ] as HelpAction[]
 };

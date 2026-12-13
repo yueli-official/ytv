@@ -1,89 +1,100 @@
+import type { InjectionKey } from 'vue';
 import { readSelectedSources, writeSelectedSources } from "~/utils/search-preferences";
 
+const preferenceKey: InjectionKey<ReturnType<typeof createPreferences>> = Symbol('ytv-source-preferences');
+
+export function provideViewerSourcePreferences() {
+  const preferences = createPreferences();
+  provide(preferenceKey, preferences);
+  return preferences;
+}
+
 export function useViewerSourcePreferences() {
+  const preferences = inject(preferenceKey);
+  if (!preferences) throw new Error('Public layout is required');
+  return preferences;
+}
+
+function createPreferences() {
   const api = useYtvApi();
   const { user } = useAuth();
-  const selected = useState<string[]>("ytv-selected-source-keys", () => []);
-  const revision = useState<number>("ytv-source-preference-revision", () => 0);
-  const syncedUser = useState<string>("ytv-source-preference-user", () => "");
-  const ready = useState<boolean>("ytv-source-preference-ready", () => false);
-  const saving = ref(false);
   const { data, status, error } = useAsyncData("ytv-public-sources", () => api.publicSources());
   const sources = computed(() => data.value?.sources || []);
-  const availableKeys = computed(() => sources.value.map((source) => source.key));
+  const available = computed(() => sources.value.map(source => source.key));
   const userKey = computed(() => user.value?.userKey || user.value?.sub || "");
+  const selected = ref<string[]>([]);
+  const ready = ref(false);
+  const saving = ref(false);
+  const synced = ref(false);
+  const reload = ref(0);
+  const needsSync = computed(() => Boolean(userKey.value) && !synced.value);
+  let revision = 0;
 
-  function normalize(values: string[]) {
-    const available = new Set(availableKeys.value);
-    const result = [...new Set(values)].filter((key) => available.has(key));
-    return result.length ? result : availableKeys.value.slice(0, 1);
+  function apply(keys: string[], values: string[], version?: number) {
+    const chosen = new Set(values);
+    const active = keys.filter(key => chosen.has(key));
+    selected.value = active.length ? active : keys.slice(0, 1);
+    revision = version ?? 0;
+    synced.value = version !== undefined;
+    ready.value = true;
   }
 
-  async function load() {
-    const keys = availableKeys.value;
-    if (!import.meta.client || !keys.length) return;
-    const local = normalize(readSelectedSources(keys));
-    if (!userKey.value) {
-      selected.value = local;
-      revision.value = 0;
-      syncedUser.value = "";
-      ready.value = true;
-      return;
-    }
-    if (syncedUser.value === userKey.value && ready.value) {
-      selected.value = normalize(selected.value);
-      return;
-    }
+  // A review refresh changes source totals, not the viewer's preferences.
+  const catalog = computed(() => JSON.stringify(available.value.slice().sort()));
+  watch([catalog, userKey, reload], async (_, __, onCleanup) => {
+    let cancelled = false;
+    onCleanup(() => { cancelled = true; });
     ready.value = false;
-    try {
-      const response = await api.sourcePreference();
-      revision.value = response.preference.revision;
-      if (response.preference.exists) {
-        const disabled = new Set(response.preference.disabledSourceKeys);
-        selected.value = normalize(keys.filter((key) => !disabled.has(key)));
-      } else {
-        selected.value = local;
-        const saved = await api.saveSourcePreference(keys.filter((key) => !selected.value.includes(key)), 0);
-        revision.value = saved.preference.revision;
-      }
-      writeSelectedSources(selected.value, keys);
-      syncedUser.value = userKey.value;
-      ready.value = true;
-    } catch {
-      selected.value = local;
-      ready.value = true;
+    synced.value = false;
+    const keys = available.value;
+    if (!keys.length) return;
+    const local = readSelectedSources(keys);
+    if (!userKey.value) {
+      apply(keys, local);
+      return;
     }
-  }
+    try {
+      let { preference } = await api.sourcePreference();
+      if (cancelled) return;
+      if (!preference.exists) {
+        const disabled = keys.filter(key => !local.includes(key));
+        ({ preference } = await api.saveSourcePreference(local.length ? disabled : keys.slice(1), 0));
+        if (cancelled) return;
+      }
+      const disabled = new Set(preference.disabledSourceKeys);
+      apply(keys, keys.filter(key => !disabled.has(key)), preference.revision);
+      writeSelectedSources(selected.value, keys);
+    } catch {
+      if (!cancelled) apply(keys, local);
+    }
+  }, { immediate: true });
 
   async function persist(values: string[]) {
-    const keys = availableKeys.value;
-    selected.value = normalize(values);
-    writeSelectedSources(selected.value, keys);
-    if (!userKey.value) return;
+    const keys = available.value;
+    const current = keys.filter(key => values.includes(key));
+    const account = userKey.value;
+    const before = catalog.value;
+    if (!ready.value || saving.value || !current.length) return false;
     saving.value = true;
     try {
-      const response = await api.saveSourcePreference(keys.filter((key) => !selected.value.includes(key)), revision.value);
-      revision.value = response.preference.revision;
-      syncedUser.value = userKey.value;
-    } catch {
-      syncedUser.value = "";
-      await load();
+      if (account) {
+        const response = await api.saveSourcePreference(keys.filter(key => !current.includes(key)), revision);
+        if (account !== userKey.value || before !== catalog.value) return false;
+        apply(keys, current, response.preference.revision);
+        writeSelectedSources(current, keys);
+      } else {
+        if (!writeSelectedSources(current, keys)) return false;
+        apply(keys, current);
+      }
+      return true;
+    } catch (cause) {
+      if (account && account === userKey.value) synced.value = false;
+      throw cause;
     } finally {
       saving.value = false;
     }
   }
 
-  function toggle(key: string) {
-    if (selected.value.includes(key) && selected.value.length === 1) return;
-    void persist(selected.value.includes(key) ? selected.value.filter((item) => item !== key) : [...selected.value, key]);
-  }
-  function enableSources(keys: string[]) {
-    const enabled = new Set([...selected.value, ...keys]);
-    void persist(availableKeys.value.filter(key => enabled.has(key)));
-  }
-
-  onMounted(() => void load());
-  watch([availableKeys, userKey], () => void load(), { flush: "post" });
-
-  return { sources, selected, ready, status, error, saving, synced: computed(() => Boolean(userKey.value) && syncedUser.value === userKey.value), toggle, enableSources };
+  return { sources, selected, ready, status, error, saving, synced, needsSync, persist,
+    reloadPreferences: () => { reload.value++; } };
 }

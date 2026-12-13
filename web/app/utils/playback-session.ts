@@ -9,18 +9,23 @@ export interface PlaybackSelection {
   titleName: string;
   episodeTitle: string;
 }
-export type PlaybackState = "idle" | "resolving" | "loading" | "ready" | "playing" | "paused" | "buffering" | "ended" | "error";
+export type PlaybackState = "idle" | "resolving" | "loading" | "ready" | "playing" | "paused" | "buffering" | "prebuffering" | "ended" | "error";
 export interface PlaybackSnapshot { state: PlaybackState; message: string }
 export interface PlaybackMedia extends EventTarget {
   currentTime: number;
   duration: number;
   seekable: TimeRanges;
+  readonly seeking?: boolean;
   paused: boolean;
   ended: boolean;
   play(): Promise<void>;
   pause(): void;
 }
-export interface PlaybackMount { media: PlaybackMedia; destroy(): void }
+export interface PlaybackMount {
+  media: PlaybackMedia;
+  prebuffer?(reason: "start" | "stall", resume: () => void): (() => void) | undefined;
+  destroy(): void;
+}
 interface Options {
  describeError?(cause: unknown): string;
   resolve(selection: PlaybackSelection): Promise<PlaybackManifest>;
@@ -45,6 +50,26 @@ export function createPlaybackSession(options: Options) {
   let metadataReady = false;
   let restorePending = false;
   let autoplayPending = false;
+  let firstPlay = true;
+  let cancelBuffer: (() => void) | undefined;
+  let stallTimer: ReturnType<typeof setTimeout> | undefined;
+  function clearBuffer() {
+    clearTimeout(stallTimer);
+    cancelBuffer?.();
+    cancelBuffer = undefined;
+  }
+  function prebuffer(reason: "start" | "stall") {
+    firstPlay = false;
+    const cancel = active?.prebuffer?.(reason, () => {
+      if (cancelBuffer === cancel) void play();
+    });
+    if (!cancel) return false;
+    cancelBuffer = cancel;
+    autoplayPending = false;
+    state("prebuffering", "正在缓冲");
+    if (active && !active.media.paused) active.media.pause();
+    return true;
+  }
   async function accountProgress(next: PlaybackSelection) {
     if (!options.loadProgress) return undefined;
     let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -79,6 +104,8 @@ export function createPlaybackSession(options: Options) {
     options.onProgress(record);
   }
   function release() {
+    clearBuffer();
+    firstPlay = true;
     save();
     removeListeners();
     removeListeners = () => {};
@@ -90,10 +117,19 @@ export function createPlaybackSession(options: Options) {
   }
   async function play() {
     autoplayPending = false;
+    clearBuffer();
+    if (firstPlay && active && prebuffer("start")) return;
     const request = generation;
     try { await active?.media.play(); } catch {
-      if (request === generation) state("ready", "请再次点击播放");
+      if (request === generation && !cancelBuffer) state("ready", "请再次点击播放");
     }
+  }
+  function pause() {
+    autoplayPending = false;
+    // An internal pause has no second native pause event when cancelled.
+    if (cancelBuffer) state("paused");
+    clearBuffer();
+    active?.media.pause();
   }
   async function open(next: PlaybackSelection, { autoplay = false } = {}) {
     if (disposed) return;
@@ -131,16 +167,47 @@ export function createPlaybackSession(options: Options) {
       };
       listen("loadedmetadata", () => { metadataReady = true; restore(); state("ready"); });
       listen("canplay", () => {
+        if (cancelBuffer) return;
         restore();
         state(media.paused ? "ready" : "playing");
         if (autoplayPending && media.paused) void play();
       });
-      listen("playing", () => { autoplayPending = false; restore(); restorePending = false; restored = true; state("playing"); if (!started) { started = true; options.onStarted({ ...next }); } });
-      listen("pause", () => { if (!media.ended) { state("paused"); save(); } });
-      listen("waiting", () => state("buffering", "正在缓冲"));
-      listen("seeked", () => { state(media.paused ? "paused" : "playing"); save(); });
-      listen("ended", () => { state("ended"); save(); options.onEnded(); });
-      listen("error", () => { save(); state("error", "这条线路暂时无法播放，可以重新连接或选择其他线路。"); });
+      // A new play request from the skin or a gesture overrides a pending wait.
+      listen("play", clearBuffer);
+      listen("playing", () => {
+        if (cancelBuffer || media.paused) return;
+        // Native controls bypass play(). Pausing before "playing" rejects their
+        // pending HTMLMediaElement.play() promise with AbortError.
+        if (firstPlay && prebuffer("start")) return;
+        clearTimeout(stallTimer);
+        autoplayPending = false;
+        restore();
+        restorePending = false;
+        restored = true;
+        state("playing");
+        if (!started) { started = true; options.onStarted({ ...next }); }
+      });
+      listen("pause", () => {
+        clearTimeout(stallTimer);
+        if (!cancelBuffer && !media.ended && media.paused) { state("paused"); save(); }
+      });
+      listen("waiting", () => {
+        if (cancelBuffer || media.paused) return;
+        state("buffering", "正在缓冲");
+        // Ignore brief decoder transitions and the initial timestamp adjustment.
+        if (!started || !active?.prebuffer || media.seeking || media.currentTime < 0.5) return;
+        clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          if (!media.paused && !media.ended) prebuffer("stall");
+        }, 250);
+      });
+      listen("seeking", () => {
+        clearTimeout(stallTimer);
+        if (cancelBuffer) void play();
+      });
+      listen("seeked", () => { if (!cancelBuffer) { state(media.paused ? "paused" : "playing"); save(); } });
+      listen("ended", () => { clearBuffer(); state("ended"); save(); options.onEnded(); });
+      listen("error", () => { clearBuffer(); save(); state("error", "这条线路暂时无法播放，可以重新连接或选择其他线路。"); });
       removeListeners = () => listeners.forEach(([name, handler]) => media.removeEventListener(name, handler));
       state("loading", "正在载入影片");
     } catch (cause) {
@@ -151,7 +218,7 @@ export function createPlaybackSession(options: Options) {
     open,
     async retry() { if (selection) await open(selection, { autoplay: autoplayPending }); },
     play,
-    pause() { autoplayPending = false; active?.media.pause(); },
+    pause,
     seek(seconds: number) { if (active && Number.isFinite(seconds)) active.media.currentTime = Math.max(0, Math.min(seconds, active.media.duration || 0)); },
     save,
     dispose() { if (disposed) return; generation++; release(); disposed = true; }

@@ -15,7 +15,7 @@ function readList(key: string): string[] | null {
 }
 
 function writeList(key: string, values: string[]) {
-  try { localStorage.setItem(key, JSON.stringify(values)); } catch { /* Search remains usable with unavailable storage. */ }
+  try { localStorage.setItem(key, JSON.stringify(values)); return true; } catch { return false; }
 }
 
 export function readSearchHistory() {
@@ -41,5 +41,5 @@ export function readSelectedSources(availableKeys: string[]) {
 
 export function writeSelectedSources(values: string[], availableKeys: string[]) {
 	const selected = new Set(values);
-	writeList(disabledSourceKey, availableKeys.filter((key) => !selected.has(key)));
+	return writeList(disabledSourceKey, availableKeys.filter((key) => !selected.has(key)));
 }

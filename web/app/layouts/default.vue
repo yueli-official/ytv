@@ -8,7 +8,12 @@ import { pageWidth } from '~/styles/public';
 
 const route = useRoute();
 useWatchlist().listen();
-const { mobile } = usePublicLayout();
+const { mobile } = providePublicLayout();
+const { saving } = provideViewerSourcePreferences();
+const main = useTemplateRef<HTMLElement>('main');
+watch(() => route.fullPath, () => {
+  if (mobile.value && !route.hash) main.value?.scrollTo({ top: 0 });
+}, { flush: 'post' });
 const immersive = computed(() => route.path.startsWith('/watch/') || route.path.startsWith('/title/'));
 const sourceSettingsOpen = useState('ytv-source-settings-open', () => false);
 const api = useYtvApi();
@@ -24,14 +29,15 @@ const accountActions: readonly AccountMenuAction[] = [
 </script>
 
 <template>
-  <div class="ytv-public [--ytv-header:60px] md:[--ytv-header:76px] flex min-h-dvh flex-col bg-(--ytv-canvas) font-sans text-[15px] leading-relaxed text-default antialiased">
+  <div :class="mobile && 'h-dvh overflow-clip'" class="ytv-public [--ytv-header:60px] md:[--ytv-header:76px] flex min-h-dvh flex-col bg-(--ytv-canvas) font-sans text-[15px] leading-relaxed text-default antialiased">
     <a href="#page-content" class="fixed top-2 left-4 z-100 not-focus:sr-only rounded-lg bg-(--ytv-accent) px-3 py-2 text-(--ytv-on-accent)">跳到内容</a>
-    <main id="main-content" class="min-w-0 flex-1">
+    <main ref="main" id="main-content" class="min-h-0 min-w-0 flex-1"
+      :class="[mobile && 'overflow-y-auto', !immersive && (mobile ? 'pb-9' : 'pb-14')]">
       <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" :account-actions="accountActions" />
       <MobileHeader v-else-if="!immersive && !['/me', '/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
       <div id="page-content" tabindex="-1"><slot /></div>
     </main>
-    <MobileNavigation v-if="mobile && !immersive" />
+    <MobileNavigation v-if="mobile" />
     <footer v-if="!mobile" :class="pageWidth" class="flex items-center justify-between gap-4 border-t border-(--ytv-line) py-6 text-[13px] text-muted">
       <NuxtLink to="/" class="font-bold tracking-tight hover:text-highlighted">{{ siteName }}</NuxtLink>
       <div class="flex items-center gap-6">
@@ -39,7 +45,7 @@ const accountActions: readonly AccountMenuAction[] = [
         <button @click="sourceSettingsOpen = true" class="hover:text-highlighted">选择来源</button>
       </div>
     </footer>
-    <component :is="mobile ? USlideover : UModal" v-model:open="sourceSettingsOpen" v-bind="mobile ? { side: 'bottom' as const } : {}"
+    <component :is="mobile ? USlideover : UModal" :open="sourceSettingsOpen" :dismissible="!saving" :close="!saving" @update:open="!saving && (sourceSettingsOpen = $event)" v-bind="mobile ? { side: 'bottom' as const } : {}"
       title="来源设置" description="选择搜索时使用的片源。"
       :ui="{
         overlay: 'bg-black/55 backdrop-blur-sm',

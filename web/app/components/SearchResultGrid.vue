@@ -4,9 +4,8 @@ import type { SearchNavigation } from '~/composables/useSearchReturn';
 import { releaseGroups } from '~/utils/title-releases';
 import type { SearchGroup } from "~/types/ytv";
 
-const api = useYtvApi();
-const { data: sourceMetadata } = useAsyncData("ytv-public-sources", () => api.publicSources());
-const sourceDetails = computed(() => new Map(sourceMetadata.value?.sources.map(source => [source.key, source]) || []));
+const { sources } = useViewerSourcePreferences();
+const sourceDetails = computed(() => new Map(sources.value.map(source => [source.key, source])));
 
 const props = defineProps<{ groups: SearchGroup[]; search?: SearchNavigation; compact?: boolean }>();
 const selectedYear = ref(new Map<string, string>());

@@ -46,9 +46,33 @@
   .ytv-public :where(*)::selection { background: var(--ytv-accent); color: var(--ytv-on-accent); }
 }
 
-/* Match usePublicLayout before hydration, including landscape phones. */
-@media (max-width: 767px), (pointer: coarse) and (max-height: 767px) and (max-width: 1024px) {
-  .ytv-surface[data-ready=false] { visibility: hidden; }
-  .ytv-public [data-mobile-bottom-nav] { display: flex; flex-direction: column; padding-bottom: env(safe-area-inset-bottom); }
-  .ytv-public [data-mobile-bottom-spacer] { display: block; height: calc(49px + env(safe-area-inset-bottom)); }
+/* MobileBottomNav owns the safe-area padding. Keep its portal offset in
+   sync with the row height while the dock itself occupies a flex row. */
+:root:has(.ytv-public [data-mobile-bottom-nav]) {
+  --ytv-dock-row: 66px;
+  --yueli-mobile-bottom-space: calc(var(--ytv-dock-row) + 1px + env(safe-area-inset-bottom, 0px));
+  @media (orientation: landscape) and (max-height: 540px) {
+    --ytv-dock-row: 48px;
+  }
+}
+#main-content ~ [data-mobile-bottom-spacer] { display: none; }
+#main-content ~ [data-mobile-bottom-nav] {
+  position: relative;
+  display: block;
+  flex: none;
+  visibility: visible;
+  background: #121318;
+  border-color: rgb(204 224 239 / 10%);
+
+  > div { height: var(--ytv-dock-row); }
+  a {
+    gap: 5px;
+    line-height: 16px;
+    letter-spacing: .04em;
+    @media (orientation: landscape) and (max-height: 540px) {
+      flex-direction: row;
+      gap: 4px;
+    }
+  }
+  a [aria-hidden="true"]:first-child { width: 22px; height: 22px; }
 }

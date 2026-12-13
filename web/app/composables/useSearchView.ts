@@ -39,6 +39,11 @@ const pageLink = (value: number) => ({
 function searchAll() {
   return router.push({ ...pageLink(1), state: { ytvAll: true }, force: true });
 }
+watch(selected, (_, previous) => {
+  if (previous.length && all.value) {
+    void router.replace({ ...pageLink(1), state: { ytvAll: false }, force: true });
+  }
+});
 watch(query, (value) => {
   if (import.meta.client && value) rememberSearch(value);
 }, { immediate: true });

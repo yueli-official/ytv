@@ -9,6 +9,9 @@ type Cached = { url: string; data: string | ArrayBuffer; bytes: number; latency:
 const maxBytes = 12 * 1024 * 1024;
 const lifetime = 120_000;
 const playlistType = "application/vnd.apple.mpegurl";
+// hls.js can otherwise fill up to ten minutes for low advertised bitrates.
+// Keep a stable engine identity for reconnecting to the same playlist.
+const playbackEngine = { hlsJs: { maxMaxBufferLength: 60 } };
 
 function requestKey(context: Load[0]) {
   return JSON.stringify([context.url, context.responseType, context.rangeStart, context.rangeEnd, context.headers]);
@@ -132,7 +135,9 @@ function prepareSource(manifest: PlaybackManifest) {
       finish();
       const source: HlsSource = {
         src, type: playlistType, ...(blob && { preferPlayback: "mse" }),
-        ...(cache.size && { engine: { hlsJs: { loader: replayLoader(cache) } } })
+        engine: cache.size
+          ? { hlsJs: { ...playbackEngine.hlsJs, loader: replayLoader(cache) } }
+          : playbackEngine
       };
       // Drop unselected variants and skipped fragments when resuming mid-episode.
       if (cache.size) timer = setTimeout(() => cache.clear(), 15_000);

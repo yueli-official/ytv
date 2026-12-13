@@ -126,8 +126,10 @@ export function bindPlayerGestures(surface: HTMLElement, media: GestureMedia, on
       if (Math.abs(dx) >= dragThreshold && Math.abs(dx) >= Math.abs(dy) * 1.3) {
         if (!Number.isFinite(pointer.duration) || pointer.duration <= 0 || !Number.isFinite(pointer.time)) { finish(false, event); return; }
         pointer.mode = 'seek';
-      } else if (Math.abs(dy) >= dragThreshold && Math.abs(dy) >= Math.abs(dx) * 1.3) pointer.mode = pointer.left ? 'brightness' : 'volume';
-      else return;
+      } else if (Math.abs(dy) >= dragThreshold && Math.abs(dy) >= Math.abs(dx) * 1.3) {
+        if (!document.fullscreenElement) { finish(); return; }
+        pointer.mode = pointer.left ? 'brightness' : 'volume';
+      } else return;
       capturePointer();
     }
     event.preventDefault();

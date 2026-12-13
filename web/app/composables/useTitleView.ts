@@ -82,9 +82,11 @@ export function useTitleView() {
 
   onMounted(() => {
     watch(data, (title, _, onCleanup) => {
-      if (!title) return;
-      onCleanup(watchTitle.share(title));
-      void readHistory();
+      if (title) onCleanup(watchTitle.share(title));
+    }, { immediate: true });
+    // A direct visit can resolve the title before the viewer session.
+    watch([data, loggedIn], ([title]) => {
+      if (title) void readHistory();
     }, { immediate: true });
   });
   onBeforeUnmount(() => { historyRequest++; });

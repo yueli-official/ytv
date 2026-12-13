@@ -2,7 +2,7 @@
 import type { SearchCandidate, SearchGroup } from '~/types/ytv';
 import { sameRelease } from '~/utils/title-releases';
 import { cachedPage, searchCacheKey } from '~/utils/search-cache';
-import { episodeNumber, isSingleFeature, watchPath } from '~/utils/title-lines';
+import { episodeNumber, matchingEpisode, isSingleFeature, watchPath } from '~/utils/title-lines';
 import { ytvFailureMessage } from '~/utils/ytv-failure';
 
 const props = defineProps<{ title: SearchCandidate; episode?: string; episodeCount: number }>();
@@ -35,6 +35,10 @@ async function compare() {
   try {
     const result = await cachedPage(searchCacheKey(query, keys), page, () => api.search(query, page, keys));
     // The backend groups by title. Years can differ even inside a group.
+    if (!result.succeeded && result.attempted) {
+      failed.value = '所有来源暂时不可用';
+      return;
+    }
     const match = result.groups.find(row => row.candidates.some(isCurrent));
     group.value = match && {
       ...match,
@@ -62,12 +66,12 @@ async function openEpisode(item: SearchCandidate) {
   try {
     const title = await api.title(item.sourceKey, item.externalId);
     if (disposed) return;
-    const matches = title.episodes.filter(episode => Number(episodeNumber(episode.title)) === Number(number.value));
-    if (!sameRelease(props.title, title.title) || isSingleFeature(title) || title.episodes.length !== props.episodeCount || matches.length !== 1 || !matches[0]) {
+    const match = matchingEpisode(title.episodes, props.episode!);
+    if (!sameRelease(props.title, title.title) || isSingleFeature(title) || title.episodes.length !== props.episodeCount || !match) {
       issue.value = item.sourceName + ' 无法确认同一集，请点片源名核对版本。';
       return;
     }
-    await watchTitle.open(title, withSearch(watchPath(item.sourceKey, item.externalId, matches[0].key)));
+    await watchTitle.open(title, withSearch(watchPath(item.sourceKey, item.externalId, match.key)));
   } catch (e) {
     issue.value = ytvFailureMessage(e, '未能打开这一集，请重试。');
   } finally {
@@ -87,7 +91,9 @@ async function openEpisode(item: SearchCandidate) {
       <USkeleton v-for="i in 3" :key="i" class="h-12 rounded-md bg-(--ytv-ink)/5" />
     </div>
     <div v-else class="min-h-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
-      <p v-if="incomplete" class="mb-2 text-[13px] text-muted">部分来源暂时不可用</p>
+      <p v-if="incomplete" class="mb-2 flex items-center gap-3 text-[13px] text-muted">部分来源暂时不可用
+        <button type="button" class="min-h-10 text-primary" @click="compare">重试</button>
+      </p>
       <template v-if="group?.candidates.length">
         <SourceCandidates :group="group" :sources="metadata" :title-link="titleLink">
           <template v-if="number" #action="{ candidate }">
@@ -102,7 +108,7 @@ async function openEpisode(item: SearchCandidate) {
           </template>
         </SourceCandidates>
       </template>
-      <p v-else class="py-6 text-sm text-toned">未找到能确认是同一版本的其他片源</p>
+      <p v-else-if="!incomplete" class="py-6 text-sm text-toned">未找到能确认是同一版本的其他片源</p>
     </div>
     <p v-if="issue" role="alert" class="mt-2 text-[13px] text-primary">{{ issue }}</p>
     <div class="mt-2 flex flex-wrap items-center justify-between gap-1 border-t border-(--ytv-line) pt-3 pb-4 text-[13px]">

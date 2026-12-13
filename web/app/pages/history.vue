@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { contentWidth, pageTitle, progressTrack, subtleAction } from '~/styles/public';
 
-const { mobile, ready } = usePublicLayout();
+const { mobile } = usePublicLayout();
 const view = useHistoryView();
 const { loggedIn, items, groups, filter, completion, error, pending } = toRefs(view);
 const states = ['全部', '未看完', '已看完'] as const;
@@ -10,7 +10,7 @@ const busy = useMinimumLoading(computed(() => loggedIn.value && pending.value &&
 </script>
 
 <template>
-  <div :class="contentWidth" class="ytv-surface pt-6 pb-10 md:pt-10 md:pb-16" :data-ready="ready" :data-mobile-page="mobile ? 'history' : undefined">
+  <div :class="contentWidth" class="pt-6 md:pt-10" :data-mobile-page="mobile ? 'history' : undefined">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h1 :class="pageTitle">播放历史</h1>
       <div v-if="items.length" class="relative flex h-11 w-full items-center rounded-full border border-(--ytv-ink)/10 bg-muted pr-3.5 focus-within:border-primary/60 md:w-72">
