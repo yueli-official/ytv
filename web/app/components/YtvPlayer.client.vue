@@ -25,43 +25,50 @@ import { bindPlayerPicture, defaultPlayerSettings, playerSettingsKey, readPlayer
 import { audioBalanceTarget, createAudioBalance, type AudioBalanceMode } from '~/utils/audio-balance';
 
 const props = withDefaults(defineProps<{ dock?: string; noticeInView: boolean; sourceKey: string; externalId: string; episodeKey: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; playlistLineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
-const emit = defineEmits<{ docked: [visible: boolean]; ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; closePlaylist: []; lights: [off: boolean] }>();
+const emit = defineEmits<{ capture: [active: boolean]; docked: [visible: boolean]; ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; closePlaylist: []; lights: [off: boolean] }>();
 const { mobile, narrowPlayer } = usePublicLayout();
 const settings = ref(defaultPlayerSettings());
 const storageError = ref('');
 const sections = {
-  ads: { title: '广告处理', icon: 'i-tabler-ad-off' },
+  playback: { title: '播放设置', icon: 'i-tabler-player-play' },
   picture: { title: '画面设置', icon: 'i-tabler-photo' },
-  audio: { title: '声音设置', icon: 'i-tabler-volume' },
-  playback: { title: '播放设置', icon: 'i-tabler-player-play' }
+  audio: { title: '声音设置', icon: 'i-tabler-volume' }
 } as const;
-type Panel = keyof typeof sections | 'episodes';
+const shortcuts = {
+  playback: sections.playback,
+  ads: { title: '广告处理', icon: 'i-tabler-ad-off' }
+} as const;
+type Panel = keyof typeof sections | 'episodes' | 'ads';
 const panelOpen = ref(false), panelMode = ref<Panel>('ads');
 const fullscreenActive = ref(false);
-// Only reserve a side column while a panel is open.
-// Keeping the player mounted lets picture and audio changes preview immediately.
-const docked = computed(() => !!props.dock && !fullscreenActive.value && panelMode.value !== 'episodes');
+const generalSettings = computed(() => panelMode.value !== 'episodes' && panelMode.value !== 'ads');
+const floating = computed(() => generalSettings.value && !narrowPlayer.value);
+const docked = computed(() => !!props.dock && !fullscreenActive.value && panelMode.value === 'ads');
 const dockEvents = {
-  onInteractOutside(event: Event) {
-    // Closing on pointerdown can move the toolbar away before it receives the click.
-    if (event.target instanceof Element && event.target.closest('[data-watch-actions]')) event.preventDefault();
-  },
+  // Interacting with the video must not dismiss the adjacent controls.
+  onInteractOutside(event: Event) { event.preventDefault(); },
 };
 const settingsSheet = computed(() => panelMode.value !== 'episodes' && narrowPlayer.value && !fullscreenActive.value);
-watch(() => docked.value && panelOpen.value, visible => emit('docked', visible));
-const panelTitle = computed(() => panelMode.value === 'episodes' ? '选集' : sections[panelMode.value].title);
+const panelTitle = computed(() => panelMode.value === 'episodes' ? '选集' : panelMode.value === 'ads' ? shortcuts.ads.title : sections.playback.title);
 const panelUI = computed(() => ({
   overlay: settingsSheet.value ? 'fixed inset-0 bg-black/60' : 'absolute inset-0 bg-black/25',
   content: [
     'ytv-public ytv-media divide-y-0 bg-muted text-default',
     docked.value ? 'absolute inset-0 size-full max-h-full max-w-none rounded-none ring-0 shadow-none' :
-    settingsSheet.value ? 'fixed inset-x-0 bottom-0 mx-auto h-auto max-h-[88dvh] w-full max-w-lg rounded-t-2xl pb-[env(safe-area-inset-bottom)]' :
+    floating.value ? 'absolute inset-auto right-3 bottom-[4.25rem] h-72 max-h-[calc(100%-5rem)] w-[min(340px,calc(100%-1.5rem))] rounded-xl border border-white/10 shadow-2xl' :
+    settingsSheet.value ? 'fixed inset-x-0 bottom-0 mx-auto max-h-[88dvh] w-full max-w-lg rounded-t-2xl pb-[env(safe-area-inset-bottom)]' :
     'absolute inset-y-0 right-0 h-full max-h-full rounded-none border-l border-white/10 shadow-2xl',
-    !docked.value && !settingsSheet.value && (panelMode.value === 'episodes' ? 'w-[min(20rem,88%)]' : 'w-[min(23rem,92%)]')
+    settingsSheet.value && (generalSettings.value ? 'h-80' : 'h-auto'),
+    !docked.value && !floating.value && !settingsSheet.value && (panelMode.value === 'episodes' ? 'w-[min(20rem,88%)]' : 'w-[min(23rem,92%)]')
   ].filter(Boolean).join(' '),
-  header: 'min-h-0 shrink-0 gap-2 px-5 pt-4 pb-2 sm:px-5 sm:pt-4 sm:pb-2',
+  wrapper: generalSettings.value ? 'sr-only' : '',
+  header: generalSettings.value
+    ? 'min-h-0 shrink-0 gap-2 px-4 py-2 sm:px-4 sm:py-2'
+    : 'min-h-0 shrink-0 gap-2 px-5 pt-4 pb-2 sm:px-5 sm:pt-4 sm:pb-2',
   title: 'flex items-center gap-2 font-(family-name:--ytv-display) text-[20px] font-black text-highlighted',
-  body: 'min-h-0 overflow-y-auto overscroll-contain px-5 pt-0 pb-5 sm:px-5 sm:pt-0 sm:pb-5'
+  body: generalSettings.value
+    ? 'min-h-0 overflow-y-auto overscroll-contain px-4 pt-0 pb-2 sm:px-4 sm:pt-0 sm:pb-2'
+    : 'min-h-0 overflow-y-auto overscroll-contain px-5 pt-0 pb-5 sm:px-5 sm:pt-0 sm:pb-5'
 }));
 const rangeStart = ref(0);
 const line = computed({ get: () => props.playlistLineKey || '0', set: value => emit('line', value) });
@@ -91,6 +98,9 @@ const playbackKey = computed(() => JSON.stringify([props.sourceKey, props.extern
 const adSkip = useAdSkip(maskMedia, playbackKey);
 const { notice: adSkipNotice } = adSkip;
 const editor = shallowRef<{ frame: ReturnType<typeof adSkip.snapshot>; rule?: AdTemplate }>();
+const editorTarget = computed(() => fullscreenActive.value ? undefined : props.dock || (narrowPlayer.value ? '#ytv-watch-editor' : undefined));
+watch(() => docked.value && (panelOpen.value || !!editor.value), visible => emit('docked', visible));
+watch(() => !!editor.value, active => emit('capture', active));
 const inlineSkipSeconds = computed(() => {
   const notice = adSkipNotice.value;
   if (!notice || !props.noticeInView || fullscreenActive.value || settings.value.lightsOff || panelOpen.value || editor.value) return 0;
@@ -108,10 +118,6 @@ function finishCapture(saved: boolean) {
   editor.value = undefined;
   if (saved) play();
   else openPanel('ads');
-}
-function openSettings() {
-  skin.value?.scrollIntoView({ block: 'nearest' });
-  openPanel('playback');
 }
 const maskKey = computed(() => 'ytv:masks:' + JSON.stringify([props.sourceKey, props.externalId, props.lineKey || '']));
 const masks = ref<MaskSettings>({ mode: 'off', boxes: [] });
@@ -174,7 +180,6 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined, panelTimer: ReturnType
 function saveSettings() { clearTimeout(saveTimer);try { localStorage.setItem(playerSettingsKey, JSON.stringify(settings.value));storageError.value = ''; } catch { storageError.value = '这次设置仅对当前播放有效。'; } }
 function openPanel(mode: Panel) { clearTimeout(panelTimer);panelTimer = setTimeout(() => { panelMode.value = mode;panelOpen.value = true; }, 0); }
 function openAds() {
-  skin.value?.scrollIntoView({ block: 'nearest' });
   openPanel('ads');
 }
 function switchEpisode(key: string) {
@@ -292,16 +297,6 @@ function updateFullscreen() {
   fullscreenActive.value = Boolean(document.fullscreenElement);
   if (!fullscreenActive.value && panelMode.value === 'episodes') panelOpen.value = false;
 }
-async function enterFullscreen() {
-  fullscreenMessage.value = "";
-  const store = player.value?.store;
-  if (!store || store.state.fullscreenAvailability !== "available") {
-    fullscreenMessage.value = "当前浏览器不支持全屏，可横放手机观看。";
-    return;
-  }
-  try { await store.requestFullscreen(); }
-  catch { fullscreenMessage.value = "未能进入全屏，请再点一次全屏观看。"; }
-}
 // Index the histories already used for resume, without another account request.
 const episodeProgress = shallowReactive(new Map<string, LocalPlaybackProgress>());
 function remember(record: LocalPlaybackProgress) {
@@ -310,7 +305,7 @@ function remember(record: LocalPlaybackProgress) {
   if (!previous || previous.updatedAt <= record.updatedAt) episodeProgress.set(record.episodeKey, record);
 }
 defineExpose({
-  enterFullscreen, play, openAds, openSettings, inlineSkipSeconds, episodeProgress, frameRatio,
+  play, openAds, inlineSkipSeconds, episodeProgress, frameRatio,
   closeSettings() { clearTimeout(panelTimer); panelOpen.value = false; },
   undoSkip,
   turnLightsOn: () => { settings.value.lightsOff = false; },
@@ -455,12 +450,12 @@ const episodeButton =
       <component :is="'ytv-video-player'" ref="player" orientation-lock-type="landscape" :poster="poster || undefined" class="block size-full">
         <ytv-video-skin ref="skin"
           class="block size-full select-none [-webkit-touch-callout:none] [--media-accent-color:var(--ui-primary)] [--media-accent-text-color:var(--ytv-on-accent)] [--media-object-fit:contain] [--media-border-radius:0] pointer-coarse:[--media-scale-unit:20px]"
-          :class="(fullscreenActive && !panelOpen) || editingMasks ? 'touch-none' : 'touch-pan-y'"
-          :data-recovering="snapshot.state === 'error' || undefined" :data-mobile="mobile || undefined" :data-editing-masks="editingMasks || undefined">
+          :class="editor ? 'touch-auto' : (fullscreenActive && !panelOpen) || editingMasks ? 'touch-none' : 'touch-pan-y'"
+          :data-recovering="snapshot.state === 'error' || undefined" :data-mobile="mobile || undefined" :data-editing="editingMasks || !!editor || undefined">
           <VideoMaskLayer v-if="maskMedia && (editingMasks || masks.mode !== 'off')" :key="JSON.stringify([maskKey, episodeKey])" slot="masks"
             :media="maskMedia" :settings="masks" :editing="editingMasks" :mirror="settings.mirror"
             @save="finishMasks" @cancel="finishMasks()" @unavailable="maskUnavailable = $event" />
-          <component :is="'media-menu-item'" v-for="(section, key) in sections" :key="key" slot="picture-settings"
+          <component :is="'media-menu-item'" v-for="(section, key) in shortcuts" :key="key" slot="picture-settings"
             class="flex min-h-9 cursor-pointer items-center gap-[7px] rounded-lg px-2 py-1.5 text-[13px] text-white hover:bg-white/15 focus-visible:bg-white/15 min-[641px]:min-h-10 min-[641px]:gap-2.5 min-[641px]:px-3 min-[641px]:py-2 min-[641px]:text-[14px]" @select="openPanel(key)">
             <UIcon :name="section.icon" class="size-5" />
             <span class="mr-auto">{{ section.title }}</span>
@@ -470,36 +465,40 @@ const episodeButton =
             <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
           </button>
           <button v-if="fullscreenActive && (episodes.length > 1 || lineOptions.length > 1)" slot="episodes-control" type="button" :class="episodeButton" aria-label="选集" @click="openEpisodes"><UIcon name="i-tabler-list" class="size-4" /><span>选集</span></button>
-          <div v-if="fullscreenActive && (mobile || snapshot.state === 'error')" class="pointer-events-none absolute top-[max(8px,env(safe-area-inset-top))] right-3 left-[max(8px,env(safe-area-inset-left))] z-25 flex items-center gap-2.5 text-[13px] text-white text-shadow-[0_1px_3px_black] [&>button]:pointer-events-auto [&>span]:truncate"><button type="button" class="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-black/60 p-1.5 font-sans text-[12px] leading-[1.4] font-medium whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="退出全屏" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
+          <div v-if="fullscreenActive && !editingMasks && !editor && !panelOpen && (mobile || snapshot.state === 'error')" slot="fullscreen-heading" class="pointer-events-none absolute top-[max(8px,env(safe-area-inset-top))] right-3 left-[max(8px,env(safe-area-inset-left))] z-25 flex items-center gap-2.5 text-[13px] text-white text-shadow-[0_1px_3px_black] [&>button]:pointer-events-auto [&>span]:truncate"><button type="button" class="inline-flex min-h-9 min-w-9 cursor-pointer items-center justify-center gap-1 rounded-md border-0 bg-black/60 p-1.5 font-sans text-[12px] leading-[1.4] font-medium whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" aria-label="退出全屏返回播放页" @click="exitFullscreen"><UIcon name="i-tabler-chevron-left" class="size-5" /></button><span>{{ title }} · {{ episodeLabel }}</span></div>
           <button v-if="enhancementAvailable" slot="enhancement" type="button" class="shrink-0 cursor-pointer rounded-md border-0 bg-black/65 p-1.5 font-sans text-[12px] leading-[1.4] font-medium whitespace-nowrap text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-pressed:not-data-[enhancement-state=unavailable]:text-primary" :aria-pressed="enhancementEnabled" :data-enhancement-state="enhancementState" :aria-label="enhancementState === 'unavailable' && enhancementEnabled ? '超分辨率暂不可用，查看原因' : enhancementLabel" @click.stop="activateEnhancement">{{ enhancementLabel }}</button>
           <div data-player-panels class="absolute inset-0 z-80" data-interactive :class="panelOpen && !docked ? 'pointer-events-auto' : 'pointer-events-none'" @keydown.stop>
-          <USlideover v-model:open="panelOpen" :key="docked ? 'dock' : settingsSheet ? 'sheet' : 'player'" :portal="docked ? dock : settingsSheet"
-            :content="docked ? dockEvents : undefined" :modal="!docked" :overlay="!docked" :transition="false" :close="false" :side="settingsSheet ? 'bottom' : 'right'" :title="panelTitle" :ui="panelUI">
-            <template #title>
-              <span v-if="panelMode !== 'episodes'" aria-hidden="true" class="h-4 w-1 -skew-x-12 bg-(--ytv-brand)" />
-              {{ panelTitle }}<span v-if="panelMode === 'episodes'" class="text-[12px] font-normal text-muted tabular-nums">{{ episodes.length }} 集</span>
-            </template>
-            <template #actions><button type="button" aria-label="关闭面板" class="ml-auto grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-white" @click="panelOpen = false"><UIcon name="i-tabler-x" class="size-5" /></button></template>
-            <template #body>
-              <div v-if="panelMode !== 'episodes'" class="sticky top-0 z-10 mb-5 flex gap-1 border-b border-(--ytv-line) bg-muted" role="group" aria-label="播放器设置">
-                <button v-for="(section, key) in sections" :key="key" type="button" class="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 border-transparent text-[13px] font-semibold text-muted transition-colors hover:text-white aria-pressed:border-(--ytv-brand) aria-pressed:text-white" :aria-label="section.title" :aria-pressed="panelMode === key" @click="panelMode = key">
-                  <UIcon :name="section.icon" class="size-[17px]" />{{ section.title.slice(0, 2) }}
+            <USlideover v-model:open="panelOpen" :key="docked ? 'dock' : settingsSheet ? 'sheet' : 'player'" :portal="docked ? dock : settingsSheet"
+              :content="docked ? dockEvents : undefined" :modal="!docked && !floating" :overlay="!docked && !floating" :transition="false" :close="false" :side="settingsSheet ? 'bottom' : 'right'" :title="panelTitle" :ui="panelUI">
+              <template #title>
+                <span v-if="panelMode !== 'episodes'" aria-hidden="true" class="h-4 w-1 -skew-x-12 bg-(--ytv-brand)" />
+                {{ panelTitle }}<span v-if="panelMode === 'episodes'" class="text-[12px] font-normal text-muted tabular-nums">{{ episodes.length }} 集</span>
+              </template>
+              <template #actions>
+                <div v-if="generalSettings" class="flex min-w-0 flex-1 gap-1 border-b border-(--ytv-line)" role="group" aria-label="播放器设置">
+                  <button v-for="(section, key) in sections" :key="key" type="button" class="flex min-h-11 min-w-0 flex-1 items-center justify-center gap-1.5 border-b-2 border-transparent text-[13px] font-semibold text-muted transition-colors hover:text-white aria-pressed:border-(--ytv-brand) aria-pressed:text-white" :aria-label="section.title" :aria-pressed="panelMode === key" @click="panelMode = key">
+                    <UIcon :name="section.icon" class="size-[17px]" />{{ section.title.slice(0, 2) }}
+                  </button>
+                </div>
+                <button type="button" aria-label="关闭面板" class="ml-auto grid size-9 shrink-0 place-items-center rounded-full text-muted hover:bg-white/8 hover:text-white" @click="panelOpen = false">
+                  <UIcon name="i-tabler-x" class="size-5" />
                 </button>
-              </div>
-              <div v-if="adSkipNotice" role="status" class="mb-4 flex items-center justify-between rounded-lg bg-(--ytv-selected) px-3 py-2 text-[13px] text-white">
-                已跳过 {{ Math.round(adSkipNotice.after - adSkipNotice.before) }} 秒
-                <button type="button" class="min-h-7 cursor-pointer font-semibold text-primary" @click.stop="undoSkip">撤销</button>
-              </div>
-              <PlayerSettingsContent v-if="panelMode !== 'episodes'" :section="panelMode" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
-                :mask-mode="masks.mode" :mask-error="maskUnavailable ? '这条线路无法自动遮挡，请选「手动」框住广告。' : maskStorageError"
-                @mask="selectMasks" @edit-masks="editMasks">
-                <AdSkipSettings :key="playbackKey" :manager="adSkip" :playing="snapshot.state === 'playing'" @capture="startCapture" />
-              </PlayerSettingsContent>
-              <Playlist v-else-if="playlistTitle && playbackLink" contained :progress="episodeProgress" v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="episodes" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
-            </template>
-          </USlideover>
+              </template>
+              <template #body>
+                <div v-if="adSkipNotice" role="status" class="mb-4 flex items-center justify-between rounded-lg bg-(--ytv-selected) px-3 py-2 text-[13px] text-white">
+                  已跳过 {{ Math.round(adSkipNotice.after - adSkipNotice.before) }} 秒
+                  <button type="button" class="min-h-7 cursor-pointer font-semibold text-primary" @click.stop="undoSkip">撤销</button>
+                </div>
+                <PlayerSettingsContent v-if="panelMode !== 'episodes'" :section="panelMode" v-model="settings" :volume="volume" :volume-supported="volumeSupported" :audio-mode="audioMode" :audio-available="audioAvailable" :audio-busy="audioBusy" :audio-error="audioError" :storage-error="storageError" :pip-available="pipAvailable" @volume="setVolume" @audio="setAudioMode" @pip="enterPiP"
+                  :mask-mode="masks.mode" :mask-error="maskUnavailable ? '这条线路无法自动遮挡，请选「手动」框住广告。' : maskStorageError"
+                  @mask="selectMasks" @edit-masks="editMasks">
+                  <AdSkipSettings :key="playbackKey" :manager="adSkip" :playing="snapshot.state === 'playing'" @capture="startCapture" />
+                </PlayerSettingsContent>
+                <Playlist v-else-if="playlistTitle && playbackLink" contained :progress="episodeProgress" v-model:line="line" v-model:range="rangeStart" :title="playlistTitle" :movie="movie || false" :episodes="episodes" :line-options="lineOptions" :line-name="lineOptions.find(item => item.value === line)?.label" :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
+              </template>
+            </USlideover>
           </div>
-          <SkipFrameEditor v-if="editor" :manager="adSkip" :frame="editor.frame" :rule="editor.rule" @close="finishCapture" />
+          <SkipFrameEditor v-if="editor" :target="editorTarget" :docked="docked" :manager="adSkip" :frame="editor.frame" :rule="editor.rule" @close="finishCapture" />
           <div v-if="adSkipNotice && !inlineSkipSeconds && !panelOpen && !editor" data-interactive role="status" class="absolute bottom-14 left-3 z-45 flex items-center gap-3 rounded-lg bg-muted/95 px-3 py-[.35rem] text-sm text-white [&>button]:cursor-pointer [&>button]:p-1 [&>button]:text-primary" @keydown.stop>
             已跳过 {{ Math.round(adSkipNotice.after - adSkipNotice.before) }} 秒
             <button type="button" @click.stop="undoSkip">撤销</button>

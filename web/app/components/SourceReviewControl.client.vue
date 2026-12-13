@@ -86,14 +86,14 @@ async function submit() {
 </script>
 
 <template>
-  <section aria-label="评价当前来源" class="min-w-0 text-sm" :class="compact ? 'flex-1' : 'shrink-0'">
+  <section aria-label="评价当前来源" class="min-w-0 shrink-0 text-sm">
     <UPopover v-model:open="open" :portal="false" :dismissible="!saving"
       :content="{ side: compact ? 'bottom' : 'top', align: compact ? 'center' : 'start', collisionPadding: 12, sideOffset: 10 }"
       :ui="{ content: 'ytv-public z-50 max-h-[min(85dvh,var(--reka-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl bg-muted p-5 text-sm text-default shadow-2xl ring-white/10' }">
       <button type="button" aria-label="片源评价" :title="'评价 ' + sourceName"
         class="inline-flex items-center justify-center gap-1.5 font-medium text-toned hover:bg-white/6 hover:text-highlighted aria-expanded:text-primary"
-        :class="compact ? 'min-h-[60px] w-full flex-col rounded-xl text-xs' : 'h-10 rounded-lg px-2'">
-        <UIcon name="i-tabler-message-star" :class="compact ? 'size-[22px]' : 'size-[18px]'" />
+        :class="compact ? 'min-h-11 rounded-md text-sm' : 'h-10 rounded-lg px-2'">
+        <UIcon name="i-tabler-message-star" class="size-[18px]" />
         {{ compact ? '评价' : '片源评价' }}
         <span v-if="!compact && reviews?.total" class="text-[13px] text-muted tabular-nums">{{ reviews.total }} 人</span>
       </button>

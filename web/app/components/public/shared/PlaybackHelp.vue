@@ -8,7 +8,7 @@ const touch = {
     { label: '左右拖动', content: '预览进度，松开后跳转。' },
     { label: '全屏左侧上下滑', content: '调整画面亮度。' },
     { label: '全屏右侧上下滑', content: '调整音量。也可以用手机音量键。' },
-    { label: '全屏与返回', content: '点「全屏观看」进入全屏，点左上角的返回键退出。' }
+    { label: '全屏与返回', content: '点画面右下角的全屏键进入全屏。轻点画面可显示返回键和控制栏。' }
   ] as HelpAction[]
 };
 const keyboard = {
@@ -48,12 +48,12 @@ const helpActions =
     <section class="border-t border-(--ytv-line) pt-4.5 md:pt-5" aria-labelledby="help-settings-title">
       <h3 class="mb-3" id="help-settings-title"><UIcon name="i-tabler-settings" class="size-4 text-primary" />选集与设置</h3>
       <dl :class="helpActions">
-        <div><dt>选集</dt><dd>在画面下方选集。手机和全屏播放时，也可以点「选集」查看剧集和线路。</dd></div>
+        <div><dt>选集</dt><dd>电脑上可在右侧选集，切换宽屏后点画面下方的「选集」。手机上左右滑动切集栏，点「全部」查看分集。全屏时轻点画面再点「选集」。</dd></div>
         <div><dt>广告遮挡</dt><dd>在「广告处理」里选「广告遮挡」，自动模糊顶部横幅，或手动框选要遮挡的区域。</dd></div>
         <div><dt>广告跳过</dt><dd>在「广告处理」中截图，放大并框住固定标志，试播 1 秒检查效果。保存后对本浏览器的所有片源生效。漏跳时可重新框选或降低相似度。跳错时点「撤销」回到原处。</dd></div>
         <div><dt>画面设置</dt><dd>调整亮度、比例、镜像和关灯模式。填满画面可能裁切边缘。</dd></div>
         <div><dt>声音设置</dt><dd>声音忽大忽小时，可以打开「音量均衡」。换集后需要重新开启。</dd></div>
-        <div><dt>播放设置</dt><dd>选择一集播完后是自动播下一集、暂停，还是循环播放。</dd></div>
+        <div><dt>播放设置</dt><dd>点播放器内的齿轮，选择「播放设置」，可调整画面、声音和播完一集后的操作。</dd></div>
       </dl>
     </section>
     <section class="order-2 border-t border-(--ytv-line) pt-4.5 md:pt-5" aria-labelledby="help-questions-title">

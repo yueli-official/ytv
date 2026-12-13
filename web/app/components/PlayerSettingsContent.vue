@@ -18,7 +18,7 @@ function resetPicture() { Object.assign(settings.value, { brightness: 1, ratio: 
 const optionLabel =
   'flex cursor-pointer items-center justify-center rounded-md text-center text-[13px] text-toned ' +
   'hover:bg-white/8 hover:text-white peer-checked:bg-accented peer-checked:font-semibold ' +
-  'peer-checked:text-white peer-disabled:cursor-default peer-disabled:opacity-45 ' +
+  'peer-checked:text-primary peer-disabled:cursor-default peer-disabled:opacity-45 ' +
   'peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-white';
 
 const settingsMessage =
@@ -32,15 +32,15 @@ const settingsAction =
 const rangeControl =
   'col-span-full min-h-[30px] w-full cursor-pointer touch-pan-y accent-primary';
 
-const switchControl =
-  'ml-auto h-[21px] w-9 cursor-pointer appearance-none rounded-full bg-[#555660] p-[3px] after:block ' +
-  'after:size-[15px] after:rounded-full after:bg-white checked:bg-(--ytv-accent) checked:after:translate-x-[15px] ' +
-  'checked:after:bg-(--ytv-on-accent) focus-visible:outline-2 focus-visible:outline-offset-2 ' +
-  'focus-visible:outline-white';
+const pictureToggles = [
+  { key: 'fill', label: '填满画面', icon: 'i-tabler-maximize' },
+  { key: 'mirror', label: '水平镜像', icon: 'i-tabler-flip-horizontal' },
+  { key: 'lightsOff', label: '关灯模式', icon: 'i-tabler-moon' }
+] as const;
 </script>
 
 <template>
-  <div class="grid gap-5 text-[14px] leading-normal text-highlighted scheme-dark">
+  <div class="grid text-[14px] leading-normal text-highlighted scheme-dark" :class="section === 'picture' ? 'gap-2 pointer-coarse:gap-4' : 'gap-5'">
     <UTabs v-if="section === 'ads'" :items="adTabs" default-value="skip" variant="pill" :unmount-on-hide="false" aria-label="广告处理方式" :ui="{ list: 'rounded-lg bg-black/35 p-[3px]', indicator: 'rounded-md bg-accented', trigger: 'min-h-10 flex-1 justify-center text-[13px] data-[state=active]:text-white', content: 'pt-3' }">
       <template #mask>
         <div class="grid gap-5 text-[14px] leading-normal text-highlighted scheme-dark">
@@ -65,25 +65,31 @@ const switchControl =
     </UTabs>
 
     <template v-else-if="section === 'picture'">
-      <label class="grid grid-cols-[1fr_auto] items-center">
-        <span>画面亮度</span><output class="text-primary tabular-nums">{{ Math.round(settings.brightness * 100) }}%</output>
-        <input aria-label="画面亮度" type="range" :class="rangeControl" min="20" max="200" :value="settings.brightness * 100" @input="settings.brightness = Number(($event.target as HTMLInputElement).value) / 100" />
+      <label class="flex min-h-9 items-center gap-3">
+        <span class="shrink-0">亮度</span>
+        <input aria-label="画面亮度" type="range" class="min-w-0 flex-1" :class="rangeControl" min="20" max="200" :value="settings.brightness * 100" @input="settings.brightness = Number(($event.target as HTMLInputElement).value) / 100" />
+        <output class="w-11 shrink-0 text-right text-primary tabular-nums">{{ Math.round(settings.brightness * 100) }}%</output>
       </label>
-      <fieldset class="m-0 min-w-0 border-0 p-0">
-        <legend class="mb-2 font-medium">视频比例</legend>
-        <div class="flex gap-[3px] rounded-lg bg-black/30 p-[3px]">
+      <div role="radiogroup" aria-label="视频比例" class="flex min-w-0 items-center gap-3">
+        <span class="shrink-0">比例</span>
+        <div class="flex min-w-0 flex-1 gap-[3px] rounded-lg bg-black/30 p-[3px]">
           <label class="relative min-w-0 flex-1" v-for="option in ratios" :key="option.value">
             <input v-model="settings.ratio" type="radio" class="peer absolute size-px opacity-0" name="picture-ratio" :value="option.value" />
             <span class="min-h-9" :class="optionLabel">{{ option.label }}</span>
           </label>
         </div>
-      </fieldset>
-      <div class="grid border-y border-[#ffffff15] py-1">
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-maximize" />填满画面<input v-model="settings.fill" type="checkbox" :class="switchControl" role="switch" /></label>
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-flip-horizontal" />水平镜像<input v-model="settings.mirror" type="checkbox" :class="switchControl" role="switch" /></label>
-        <label class="flex min-h-11 cursor-pointer items-center gap-2.5 [&>span]:text-[19px] [&>span]:text-toned"><UIcon name="i-tabler-moon" />关灯模式<input v-model="settings.lightsOff" type="checkbox" :class="switchControl" role="switch" /></label>
       </div>
-      <button :class="settingsAction" type="button" @click="resetPicture"><UIcon name="i-tabler-restore" />还原画面</button>
+      <div class="grid grid-cols-3 gap-2">
+        <label v-for="option in pictureToggles" :key="option.key" class="relative min-w-0">
+          <input v-model="settings[option.key]" type="checkbox" class="peer absolute size-px opacity-0" role="switch" />
+          <span class="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-lg bg-white/5 text-[13px] text-toned hover:bg-white/10 peer-checked:bg-primary/15 peer-checked:text-primary peer-focus-visible:outline-2 peer-focus-visible:outline-white">
+            <UIcon :name="option.icon" class="size-[18px]" />{{ option.label }}
+          </span>
+        </label>
+      </div>
+      <button class="mx-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] text-toned hover:bg-white/8 hover:text-white" type="button" @click="resetPicture">
+        <UIcon name="i-tabler-restore" class="size-4" />还原画面
+      </button>
     </template>
 
     <template v-else-if="section === 'audio'">

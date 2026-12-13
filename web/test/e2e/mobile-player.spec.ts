@@ -20,11 +20,9 @@ async function openPlayer(page: Page, rejectLock = false) {
 }
 const calls = (page: Page) => page.evaluate(() => (window as unknown as { orientationCalls: string[] }).orientationCalls);
 
-test('fullscreen requests landscape and releases the lock on exit', async ({ page }, info) => {
+test('fullscreen requests landscape and releases the lock on exit', async ({ page }) => {
   await openPlayer(page);
-  const mobile = info.project.name === 'mobile';
-  if (mobile) await page.getByRole('button', { name: '全屏观看', exact: true }).click();
-  else await page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '全屏', exact: true }).click();
+  await page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '全屏', exact: true }).click();
   await expect.poll(() => calls(page)).toContain('landscape');
   await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await page.evaluate(() => document.exitFullscreen());
@@ -52,11 +50,22 @@ test('phone rotation retains the mobile layout and one running media element', a
   await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state', 'playing');
   const media = await page.locator('video').elementHandle();
   await page.setViewportSize({ width: 844, height: 390 });
-  await expect(page.getByRole('button', { name: '全屏观看', exact: true })).toBeVisible();
+  const fullscreen = page.getByRole('group', { name: '媒体播放器', exact: true }).getByRole('button', { name: '全屏', exact: true });
+  await expect(fullscreen).toBeVisible();
   await expect(page.locator('[data-topbar]')).toHaveCount(0);
   expect(await media!.evaluate(element => element.isConnected)).toBe(true);
   await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state', 'playing');
   await page.screenshot({ path: info.outputPath('phone-landscape.png') });
+  await fullscreen.tap();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+  const back = page.getByRole('button', { name: '退出全屏返回播放页', exact: true });
+  await expect(back).toBeVisible();
+  await expect(back).toBeHidden();
+  await expect(page.locator('[data-player-state]')).toHaveAttribute('data-player-state', 'playing');
+  await page.touchscreen.tap(320, 185);
+  await expect(back).toBeVisible();
+  await back.tap();
+  await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: info.outputPath('phone-portrait.png') });
 });

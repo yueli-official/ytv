@@ -94,10 +94,11 @@ test("fatal manifest failure stops loading and offers recovery", async ({ page }
   await expect(player.getByRole("button", { name: "重新连接" })).toBeVisible();
 });
 
-test("watch keeps long-series navigation and a primary play action inside the player", async ({ page }) => {
+test("watch keeps long-series navigation and a primary play action inside the player", async ({ page, isMobile }) => {
   await page.goto("/watch/fixture/long-voyage/61", { waitUntil: "networkidle" });
   await expect(page.getByRole("group", { name: "媒体播放器", exact: true }).getByRole("button", { name: "播放", exact: true }).first()).toBeVisible();
-  await page.getByRole("button", { name: "选集", exact: true }).click();
+  if (isMobile) await page.getByRole("button", { name: "选集", exact: true }).click();
+  await expect(page.getByRole("region", { name: "选集", exact: true })).toBeVisible();
   await expect(page.getByLabel("剧集范围")).toBeVisible();
   const rows = page.locator("[data-player-episode-row]");
   await expect(rows).toHaveCount(50);

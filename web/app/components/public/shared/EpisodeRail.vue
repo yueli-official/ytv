@@ -12,16 +12,17 @@ const props = defineProps<{
   progress?: ReadonlyMap<string, PlaybackProgressRecord>;
   range?: number;
   reverse?: boolean;
-  mode: 'grid' | 'panel' | 'sidebar' | 'detail';
+  mode: 'grid' | 'panel' | 'sidebar' | 'detail' | 'strip';
 }>();
 const emit = defineEmits<{ select: [key: string] }>();
+const strip = computed(() => props.mode === 'strip');
 const list = useTemplateRef<HTMLElement>('list');
 const layout = computed(() => episodeList(props.episodes, props.movie));
 const entries = computed(() => {
   const start = props.range ?? 0;
-  const page = props.episodes.slice(start, start + 50);
-  if (props.reverse) page.reverse();
-  return page.map(episode => {
+  const page = strip.value ? props.episodes : props.episodes.slice(start, start + 50);
+  const ordered = props.reverse ? [...page].reverse() : page;
+  return ordered.map(episode => {
     const history = props.progress?.get(episode.key);
     const current = props.episodeKey === episode.key;
     const completed = !!history?.completed && history.position > 0;
@@ -34,11 +35,15 @@ const entries = computed(() => {
   });
 });
 
-// Center the current item inside its own scroll area, without moving the player.
+// Reveal the current item locally so the page and the player stay in place.
 function revealCurrent() {
   const container = list.value;
   if (!container) return;
   const current = container.querySelector<HTMLElement>('[aria-current]');
+  if (strip.value) {
+    container.scrollLeft = current ? current.offsetLeft - (layout.value.titled ? 0 : (container.clientWidth - current.offsetWidth) / 2) : 0;
+    return;
+  }
   const offset = current ? current.offsetTop : 0;
   container.scrollTop = current && offset + current.offsetHeight > container.clientHeight
     ? offset - (container.clientHeight - current.offsetHeight) / 2 : 0;
@@ -77,8 +82,9 @@ function navigate(event: KeyboardEvent) {
 
 <template>
   <nav ref="list" aria-label="选择剧集" @keydown="navigate"
-    class="relative grid min-w-0 content-start overscroll-contain [scrollbar-color:var(--ytv-line)_transparent] [scrollbar-width:thin]"
-    :class="[
+    class="relative min-w-0 content-start overscroll-contain [scrollbar-color:var(--ytv-line)_transparent] [scrollbar-width:thin]"
+    :class="strip ? 'flex snap-x gap-2 overflow-x-auto overscroll-x-contain [scrollbar-width:none]' : [
+      'grid',
       mode === 'sidebar' || mode === 'panel' ? 'min-h-0 flex-1 gap-1.5 overflow-y-auto' : 'gap-2',
       (mode === 'detail' || mode === 'grid') && layout.titled && entries.length > 10 && 'max-h-[max(304px,48dvh)] overflow-y-auto lg:max-h-[396px]',
       layout.titled ? (mode === 'panel' || mode === 'sidebar' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3') :
@@ -89,6 +95,7 @@ function navigate(event: KeyboardEvent) {
       :aria-description="episode.status || undefined" :title="[episode.title, episode.status].filter(Boolean).join(' · ')"
       class="relative flex min-w-0 items-center gap-1.5 overflow-hidden leading-snug font-medium tabular-nums no-underline transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary motion-reduce:transition-none"
       :class="[
+        strip && ['shrink-0', layout.titled ? 'w-40 snap-start' : 'min-w-14 snap-center px-2'],
         mode === 'panel' || mode === 'sidebar' ? 'min-h-10 rounded-lg text-sm' : 'min-h-11 rounded-[11px] text-[15px]',
         layout.titled ? 'justify-start px-3.5 py-2 text-left text-sm' : 'justify-center whitespace-nowrap',
         !layout.titled && episode.display.length > 3 && 'gap-1 max-sm:text-[13px]',
@@ -100,7 +107,7 @@ function navigate(event: KeyboardEvent) {
         <i class="h-1/2" /><i class="h-full" /><i class="h-3/4" />
       </span>
       <UIcon v-else-if="mode === 'detail' && (episode.current || movie)" name="i-tabler-player-play-filled" class="size-3.5 shrink-0" />
-      <span class="wrap-anywhere" :class="episode.completed && !episode.current && 'text-muted'">{{ episode.display }}</span>
+      <span class="wrap-anywhere" :class="[strip && 'line-clamp-2', episode.completed && !episode.current && 'text-muted']">{{ episode.display }}</span>
       <UIcon v-if="episode.completed && !episode.current" name="i-tabler-check" class="size-3.5 shrink-0 text-muted" :class="!layout.titled && 'absolute top-0.5 right-0.5 size-2.5'" />
       <span v-if="episode.percent && (!episode.current || mode === 'detail')" aria-hidden="true" class="absolute inset-x-1.5 bottom-0 h-[3px] overflow-hidden rounded-full bg-current/15">
         <span class="block h-full rounded-full" :class="episode.current ? 'bg-current' : 'bg-(--ytv-brand)'" :style="{ width: episode.percent + '%' }" />
