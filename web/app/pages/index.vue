@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Spotlight from '~/components/public/shared/Spotlight.vue';
+import { trendingChannels } from '~/utils/trending-channels';
 import FilmPoster from '~/components/public/shared/FilmPoster.vue';
 import { circleButton, pageWidth, posterGrid, posterRail, sectionTitle, subtleAction } from '~/styles/public';
 
@@ -11,7 +12,6 @@ const {
   trendingError, refreshTrending, features, selectType, selectTag,
 } = useHomeView();
 const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
-const categories = [{ key: 'movie', label: '电影' }, { key: 'tv', label: '电视剧' }, { key: 'anime', label: '动漫' }];
 </script>
 
 <template>
@@ -20,7 +20,7 @@ const categories = [{ key: 'movie', label: '电影' }, { key: 'tv', label: '电�
     <div :class="pageWidth" class="relative z-10 grid gap-3 pb-2 md:pt-3 md:pb-3">
       <div class="flex items-center justify-between gap-2">
         <div role="group" aria-label="热门类型" class="flex items-center gap-6 sm:gap-8">
-          <button v-for="type in categories" :key="type.key" :aria-pressed="trendingType === type.key"
+          <button v-for="type in trendingChannels" :key="type.key" :aria-pressed="trendingType === type.key"
             class="relative h-11 text-[17px] font-medium whitespace-nowrap text-muted transition-colors hover:text-highlighted aria-pressed:text-[22px] aria-pressed:font-extrabold aria-pressed:text-highlighted aria-pressed:after:absolute aria-pressed:after:inset-x-[31%] aria-pressed:after:bottom-0 aria-pressed:after:h-1 aria-pressed:after:-skew-x-[22deg] aria-pressed:after:rounded-full aria-pressed:after:bg-(--ytv-brand) md:h-12 md:text-xl md:aria-pressed:text-[26px]" @click="selectType(type.key)">
             {{ type.label }}
           </button>

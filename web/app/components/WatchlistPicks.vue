@@ -2,11 +2,11 @@
 import FilmPoster from '~/components/public/shared/FilmPoster.vue';
 import { subtleAction, watchlistCaption, watchlistGrid } from '~/styles/public';
 import type { WatchlistItem } from '~/composables/useWatchlist';
+import { trendingChannels } from '~/utils/trending-channels';
 
 const emit = defineEmits<{ toggle: [item: WatchlistItem] }>();
 const { has } = useWatchlist();
 const api = useYtvApi();
-const categories = [{ key: 'movie', label: '热门电影' }, { key: 'tv', label: '热门剧集' }, { key: 'anime', label: '热门动漫' }];
 const shelf = ref({ kind: 'movie', batch: 1 });
 const { data, pending, error, refresh } = useAsyncData(
   () => `ytv-watchlist-picks-${shelf.value.kind}-${shelf.value.batch}`,
@@ -23,9 +23,9 @@ function chooseCategory(key: string) {
   <div class="grid min-w-0 gap-3 md:gap-4">
     <div class="flex items-center justify-between gap-1">
       <div role="group" aria-label="热门分类" class="flex items-center gap-3 min-[400px]:gap-4 md:gap-6">
-        <button v-for="category in categories" :key="category.key" type="button" :aria-pressed="shelf.kind === category.key"
+        <button v-for="category in trendingChannels" :key="category.key" type="button" :aria-pressed="shelf.kind === category.key"
           class="relative min-h-10 whitespace-nowrap text-[14px] max-[355px]:text-[13px] text-muted transition-colors hover:text-highlighted aria-pressed:font-semibold aria-pressed:text-highlighted aria-pressed:after:absolute aria-pressed:after:inset-x-0 aria-pressed:after:bottom-0 aria-pressed:after:h-0.5 aria-pressed:after:rounded-full aria-pressed:after:bg-(--ytv-brand) md:text-base"
-          @click="chooseCategory(category.key)">{{ category.label }}</button>
+          @click="chooseCategory(category.key)">热门{{ category.shortLabel }}</button>
       </div>
       <button v-if="pending || suggestions.length" type="button" aria-label="换一批" :class="subtleAction" class="-mr-2" :disabled="pending" @click="shelf.batch++">
         <UIcon name="i-tabler-refresh" class="size-4" :class="pending && 'motion-safe:animate-spin'" /><span class="max-[380px]:hidden">换一批</span>

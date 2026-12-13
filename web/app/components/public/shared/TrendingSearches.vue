@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { sectionTitle } from '~/styles/public';
+import { trendingChannels } from '~/utils/trending-channels';
 
 const channel = ref('movie');
-const channels = [{ key: 'movie', label: '电影' }, { key: 'tv', label: '剧集' }, { key: 'anime', label: '动漫' }];
 const api = useYtvApi();
 const { data, pending, error, refresh } = useAsyncData(() => 'ytv-search-trending-' + channel.value, () => api.trending(channel.value, '热门', 1, 12));
 const busy = useMinimumLoading(pending, { delayMs: 100 });
@@ -13,9 +13,9 @@ const busy = useMinimumLoading(pending, { delayMs: 100 });
     <div class="flex items-center justify-between gap-3">
       <h2 id="trending-searches" :class="sectionTitle">{{ channel === 'anime' ? '番组计划' : '豆瓣热门' }}</h2>
       <div role="group" aria-label="热门分类" class="inline-flex rounded-full bg-(--ytv-ink)/5 p-1">
-        <button v-for="type in channels" :key="type.key" type="button" :aria-pressed="channel === type.key"
+        <button v-for="type in trendingChannels" :key="type.key" type="button" :aria-pressed="channel === type.key"
           class="min-h-8 rounded-full px-3 text-[13px] font-medium text-muted transition-colors hover:text-highlighted aria-pressed:bg-muted aria-pressed:text-highlighted aria-pressed:shadow-sm max-[360px]:px-2 md:min-h-10 md:px-5 md:text-sm"
-          @click="channel = type.key">{{ type.label }}</button>
+          @click="channel = type.key">{{ type.shortLabel }}</button>
       </div>
     </div>
     <div v-if="busy" class="mt-5 grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">

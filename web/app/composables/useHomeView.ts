@@ -50,7 +50,7 @@ export function useHomeView() {
     shelf.value = { ...shelf.value, tag: value, page: 1 };
   }
 
-  useSeoMeta({ title: '发现好电影', description: '浏览热门电影、电视剧与动漫，搜索片源，接着上次的进度继续观看。' });
+  useSeoMeta({ title: '发现好电影', description: '浏览热门电影与电视剧，搜索电影、剧集和动漫，接着上次的进度继续观看。' });
   return {
     anime, category, shelfTitle,
     sourcePage, sourceData, sourcePending: useMinimumLoading(sourcePending), sourceError, refreshSources,
