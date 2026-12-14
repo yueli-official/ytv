@@ -11,6 +11,7 @@ export interface PlaybackSelection {
 }
 export type PlaybackState = "idle" | "resolving" | "loading" | "ready" | "playing" | "paused" | "buffering" | "prebuffering" | "ended" | "error";
 export interface PlaybackSnapshot { state: PlaybackState; message: string }
+export type BufferReason = "start" | "seek" | "stall";
 export interface PlaybackMedia extends EventTarget {
   currentTime: number;
   duration: number;
@@ -23,7 +24,7 @@ export interface PlaybackMedia extends EventTarget {
 }
 export interface PlaybackMount {
   media: PlaybackMedia;
-  prebuffer?(reason: "start" | "stall", resume: () => void): (() => void) | undefined;
+  prebuffer?(reason: BufferReason, resume: () => void): (() => void) | undefined;
   destroy(): void;
 }
 interface Options {
@@ -50,6 +51,7 @@ export function createPlaybackSession(options: Options) {
   let metadataReady = false;
   let restorePending = false;
   let autoplayPending = false;
+  let started = false;
   let firstPlay = true;
   let cancelBuffer: (() => void) | undefined;
   let stallTimer: ReturnType<typeof setTimeout> | undefined;
@@ -58,8 +60,9 @@ export function createPlaybackSession(options: Options) {
     cancelBuffer?.();
     cancelBuffer = undefined;
   }
-  function prebuffer(reason: "start" | "stall") {
+  function prebuffer(reason: BufferReason) {
     firstPlay = false;
+    clearTimeout(stallTimer);
     const cancel = active?.prebuffer?.(reason, () => {
       if (cancelBuffer === cancel) void play();
     });
@@ -97,6 +100,9 @@ export function createPlaybackSession(options: Options) {
   function save() {
     const media = active?.media;
     if (!selection || !media || !metadataReady || restorePending || !Number.isFinite(media.duration) || media.duration <= 0 || !Number.isFinite(media.currentTime)) return;
+    // A poster/metadata load is not a viewing session. Some HLS timelines
+    // correct the timestamp by a fraction of a second before the first play.
+    if (!started && media.currentTime < 1) return;
     const record: LocalPlaybackProgress = { ...selection, position: Math.floor(media.currentTime), duration: Math.floor(media.duration),
       updatedAt: Date.now(), completed: completedPlayback(media.currentTime, media.duration) };
     memoryProgress = record;
@@ -107,6 +113,7 @@ export function createPlaybackSession(options: Options) {
     clearBuffer();
     firstPlay = true;
     save();
+    started = false;
     removeListeners();
     removeListeners = () => {};
     stopSaving();
@@ -145,7 +152,6 @@ export function createPlaybackSession(options: Options) {
       if (disposed || request !== generation) return;
       active = options.mount(manifest, autoplayPending);
       const media = active.media;
-      let started = false;
       let restored = false;
       let savedRecord = memoryProgress;
       if (!savedRecord) {
@@ -205,7 +211,14 @@ export function createPlaybackSession(options: Options) {
         clearTimeout(stallTimer);
         if (cancelBuffer) void play();
       });
-      listen("seeked", () => { if (!cancelBuffer) { state(media.paused ? "paused" : "playing"); save(); } });
+      listen("seeked", () => {
+        if (cancelBuffer || media.seeking) return;
+        save();
+        // A seek can land just before the next segment, even on a fast CDN.
+        // Do not restart a paused video or turn an initial timestamp fix into a seek.
+        if (started && !media.paused && prebuffer("seek")) return;
+        state(media.paused ? "paused" : "playing");
+      });
       listen("ended", () => { clearBuffer(); state("ended"); save(); options.onEnded(); });
       listen("error", () => { clearBuffer(); save(); state("error", "这条线路暂时无法播放，可以重新连接或选择其他线路。"); });
       removeListeners = () => listeners.forEach(([name, handler]) => media.removeEventListener(name, handler));

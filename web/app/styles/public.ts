@@ -13,9 +13,6 @@ export const secondaryButton =
 export const subtleAction =
   'inline-flex shrink-0 items-center justify-center gap-1.5 rounded-md px-2 py-2 text-[13px] font-medium ' +
   'text-muted transition-colors hover:bg-(--ytv-ink)/6 hover:text-highlighted disabled:opacity-50';
-export const circleButton =
-  'inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-(--ytv-ink)/20 text-toned ' +
-  'transition-colors hover:bg-(--ytv-ink)/10 hover:text-highlighted disabled:cursor-default disabled:opacity-35';
 export const progressTrack =
   'block h-[3px] w-full overflow-hidden rounded-full bg-(--ytv-ink)/20 [&>span]:block [&>span]:h-full ' +
   '[&>span]:rounded-full [&>span]:bg-(--ytv-brand)';
@@ -23,7 +20,5 @@ export const posterGrid = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:ga
 export const watchlistGrid = 'grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-x-4 xl:gap-x-5';
 export const watchlistCaption = 'mt-2 line-clamp-2 text-sm leading-snug font-medium text-balance break-keep wrap-anywhere text-highlighted group-hover:text-primary';
 export const posterRail =
-  'grid auto-cols-[36%] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto ' +
-  'overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:auto-cols-[calc((100%-3rem)/5)] ' +
-  'md:gap-4 md:auto-cols-[calc((100%-4rem)/5)] lg:auto-cols-[calc((100%-5rem)/6)] ' +
-  'xl:auto-cols-[14.6%]';
+  'auto-cols-[36%] sm:auto-cols-[calc((100%-3rem)/5)] md:auto-cols-[calc((100%-4rem)/5)] ' +
+  'lg:auto-cols-[calc((100%-5rem)/6)] xl:auto-cols-[calc((100%-6rem)/7)]';

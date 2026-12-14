@@ -94,6 +94,8 @@ type SearchCandidateView struct {
 	Name         string `json:"name"`
 	Year         string `json:"year"`
 	Category     string `json:"category"`
+	Actors       string `json:"actors"`
+	Directors    string `json:"directors"`
 	Area         string `json:"area"`
 	Language     string `json:"language"`
 	Score        string `json:"score"`
@@ -140,6 +142,16 @@ type EpisodeView struct {
 type GetTitleRes struct {
 	Title    SearchCandidateView `json:"title"`
 	Episodes []EpisodeView       `json:"episodes"`
+}
+
+type GetRelatedReq struct {
+	g.Meta     `path:"/api/v1/titles/{sourceKey}/{externalId}/related" method:"get" tags:"Discovery" summary:"Browse titles in the same source category"`
+	SourceKey  string `json:"sourceKey" in:"path" v:"required"`
+	ExternalID string `json:"externalId" in:"path" v:"required"`
+}
+
+type GetRelatedRes struct {
+	Items []SearchCandidateView `json:"items"`
 }
 
 type ResolvePlaybackReq struct {

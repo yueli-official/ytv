@@ -26,6 +26,13 @@ export interface FeaturedTitle extends MediaTitle {
   sources: SourceAvailability[];
 }
 
+export interface PublicSiteMeta {
+  name: string;
+  description: string;
+  siteKey: string;
+  capabilities: string[];
+}
+
 export interface SearchCandidate {
   sourceKey: string;
   sourceName: string;
@@ -34,6 +41,8 @@ export interface SearchCandidate {
   year: string;
   category: string;
   area: string;
+  actors?: string;
+  directors?: string;
   language: string;
   score: string;
   remarks: string;

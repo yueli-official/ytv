@@ -1,0 +1,38 @@
+[
+  {
+    "key": "guangsu",
+    "name": "光速资源",
+    "kind": "json_catalog",
+    "endpoint": "https://api.guangsuapi.com/api.php/provide/vod",
+    "directMediaOnly": true,
+    "imageHosts": ["img.guangsuimage.com"],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 160
+  },
+  {
+    "key": "mdzy",
+    "name": "魔都资源",
+    "kind": "json_catalog",
+    "endpoint": "https://www.mdzyapi.com/api.php/provide/vod",
+    "directMediaOnly": true,
+    "imageHosts": ["www.mdzypic.com"],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 70
+  },
+  {
+    "key": "jinying",
+    "name": "金鹰资源",
+    "kind": "json_catalog",
+    "endpoint": "https://jyzyapi.com/provide/vod/from/jinyingm3u8/at/json",
+    "directMediaOnly": true,
+    "imageHosts": ["image.jinyingimg.com"],
+    "installed": true,
+    "enabled": true,
+    "homeVisible": false,
+    "priority": 170
+  }
+]

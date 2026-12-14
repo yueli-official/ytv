@@ -2,6 +2,8 @@
 import { UModal, USlideover } from '#components';
 import EpisodeRail from '~/components/public/shared/EpisodeRail.vue';
 import Synopsis from '~/components/public/shared/Synopsis.vue';
+import FilmCredits from '~/components/public/shared/FilmCredits.vue';
+import RelatedFilms from '~/components/public/shared/RelatedFilms.vue';
 import { contentWidth } from '~/styles/public';
 
 const { mobile } = usePublicLayout();
@@ -93,7 +95,8 @@ watch(title, () => { choicesOpen.value = false; });
               <span v-else>接着看 {{ nextUp?.title }}</span>
             </div>
 
-            <section v-if="title.summary" aria-label="剧情简介" class="mt-6 max-w-[38rem] md:mt-7">
+            <FilmCredits v-if="title.directors || title.actors" class="mt-5 max-w-[42rem] text-left" :title="title" />
+            <section v-if="title.summary" aria-label="剧情简介" class="mt-4 max-w-[38rem] md:mt-5">
               <Synopsis compact :text="title.summary" />
             </section>
 
@@ -117,6 +120,7 @@ watch(title, () => { choicesOpen.value = false; });
         </section>
       </div>
 
+      <RelatedFilms v-if="title?.category && !busy" :key="JSON.stringify([title.sourceKey, title.externalId])" :class="contentWidth" :title="title" />
       <component :is="mobile ? USlideover : UModal" v-if="title && !busy && hasChoices" v-model:open="choicesOpen"
         v-bind="mobile ? { side: 'bottom' as const } : {}"
         :title="choicesLabel" :description="title.name"

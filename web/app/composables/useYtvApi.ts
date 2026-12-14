@@ -1,5 +1,6 @@
 import { createBrowserUUID, useApi as useFoundationApi } from "@yueli/nuxt-runtime/runtime";
 import type { JsonValue } from "@yueli/http-runtime";
+import type { PublicSiteMeta } from "~/types/ytv";
 import type { SourceReview, AdminSource, AvailableSource, DiscoveryResponse, PlaybackManifest, PlaybackProgress, PublicSource, SearchAnalyticsOverview, SiteProfile, SourcePreference, SourceProbe, TitleResponse, TrendingItem } from "~/types/ytv";
 
 export function useYtvApi() {
@@ -16,7 +17,7 @@ export function useYtvApi() {
       return api.request<{ claimed: boolean; created: boolean }>("/api/v1/authorization/setup/claim", { method: "POST", auth: "required", replayAfterReauth: "never" });
     },
     meta() {
-      return api.request<{ name: string; description: string; siteKey: string; capabilities: string[] }>("/api/v1/meta", { auth: "optional" });
+      return api.request<PublicSiteMeta>("/api/v1/meta", { auth: "optional" });
     },
     search(query: string, page = 1, sources: string[] = []) {
       return api.request<DiscoveryResponse>("/api/v1/search", {
@@ -43,8 +44,11 @@ export function useYtvApi() {
       const provider: TrendingItem["provider"] = response.type === "anime" ? "bangumi" : "douban";
       return { ...response, items: response.items.map(item => ({ ...item, provider })) };
     },
-    title(sourceKey: string, externalId: string) {
-      return api.request<TitleResponse>(`/api/v1/titles/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}`, { auth: "optional" });
+    title(sourceKey: string, externalId: string, signal?: AbortSignal) {
+      return api.request<TitleResponse>(`/api/v1/titles/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}`, { auth: "optional", signal });
+    },
+    related(sourceKey: string, externalId: string) {
+      return api.request<{ items: TitleResponse["title"][] }>(`/api/v1/titles/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}/related`, { auth: "optional" });
     },
     playback(sourceKey: string, externalId: string, episodeKey: string, signal?: AbortSignal) {
       return api.request<PlaybackManifest>(`/api/v1/playback/${encodeURIComponent(sourceKey)}/${encodeURIComponent(externalId)}/${encodeURIComponent(episodeKey)}`, { auth: "optional", signal });

@@ -4,6 +4,7 @@ import DesktopHeader from '~/components/public/desktop/Header.vue';
 import MobileHeader from '~/components/public/mobile/Header.vue';
 import MobileNavigation from '~/components/public/mobile/Navigation.vue';
 import { pageWidth } from '~/styles/public';
+import { publicName } from '../../shared/seo';
 
 const route = useRoute();
 useWatchlist().listen();
@@ -18,6 +19,7 @@ const sourceSettingsOpen = useState('ytv-source-settings-open', () => false);
 const api = useYtvApi();
 const { data: siteMeta } = await useAsyncData('ytv-site-meta', () => api.meta());
 const siteName = computed(() => siteMeta.value?.name || 'YTV');
+const displayName = computed(() => publicName(siteName.value));
 const { data: branding } = useNuxtData<{ logoUrl: string }>('ytv-branding');
 const logoUrl = computed(() => branding.value?.logoUrl === '/favicon.svg' ? '' : branding.value?.logoUrl);
 </script>
@@ -30,11 +32,18 @@ const logoUrl = computed(() => branding.value?.logoUrl === '/favicon.svg' ? '' :
       <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" />
       <MobileHeader v-else-if="!immersive && !['/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
       <div id="page-content" tabindex="-1"><slot /></div>
+      <footer v-if="mobile && route.path === '/'" :class="pageWidth" class="mt-7 border-t border-(--ytv-line) pt-5 text-[13px] leading-6 text-muted">
+        <strong class="font-bold text-toned">{{ displayName }}</strong>
+        <p v-if="siteMeta?.description" class="mt-1">{{ siteMeta.description }}</p>
+      </footer>
     </main>
     <MobileNavigation v-if="mobile" />
-    <footer v-if="!mobile" :class="pageWidth" class="flex items-center justify-between gap-4 border-t border-(--ytv-line) py-6 text-[13px] text-muted">
-      <NuxtLink to="/" class="font-bold tracking-tight hover:text-highlighted">{{ siteName }}</NuxtLink>
-      <div class="flex items-center gap-6">
+    <footer v-if="!mobile" :class="pageWidth" class="flex items-center justify-between gap-8 border-t border-(--ytv-line) py-7 text-[13px] text-muted">
+      <div class="max-w-2xl">
+        <NuxtLink to="/" class="text-base font-bold tracking-tight text-toned hover:text-highlighted">{{ displayName }}</NuxtLink>
+        <p v-if="siteMeta?.description" class="mt-1 leading-6 wrap-anywhere">{{ siteMeta.description }}</p>
+      </div>
+      <div class="flex shrink-0 items-center gap-6">
         <NuxtLink to="/history" class="hover:text-highlighted">播放历史</NuxtLink>
         <button @click="sourceSettingsOpen = true" class="hover:text-highlighted">选择来源</button>
       </div>

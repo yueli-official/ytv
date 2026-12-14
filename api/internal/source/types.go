@@ -80,6 +80,7 @@ type Title struct {
 	Name         string
 	Year         string
 	Category     string
+	CategoryID   string
 	Actors       string
 	Directors    string
 	Area         string

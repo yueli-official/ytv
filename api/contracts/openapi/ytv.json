@@ -245,6 +245,36 @@
         },
         "type": "object"
       },
+      "github.com.yueli-official.ytv.api.api.v1.GetRelatedReq": {
+        "properties": {
+          "externalId": {
+            "format": "string",
+            "type": "string"
+          },
+          "sourceKey": {
+            "format": "string",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sourceKey",
+          "externalId"
+        ],
+        "type": "object"
+      },
+      "github.com.yueli-official.ytv.api.api.v1.GetRelatedRes": {
+        "properties": {
+          "items": {
+            "format": "[]v1.SearchCandidateView",
+            "items": {
+              "$ref": "#/components/schemas/github.com.yueli-official.ytv.api.api.v1.SearchCandidateView",
+              "description": ""
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "github.com.yueli-official.ytv.api.api.v1.GetSearchOverviewReq": {
         "properties": {
           "days": {
@@ -930,11 +960,19 @@
       },
       "github.com.yueli-official.ytv.api.api.v1.SearchCandidateView": {
         "properties": {
+          "actors": {
+            "format": "string",
+            "type": "string"
+          },
           "area": {
             "format": "string",
             "type": "string"
           },
           "category": {
+            "format": "string",
+            "type": "string"
+          },
+          "directors": {
             "format": "string",
             "type": "string"
           },
@@ -2545,6 +2583,47 @@
           }
         },
         "summary": "Resolve one source title",
+        "tags": [
+          "Discovery"
+        ]
+      }
+    },
+    "/api/v1/titles/{sourceKey}/{externalId}/related": {
+      "get": {
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sourceKey",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "externalId",
+            "required": true,
+            "schema": {
+              "format": "string",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/github.com.yueli-official.ytv.api.api.v1.GetRelatedRes",
+                  "description": ""
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Browse titles in the same source category",
         "tags": [
           "Discovery"
         ]

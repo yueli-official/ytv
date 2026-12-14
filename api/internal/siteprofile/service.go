@@ -54,7 +54,7 @@ func (service *Service) Get(ctx context.Context) (Profile, error) {
 		return Profile{}, err
 	}
 	if !exists {
-		return Profile{SiteKey: service.siteKey, Name: "YTV", Description: "从多个获准来源搜索并继续观看。"}, nil
+		return Profile{SiteKey: service.siteKey, Name: "YTV", Description: "在月离TV发现电影、电视剧与动漫，查找片源、收藏喜欢的作品，接着上次的进度继续观看。"}, nil
 	}
 	return profile, nil
 }

@@ -8,12 +8,15 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/yueli-official/ytv/api/internal/source"
+	htmltoken "golang.org/x/net/html"
 )
 
 const maxResponseBytes = 4 << 20
@@ -26,6 +29,13 @@ type Adapter struct {
 	client     Doer
 	pageClient Doer
 	clock      func() time.Time
+	mu         sync.Mutex
+	titles     map[source.TitleLocator]catalogTitle
+}
+
+type catalogTitle struct {
+	title   source.Title
+	expires time.Time
 }
 
 func New(client Doer) (*Adapter, error) {
@@ -38,7 +48,7 @@ func New(client Doer) (*Adapter, error) {
 		bounded.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		pageClient = &bounded
 	}
-	return &Adapter{client: client, pageClient: pageClient, clock: time.Now}, nil
+	return &Adapter{client: client, pageClient: pageClient, clock: time.Now, titles: make(map[source.TitleLocator]catalogTitle)}, nil
 }
 
 func (adapter *Adapter) Browse(ctx context.Context, definition source.Definition, page int) (source.Page, error) {
@@ -52,6 +62,21 @@ func (adapter *Adapter) Browse(ctx context.Context, definition source.Definition
 		return source.Page{}, err
 	}
 	return mapPage(definition, response, page), nil
+}
+
+// Provider category identifiers belong to the resolved title, never to the caller.
+func (adapter *Adapter) Related(ctx context.Context, definition source.Definition, title source.Title) ([]source.Title, error) {
+	id, err := strconv.ParseUint(title.CategoryID, 10, 32)
+	if err != nil || id == 0 {
+		return nil, nil
+	}
+	response, err := adapter.fetch(ctx, definition, map[string]string{
+		"ac": "videolist", "t": strconv.FormatUint(id, 10), "pg": "1",
+	})
+	if err != nil {
+		return nil, err
+	}
+	return mapPage(definition, response, 1).Items, nil
 }
 
 func (adapter *Adapter) Search(ctx context.Context, definition source.Definition, query source.Query) (source.Page, error) {
@@ -117,6 +142,18 @@ func (adapter *Adapter) ResolveTitle(ctx context.Context, definition source.Defi
 	if strings.TrimSpace(locator.ExternalID) == "" || locator.SourceKey != definition.Key {
 		return source.Title{}, fmt.Errorf("%w: source title locator is invalid", source.ErrInvalid)
 	}
+	// The initial document, player and related shelf all need the same catalog
+	// entry. Definitions are fixed for this adapter's lifetime. The registry
+	// still checks enablement on each call and owns the editable display name.
+	adapter.mu.Lock()
+	cached, ok := adapter.titles[locator]
+	adapter.mu.Unlock()
+	if ok && adapter.clock().Before(cached.expires) {
+		title := cached.title
+		title.SourceName = definition.Name
+		title.Episodes = slices.Clone(title.Episodes)
+		return title, nil
+	}
 	response, err := adapter.fetch(ctx, definition, map[string]string{"ac": "videolist", "ids": locator.ExternalID})
 	if err != nil {
 		return source.Title{}, err
@@ -127,6 +164,18 @@ func (adapter *Adapter) ResolveTitle(ctx context.Context, definition source.Defi
 	title := mapTitle(definition, response.List[0])
 	if title.Locator.ExternalID != locator.ExternalID {
 		return source.Title{}, fmt.Errorf("%w: upstream returned another title", source.ErrUnavailable)
+	}
+	// Keep only small successful catalog responses in memory, never video data
+	// or resolved share pages. Expire promptly for rotating media links.
+	if len(response.List[0].PlayURL) < 64<<10 && len(title.Episodes) <= 500 {
+		entry := catalogTitle{title: title, expires: adapter.clock().Add(20 * time.Second)}
+		entry.title.Episodes = slices.Clone(title.Episodes)
+		adapter.mu.Lock()
+		if len(adapter.titles) >= 128 {
+			clear(adapter.titles)
+		}
+		adapter.titles[locator] = entry
+		adapter.mu.Unlock()
 	}
 	return title, nil
 }
@@ -222,20 +271,22 @@ func (value *scalar) UnmarshalJSON(data []byte) error {
 }
 
 type vodItem struct {
-	ID        scalar `json:"vod_id"`
-	Name      string `json:"vod_name"`
-	Year      scalar `json:"vod_year"`
-	Category  string `json:"type_name"`
-	Actors    string `json:"vod_actor"`
-	Directors string `json:"vod_director"`
-	Area      string `json:"vod_area"`
-	Language  string `json:"vod_lang"`
-	Score     scalar `json:"vod_douban_score"`
-	Remarks   string `json:"vod_remarks"`
-	Summary   string `json:"vod_blurb"`
-	ImageURL  string `json:"vod_pic"`
-	PlayURL   string `json:"vod_play_url"`
-	PlayFrom  string `json:"vod_play_from"`
+	ID         scalar `json:"vod_id"`
+	Name       string `json:"vod_name"`
+	Year       scalar `json:"vod_year"`
+	Category   string `json:"type_name"`
+	CategoryID scalar `json:"type_id"`
+	Actors     string `json:"vod_actor"`
+	Directors  string `json:"vod_director"`
+	Area       string `json:"vod_area"`
+	Language   string `json:"vod_lang"`
+	Score      scalar `json:"vod_douban_score"`
+	Remarks    string `json:"vod_remarks"`
+	Summary    string `json:"vod_blurb"`
+	Content    string `json:"vod_content"`
+	ImageURL   string `json:"vod_pic"`
+	PlayURL    string `json:"vod_play_url"`
+	PlayFrom   string `json:"vod_play_from"`
 }
 
 func mapTitle(definition source.Definition, item vodItem) source.Title {
@@ -263,12 +314,55 @@ func mapTitle(definition source.Definition, item vodItem) source.Title {
 		Locator:    source.TitleLocator{SourceKey: definition.Key, ExternalID: strings.TrimSpace(string(item.ID))},
 		SourceName: definition.Name,
 		Name:       strings.TrimSpace(item.Name), Year: strings.TrimSpace(string(item.Year)),
-		Actors: item.Actors, Directors: item.Directors, Category: strings.TrimSpace(item.Category), Area: strings.TrimSpace(item.Area),
+		CategoryID: strings.TrimSpace(string(item.CategoryID)),
+		Actors:     item.Actors, Directors: item.Directors, Category: strings.TrimSpace(item.Category), Area: strings.TrimSpace(item.Area),
 		Language: strings.TrimSpace(item.Language), Score: strings.TrimSpace(string(item.Score)), Remarks: strings.TrimSpace(item.Remarks),
-		// Catalogs can escape the synopsis both at ingestion and at export.
-		Summary: strings.TrimSpace(html.UnescapeString(html.UnescapeString(item.Summary))), ImageURL: source.AllowedImageURL(definition, item.ImageURL),
+		Summary: synopsis(item), ImageURL: source.AllowedImageURL(definition, item.ImageURL),
 		EpisodeCount: source.EpisodeTotal(episodes), Episodes: episodes,
 	}
+}
+
+// Source summaries are often clipped mid-sentence. Pick the most complete
+// plain-text synopsis and never pass catalog markup through to public pages.
+func synopsis(item vodItem) string {
+	var best string
+	for _, raw := range []string{item.Summary, item.Content} {
+		if raw == "" {
+			continue
+		}
+		tokenizer := htmltoken.NewTokenizer(strings.NewReader(html.UnescapeString(raw)))
+		var text strings.Builder
+		skip := false
+		for {
+			token := tokenizer.Next()
+			if token == htmltoken.ErrorToken {
+				break
+			}
+			switch token {
+			case htmltoken.StartTagToken, htmltoken.EndTagToken, htmltoken.SelfClosingTagToken:
+				name, _ := tokenizer.TagName()
+				switch string(name) {
+				case "style", "script":
+					skip = token == htmltoken.StartTagToken
+				case "p", "br", "div":
+					text.WriteByte(' ')
+				}
+			case htmltoken.TextToken:
+				if !skip {
+					text.Write(tokenizer.Text())
+				}
+			}
+		}
+		value := strings.Join(strings.Fields(text.String()), " ")
+		if len(value) > len(best) {
+			best = value
+		}
+	}
+	chars := []rune(best)
+	if len(chars) > 1500 {
+		return string(chars[:1499]) + "…"
+	}
+	return best
 }
 
 func parseEpisodes(raw string) []source.Episode {

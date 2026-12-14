@@ -345,6 +345,26 @@
       ]
     },
     {
+      "id": "ytv.get.api.v1.titles.by-sourceKey.by-externalId.related",
+      "method": "GET",
+      "path": "/api/v1/titles/{sourceKey}/{externalId}/related",
+      "success": {
+        "status": 200,
+        "kind": "collection",
+        "schemaRef": "#/components/schemas/github.com.yueli-official.ytv.api.api.v1.GetRelatedRes"
+      },
+      "errors": [
+        "common.internal",
+        "common.rate_limited",
+        "common.validation_failed",
+        "ytv.invalid_input",
+        "ytv.not_authenticated",
+        "ytv.not_found",
+        "ytv.source_unavailable",
+        "ytv.source_verification_required"
+      ]
+    },
+    {
       "id": "ytv.get.api.v1.trending",
       "method": "GET",
       "path": "/api/v1/trending",

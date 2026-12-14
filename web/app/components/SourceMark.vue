@@ -15,6 +15,7 @@ const marks: Record<string, { tone: string; shape: string }> = {
   'kazumi-fqdm': { tone: '#e64437', shape: 'M14 10 8 5l6 1 3-4 1 5 6-1-7 5q9-5 10 5c0 14-23 14-24 1Q4 7 14 10M11 13q-4 0-4 6h2q0-4 2-4z' },
   iqiyi: { tone: '#19844d', shape: 'M3 8q0-3 4-3h16q4 0 4 3v14q0 3-4 3H7q-4 0-4-3zm3 1v12h18V9zm6 1.5v9l8-4.5z' },
   guangsu: { tone: '#4565ce', shape: 'M16 3h8l-7 10h9L8 28l5-11H5z' },
+  jinying: { tone: '#d8901d', shape: 'M2 6l12 4 6-4 8 3-5 2-3 11-7 4 2-10-6-2zm2 8 8 3-1 4-5-2z' },
   lzi: { tone: '#814ade', shape: 'M15 2 28 15 15 28 2 15zm0 6-7 7 7 7 7-7zm0 4 3 3-3 3-3-3z' },
 };
 const mark = computed(() => marks[props.source]);

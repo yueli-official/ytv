@@ -38,6 +38,11 @@ func (adapter *Adapter) Browse(_ context.Context, definition source.Definition, 
 	return source.Page{Items: items, Total: len(items)}, nil
 }
 
+func (adapter *Adapter) Related(ctx context.Context, definition source.Definition, _ source.Title) ([]source.Title, error) {
+	page, err := adapter.Browse(ctx, definition, 1)
+	return page.Items, err
+}
+
 func (adapter *Adapter) Search(_ context.Context, definition source.Definition, query source.Query) (source.Page, error) {
 	needle := strings.ToLower(strings.TrimSpace(query.Text))
 	items := make([]source.Title, 0)

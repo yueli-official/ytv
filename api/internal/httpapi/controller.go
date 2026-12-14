@@ -28,12 +28,17 @@ import (
 	"github.com/yueli-official/ytv/api/internal/trending"
 )
 
+type TitleCatalog interface {
+	ResolveTitle(context.Context, source.TitleLocator) (source.Title, error)
+	Related(context.Context, source.TitleLocator) ([]source.Title, error)
+}
+
 type Core struct {
 	reviews     *sourcereview.Service
 	siteKey     string
 	authz       *authz.Service
 	discovery   *discovery.Module
-	catalog     source.Catalog
+	catalog     TitleCatalog
 	playback    *playback.Resolver
 	traffic     *analytics.Traffic
 	searches    *searchanalytics.Service
@@ -52,7 +57,7 @@ type Dependencies struct {
 	SourceReviews     *sourcereview.Service
 	Authorization     *authz.Service
 	Discovery         *discovery.Module
-	Catalog           source.Catalog
+	Catalog           TitleCatalog
 	Playback          *playback.Resolver
 	Traffic           *analytics.Traffic
 	Searches          *searchanalytics.Service
@@ -207,6 +212,18 @@ func (controller *Public) GetTitle(ctx context.Context, request *v1.GetTitleReq)
 		episodes = append(episodes, v1.EpisodeView{Key: episode.Key, Title: episode.Title, LineKey: lineKey, LineName: lineName})
 	}
 	return &v1.GetTitleRes{Title: titleView(title), Episodes: episodes}, nil
+}
+
+func (controller *Public) GetRelated(ctx context.Context, request *v1.GetRelatedReq) (*v1.GetRelatedRes, error) {
+	items, err := controller.core.catalog.Related(ctx, source.TitleLocator{SourceKey: request.SourceKey, ExternalID: request.ExternalID})
+	if err != nil {
+		return nil, mapError(err)
+	}
+	result := &v1.GetRelatedRes{Items: make([]v1.SearchCandidateView, 0, len(items))}
+	for _, title := range items {
+		result.Items = append(result.Items, titleView(title))
+	}
+	return result, nil
 }
 
 func (controller *Public) ResolvePlayback(ctx context.Context, request *v1.ResolvePlaybackReq) (*v1.ResolvePlaybackRes, error) {
@@ -556,6 +573,7 @@ func titleView(title source.Title) v1.SearchCandidateView {
 	return v1.SearchCandidateView{
 		SourceKey: title.Locator.SourceKey, SourceName: title.SourceName, ExternalID: title.Locator.ExternalID,
 		Name: title.Name, Year: title.Year, Category: title.Category, Area: title.Area, Language: title.Language, Score: title.Score,
+		Actors: title.Actors, Directors: title.Directors,
 		Remarks: title.Remarks, Summary: title.Summary, ImageURL: title.ImageURL, EpisodeCount: title.EpisodeCount,
 	}
 }

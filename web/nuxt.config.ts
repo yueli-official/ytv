@@ -49,11 +49,8 @@ export default defineNuxtConfig({
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png?v=20261213-cinema" },
       ],
       htmlAttrs: { lang: "zh-CN" },
-      titleTemplate: "%s · YTV",
       meta: [
-        { name: "theme-color", content: "#080f16" },
-        { property: "og:type", content: "website" },
-        { name: "twitter:card", content: "summary_large_image" }
+        { name: "theme-color", content: "#080f16" }
       ]
     }
   },
@@ -75,6 +72,7 @@ export default defineNuxtConfig({
   buildDir: process.env.NUXT_BUILD_DIR || ".nuxt",
   devServer: {
     host: "127.0.0.1",
+    allowedHosts: process.env.NUXT_PUBLIC_YTV_BASE ? [new URL(process.env.NUXT_PUBLIC_YTV_BASE).hostname] : [],
     port: Number(process.env.NUXT_DEV_PORT || "3013")
   },
   runtimeConfig: {
@@ -94,8 +92,8 @@ export default defineNuxtConfig({
       oidcPostLogoutRedirectUri: process.env.NUXT_PUBLIC_OIDC_POST_LOGOUT_REDIRECT_URI || "http://localhost:3013/",
       oidcScopes: process.env.NUXT_PUBLIC_OIDC_SCOPES || "openid profile email roles offline_access",
       accountUrl: process.env.NUXT_PUBLIC_ACCOUNT_URL || "http://localhost:3000",
-      publicBase: process.env.NUXT_PUBLIC_YTV_BASE || "http://localhost:3013",
-      siteBrand: "YTV"
+      publicBase: process.env.NUXT_PUBLIC_YTV_BASE || (process.env.NODE_ENV === "production" ? "https://tv.yuelili.com" : "http://localhost:3013"),
+      siteBrand: "月离TV"
     }
   }
 });

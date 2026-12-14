@@ -90,7 +90,7 @@ export function useTitleView() {
     }, { immediate: true });
   });
   onBeforeUnmount(() => { historyRequest++; });
-  useSeoMeta({ title: () => data.value?.title.name || "影片详情", description: () => data.value?.title.summary || "查看影片信息和播放线路" });
+  usePublicSeo(data);
 
   return reactive({
     data, pending, error, refresh, ytvFailureMessage, returnTo, playbackLink, posterFailed,

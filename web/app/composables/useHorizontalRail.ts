@@ -16,9 +16,17 @@ export function useHorizontalRail() {
 
   function move(direction: -1 | 1) {
     const element = rail.value;
-    if (!element) return;
-    element.scrollBy({
-      left: direction * Math.max(240, element.clientWidth - 48),
+    if (!element || element.children.length < 2) return;
+    const first = element.children[0]!.getBoundingClientRect();
+    const step = element.children[1]!.getBoundingClientRect().left - first.left;
+    if (step <= 0) return;
+    const count = Math.max(1, Math.floor((element.clientWidth + step - first.width + 1) / step));
+    // The last page can overlap the previous one. Return to its actual start.
+    const page = count * step;
+    const offset = element.scrollLeft;
+    const target = direction > 0 ? Math.floor((offset + 2) / page) + 1 : Math.ceil((offset - 2) / page) - 1;
+    element.scrollTo({
+      left: target * page,
       behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
     });
   }

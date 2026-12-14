@@ -2,8 +2,9 @@
 import "~/utils/video-player-element";
 import type { AdTemplate } from "~/utils/ad-skip";
 import { createEpisodePreload } from "~/utils/episode-preload";
-import type { Hls, HlsSource } from "@videojs/hlsjs-video";
+import { Hls, type HlsSource } from "@videojs/hlsjs-video";
 import { waitForVodBuffer } from "~/utils/vod-buffer";
+import { bindVodLookahead } from "~/utils/vod-lookahead";
 import { getMediaElement } from '@videojs/media/dom';
 import { readMasks, type MaskBox, type MaskMode, type MaskSettings } from '~/utils/video-masks';
 import type { YtvVideoPlayerElement } from "~/utils/video-player-element";
@@ -87,10 +88,27 @@ type PlayerMedia = HTMLElement & PlaybackMedia & {
 };
 let currentMedia: PlayerMedia | null = null;
 const frameRatio = ref<number>();
+const resolution = ref('');
+const streamSpeed = ref<number>();
+const recentLoads: Array<{ sn: number; duration: number; cost: number }> = [];
+type StreamFragment = Pick<NonNullable<Hls['latestLevelDetails']>['fragments'][number], 'type' | 'duration' | 'stats'> & { sn: number | 'initSegment' };
+function measureStream(fragment: StreamFragment) {
+  if (fragment.type !== 'main' || typeof fragment.sn !== 'number' || fragment.duration <= 0 ||
+    !fragment.stats.loaded || fragment.stats.loading.end <= fragment.stats.loading.start) return;
+  const last = recentLoads.at(-1);
+  if (last?.sn === fragment.sn) return;
+  if (last && Math.abs(last.sn - fragment.sn) > 1) recentLoads.length = 0;
+  const cost = (fragment.stats.loading.end - fragment.stats.loading.start) / 1000;
+  recentLoads.push({ sn: fragment.sn, duration: fragment.duration, cost });
+  if (recentLoads.length > 5) recentLoads.shift();
+  streamSpeed.value = recentLoads.reduce((sum, item) => sum + item.duration, 0)
+    / recentLoads.reduce((sum, item) => sum + item.cost, 0);
+}
 function measureFrame() {
   const video = currentMedia && getMediaElement(currentMedia);
   if (video instanceof HTMLVideoElement && video.videoWidth && video.videoHeight) {
     frameRatio.value = video.videoWidth / video.videoHeight;
+    resolution.value = video.videoWidth + ' × ' + video.videoHeight;
   }
 }
 const maskMedia = shallowRef<PlayerMedia | null>(null);
@@ -261,6 +279,14 @@ function toggleEnhancement() {
   enhancement?.setEnabled(enhancementEnabled.value);
 }
 const snapshot = ref<PlaybackSnapshot>({ state: "idle", message: "" });
+const prolongedWait = ref(false);
+const buffering = computed(() => ['buffering', 'prebuffering', 'loading', 'resolving'].includes(snapshot.value.state));
+watch([buffering, playbackKey], ([waiting], _, onCleanup) => {
+  prolongedWait.value = false;
+  if (!waiting) return;
+  const timer = setTimeout(() => { prolongedWait.value = true; }, 6500);
+  onCleanup(() => clearTimeout(timer));
+});
 let session: ReturnType<typeof createPlaybackSession> | null = null;
 const preload = createEpisodePreload((value, signal) => api.playback(value.sourceKey, value.externalId, value.episodeKey, signal));
 function warmNext() {
@@ -305,7 +331,7 @@ function remember(record: LocalPlaybackProgress) {
   if (!previous || previous.updatedAt <= record.updatedAt) episodeProgress.set(record.episodeKey, record);
 }
 defineExpose({
-  play, openAds, inlineSkipSeconds, episodeProgress, frameRatio,
+  play, openAds, inlineSkipSeconds, episodeProgress, frameRatio, resolution, streamSpeed,
   closeSettings() { clearTimeout(panelTimer); panelOpen.value = false; },
   undoSkip,
   turnLightsOn: () => { settings.value.lightsOff = false; },
@@ -330,11 +356,29 @@ onMounted(() => {
     },
     mount: (manifest, autoplay) => {
       const element = mediaFor(manifest.engine);
+      resolution.value = '';
+      streamSpeed.value = undefined;
+      recentLoads.length = 0;
       element.setAttribute("preload", autoplay ? "auto" : "metadata");
       const prepared = preload.mount(manifest);
       element.addEventListener('loadedmetadata', measureFrame);
       element.addEventListener('resize', measureFrame);
       element.addEventListener('timeupdate', warmNext);
+      let measuredEngine: Hls | null = null;
+      let stopLookahead: (() => void) | undefined;
+      const onFragment = (_event: unknown, { frag }: { frag: StreamFragment }) => measureStream(frag);
+      const startMeasuring = () => {
+        const engine = element.engine;
+        if (!engine || measuredEngine === engine) return;
+        measuredEngine?.off(Hls.Events.FRAG_LOADED, onFragment);
+        stopLookahead?.();
+        measuredEngine = engine;
+        stopLookahead = bindVodLookahead(engine, () => !element.paused || snapshot.value.state === 'prebuffering');
+        engine.on(Hls.Events.FRAG_LOADED, onFragment);
+        const first = engine.latestLevelDetails?.fragments.find(part => part.stats.loaded > 0);
+        if (first) measureStream(first);
+      };
+      element.addEventListener('loadedmetadata', startMeasuring);
       element.setAttribute("aria-label", `${props.title} ${props.episodeLabel}`);
       maskMedia.value = element;
       const currentPicture = bindPlayerPicture(element, skin.value!, () => settings.value);
@@ -379,6 +423,9 @@ onMounted(() => {
         element.removeEventListener('loadedmetadata', measureFrame);
         element.removeEventListener('resize', measureFrame);
         element.removeEventListener('timeupdate', warmNext);
+        element.removeEventListener('loadedmetadata', startMeasuring);
+        stopLookahead?.();
+        measuredEngine?.off(Hls.Events.FRAG_LOADED, onFragment);
         maskMedia.value = null;
         editingMasks.value = false;
         maskUnavailable.value = false;
@@ -509,7 +556,14 @@ const episodeButton =
               <small v-if="gestureFeedback.kind === 'seek'">{{ gestureTime(gestureFeedback.target) }} / {{ gestureTime(gestureFeedback.duration) }} · 松开跳转</small>
             </span>
           </div>
-          <div v-if="snapshot.state === 'prebuffering'" data-interactive class="absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center rounded-full bg-black/80 pl-4 text-sm whitespace-nowrap text-white" @click.stop>
+          <div v-if="prolongedWait && buffering && !panelOpen && !editor" data-interactive class="absolute top-1/2 left-1/2 z-30 grid max-w-[95%] -translate-x-1/2 -translate-y-1/2 justify-items-center gap-2 rounded-xl bg-black/85 px-4 py-3 text-sm whitespace-nowrap text-white" @click.stop @keydown.stop>
+            <span role="status" class="flex items-center gap-2"><UIcon name="i-tabler-loader-2" class="size-4 animate-spin text-primary motion-reduce:animate-none" />线路较慢，正在加载</span>
+            <div class="flex items-center justify-center gap-3">
+              <button v-if="snapshot.state === 'prebuffering' || snapshot.state === 'buffering'" type="button" class="min-h-9 px-1" @click="pause">暂停</button>
+              <slot name="slow" />
+            </div>
+          </div>
+          <div v-else-if="snapshot.state === 'prebuffering'" data-interactive class="absolute top-1/2 left-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 items-center rounded-full bg-black/80 pl-4 text-sm whitespace-nowrap text-white" @click.stop>
             <span role="status" class="flex items-center gap-2"><UIcon name="i-tabler-loader-2" class="size-5 animate-spin text-(--ytv-accent) motion-reduce:animate-none" />{{ snapshot.message }}</span>
             <button type="button" class="ml-3 min-h-11 cursor-pointer rounded-r-full pr-4 font-medium text-(--ytv-accent) hover:text-white focus-visible:outline-2 focus-visible:outline-(--ytv-accent)" aria-label="暂停播放" @click="pause">
               <span class="border-l border-white/25 pl-3">暂停</span>

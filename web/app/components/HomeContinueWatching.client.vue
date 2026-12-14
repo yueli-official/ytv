@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { circleButton, collectionTitle, progressTrack, sectionTitle, subtleAction } from '~/styles/public';
+import { collectionTitle, progressTrack, sectionTitle, subtleAction } from '~/styles/public';
+import FilmRail from './public/shared/FilmRail.vue';
 import type { LocalPlaybackProgress } from '~/utils/local-progress';
 import { browserProgress, mergeViewerProgress } from '~/utils/viewer-progress';
 import { nextInSeries, watchPath } from '~/utils/title-lines';
@@ -11,7 +12,6 @@ const records = shallowRef<LocalPlaybackProgress[]>([]);
 const api = useYtvApi();
 const { loggedIn } = useAuth();
 const failedPosters = ref(new Set<string>());
-const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 
 // Resolve each series once, even if its most recent episode was completed.
 const latest = computed(() => {
@@ -45,7 +45,7 @@ const items = computed(() => latest.value.flatMap(last => {
 const columns = computed(() => {
   if (!desktopShelf.value) return [
     items.value.length === 1 ? 'auto-cols-[100%]' : 'auto-cols-[min(88%,330px)]',
-    'sm:auto-cols-[calc((100%-1rem)/2)]',
+    'sm:auto-cols-[calc((100%-0.75rem)/2)] md:auto-cols-[calc((100%-1rem)/2)]',
     !props.personal && 'lg:auto-cols-[calc((100%-2rem)/3)] xl:auto-cols-[calc((100%-3rem)/4)] min-[1680px]:auto-cols-[calc((100%-4rem)/5)]'
   ];
   if (items.value.length === 1) return 'auto-cols-[100%]';
@@ -96,16 +96,9 @@ onMounted(async () => {
         继续观看
       </h2>
       <NuxtLink to="/history" :class="subtleAction" class="ml-auto -mr-2 md:mr-0">全部记录<UIcon name="i-tabler-chevron-right" class="size-4" /></NuxtLink>
-      <div v-if="canPrevious || canNext" class="hidden gap-2 md:flex">
-        <button data-carousel-previous aria-label="上一组继续观看" :class="circleButton" :disabled="!canPrevious" @click="previous"><UIcon name="i-tabler-chevron-left" class="size-4" /></button>
-        <button data-carousel-next aria-label="下一组继续观看" :class="circleButton" :disabled="!canNext" @click="next"><UIcon name="i-tabler-chevron-right" class="size-4" /></button>
-      </div>
     </div>
 
-    <ul ref="rail" data-continue-rail
-      class="grid min-w-0 grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] md:gap-4"
-      :class="columns"
-      aria-label="继续观看列表">
+    <FilmRail as="ul" label="继续观看" data-continue-rail :class="columns" aria-label="继续观看列表">
       <li v-for="item in items" :key="posterKey(item)" class="min-w-0 snap-start">
         <!-- Contain the absolute artwork and screen-reader text inside each scrolling link. -->
         <NuxtLink :to="watchPath(item.sourceKey, item.externalId, item.episodeKey)"
@@ -113,7 +106,7 @@ onMounted(async () => {
           class="group relative flex bg-(--ytv-panel) focus-visible:-outline-offset-2"
           :class="desktopShelf
             ? 'isolate h-44 flex-col justify-center overflow-hidden rounded-2xl px-6 ring-1 ring-white/5 ring-inset xl:h-48 xl:px-7'
-            : 'items-center gap-3 rounded-xl p-2 pr-3 transition-colors hover:bg-elevated md:gap-3.5 md:pr-4'">
+            : 'items-center gap-3 rounded-xl p-2 pr-3 transition-colors hover:bg-elevated md:gap-3.5 md:pr-6'">
           <template v-if="desktopShelf">
             <img v-if="posterFor(item)" :src="posterFor(item)" alt="" decoding="async" referrerpolicy="no-referrer"
               class="absolute inset-y-0 right-0 -z-20 h-full w-2/3 object-cover object-[50%_34%] transition-transform duration-500 motion-safe:group-hover:scale-105"
@@ -151,6 +144,6 @@ onMounted(async () => {
           </template>
         </NuxtLink>
       </li>
-    </ul>
+    </FilmRail>
   </section>
 </template>

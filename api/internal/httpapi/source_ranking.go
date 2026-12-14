@@ -14,14 +14,16 @@ func (controller *Public) rankSearchSources(ctx context.Context, response *v1.Se
 		return err
 	}
 	type ranking struct {
-		score       int64
+		quality     int64
+		ads         int64
 		recommended bool
 	}
 	ranks := make(map[string]ranking, len(sources.Items))
 	for _, item := range sources.Items {
 		r := item.Reviews
 		ranks[item.Key] = ranking{
-			score:       int64(r.HD)*10 + int64(r.AdsFew)*8 - int64(r.AdsMany)*8 - int64(r.Blurry)*10,
+			quality:     int64(r.HD) - int64(r.Blurry),
+			ads:         int64(r.AdsFew) - int64(r.AdsMany),
 			recommended: item.Recommended,
 		}
 	}
@@ -29,10 +31,13 @@ func (controller *Public) rankSearchSources(ctx context.Context, response *v1.Se
 		candidates := response.Groups[i].Candidates
 		sort.SliceStable(candidates, func(i, j int) bool {
 			a, b := ranks[candidates[i].SourceKey], ranks[candidates[j].SourceKey]
-			if a.score != b.score {
-				return a.score > b.score
+			if a.quality != b.quality {
+				return a.quality > b.quality
 			}
-			return a.recommended && !b.recommended
+			if a.recommended != b.recommended {
+				return a.recommended
+			}
+			return a.ads > b.ads
 		})
 	}
 	return nil

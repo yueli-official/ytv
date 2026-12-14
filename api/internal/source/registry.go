@@ -87,6 +87,43 @@ func (registry *Registry) ResolveTitle(ctx context.Context, locator TitleLocator
 	return adapter.ResolveTitle(ctx, definition, locator)
 }
 
+type relatedCatalog interface {
+	Related(context.Context, Definition, Title) ([]Title, error)
+}
+
+func (registry *Registry) Related(ctx context.Context, locator TitleLocator) ([]Title, error) {
+	definition, adapter, err := registry.resolve(locator.SourceKey)
+	if err != nil {
+		return nil, err
+	}
+	catalog, ok := adapter.(relatedCatalog)
+	if !ok {
+		return nil, nil
+	}
+	current, err := adapter.ResolveTitle(ctx, definition, locator)
+	if err != nil || current.Category == "" {
+		return nil, err
+	}
+	items, err := catalog.Related(ctx, definition, current)
+	if err != nil {
+		return nil, err
+	}
+	seen := map[string]bool{current.Name: true}
+	related := make([]Title, 0, 12)
+	for _, item := range items {
+		// Some catalogs ignore the category filter. Never show unrelated items.
+		if item.Category != current.Category || item.Locator == locator || seen[item.Name] || item.EpisodeCount < 1 {
+			continue
+		}
+		seen[item.Name] = true
+		related = append(related, item)
+		if len(related) == cap(related) {
+			break
+		}
+	}
+	return related, nil
+}
+
 func (registry *Registry) ResolveEpisode(ctx context.Context, locator EpisodeLocator) (Title, Episode, error) {
 	definition, adapter, err := registry.resolve(locator.Title.SourceKey)
 	if err != nil {

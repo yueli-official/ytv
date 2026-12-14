@@ -44,8 +44,12 @@ test("browse-first homepage exposes recovery without horizontal page overflow", 
   await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
 });
 
-test("search query is route state", async ({ page }) => {
+test("search query is route state", async ({ page, isMobile }) => {
   await page.goto("/", { waitUntil: "networkidle" });
+  if (isMobile) {
+    await page.getByRole("link", { name: "搜索影视", exact: true }).click();
+    await expect(page).toHaveURL(/\/search$/u);
+  }
   const search = page.locator("#main-content").getByRole("search").getByLabel("搜索想看的影视");
   await search.fill("霜线");
   await search.press("Enter");

@@ -3,6 +3,7 @@ import EpisodeRail from '~/components/public/shared/EpisodeRail.vue';
 import Playlist from "~/components/public/shared/Playlist.vue";
 import PlaybackHelp from "~/components/public/shared/PlaybackHelp.vue";
 import PlaybackTitle from '~/components/public/shared/PlaybackTitle.vue';
+import WatchDetails from '~/components/public/shared/WatchDetails.vue';
 import { contentWidth, pageWidth, subtleAction } from '~/styles/public';
 import { USlideover, UModal } from '#components';
 import { ytvFailureMessage } from "~/utils/ytv-failure";
@@ -23,6 +24,8 @@ const player = ref<{
   openAds: () => void;
   closeSettings: () => void;
   frameRatio?: number;
+  resolution?: string;
+  streamSpeed?: number;
   turnLightsOn: () => void;
   episodeProgress: ReadonlyMap<string, LocalPlaybackProgress>;
   inlineSkipSeconds: number;
@@ -133,6 +136,11 @@ function toggleTheatre() {
   episodesOpen.value = false;
   theatre.value = !theatre.value;
 }
+async function openSources() {
+  if (document.fullscreenElement) await document.exitFullscreen();
+  player.value?.turnLightsOn();
+  compareOpen.value = true;
+}
 const hasPlaylist = computed(() => episodes.value.length > 1 || !!browsingLine.value);
 const showEpisodes = computed(() => hasPlaylist.value || (narrowPlayer.value && lines.value.length > 1));
 watch(showEpisodes, available => { if (!available) episodesOpen.value = false; });
@@ -147,7 +155,7 @@ async function syncProgress(record: LocalPlaybackProgress) {
 }
 // Third-party media is fetched directly; do not send our page URL to its CDN.
 useHead({ meta: [{ name: "referrer", content: "no-referrer" }] });
-useSeoMeta({ title: () => data.value ? `${data.value.title.name} · ${currentEpisodeTitle.value}` : "播放" });
+usePublicSeo(data);
 
 const episodeButton = computed(() => ({
   'aria-label': '选集',
@@ -181,9 +189,12 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
                 @docked="settingsInDock = $event" @capture="capturing = $event" :source-key="sourceKey" :external-id="externalId" :episode-key="episodeKey" :next-episode-key="nextEpisode?.key" :title="data.title.name" :episode-label="currentEpisodeTitle" :poster="data.title.imageUrl"
                 :playlist-title="data.title" :episodes="choices" :line-options="lineOptions" :line-key="currentLine?.key" :playlist-line-key="selectedLine" :movie="movie" :playback-link="playbackLink"
                 @line="selectedLine = $event" @close-playlist="browsingLine = ''" @lights="lightsOff = $event" @ended="nextEpisode && navigateTo(playbackLink(nextEpisode.key), { replace: true })" @started="recordPlaybackStart" @progress="syncProgress">
+                <template #slow>
+                  <button type="button" class="min-h-9 px-1 font-semibold text-primary" @click="openSources">测速换源</button>
+                </template>
                 <template #recovery>
                   <UButton v-if="alternateEpisode" :to="playbackLink(alternateEpisode.key)" label="换条线路" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" />
-                  <UButton :to="{ path: '/search', query: { q: data.title.name } }" label="换个来源" icon="i-tabler-search" color="neutral" variant="outline" />
+                  <UButton label="换个来源" icon="i-tabler-switch-horizontal" color="neutral" variant="outline" @click="openSources" />
                 </template>
               </YtvPlayer>
             <div v-else class="flex h-full flex-col items-center justify-center gap-3 p-4 text-sm text-white/75">
@@ -198,8 +209,11 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
             :class="{ 'z-51': settingsInDock && lightsOff }" aria-label="播放面板">
             <div id="ytv-watch-dock" />
             <div v-show="!settingsInDock" class="absolute inset-0 flex flex-col p-4 xl:p-5">
-              <div id="ytv-watch-title" class="min-h-0 shrink-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
-                :class="hasPlaylist ? 'max-h-[42%] border-b border-white/10 pb-3' : 'flex-1'" />
+              <div class="min-h-0 shrink-0 overflow-y-auto overscroll-contain [scrollbar-width:thin]"
+                :class="hasPlaylist ? 'max-h-[42%] border-b border-(--ytv-line) pb-3' : 'flex flex-1 flex-col'">
+                <div id="ytv-watch-title" />
+                <div id="ytv-watch-film" v-show="!hasPlaylist" class="flex flex-1 flex-col" />
+              </div>
               <Playlist v-if="hasSidePanel && hasPlaylist" :id="episodesId" desktop sidebar v-model:line="selectedLine" v-model:range="rangeStart" :title="data.title"
                 class="mt-3 min-h-0 flex-1" :progress="player?.episodeProgress" :movie="movie" :episodes="choices" :line-options="lineOptions"
                 :ranges="ranges" :episode-key="episodeKey" :playback-link="playbackLink" @select="selectEpisode" />
@@ -213,7 +227,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
         <div id="ytv-watch-editor" />
         <header v-show="!capturing || !narrowPlayer" :inert="capturing" data-watch-actions class="min-w-0" :class="hasSidePanel ? 'pt-3' : 'pt-5'">
           <Teleport defer to="#ytv-watch-title" :disabled="!hasSidePanel">
-            <PlaybackTitle :title="data.title" :to="titleLink" :compact="narrowPlayer || hasSidePanel" :sidebar="hasSidePanel" :standalone="!hasPlaylist"
+            <PlaybackTitle :title="data.title" :to="titleLink" :compact="narrowPlayer || hasSidePanel" :sidebar="hasSidePanel"
               :episode="currentEpisode && (!movie || currentEpisodeTitle !== '正片') ? currentEpisodeTitle : undefined">
               <template v-if="narrowPlayer && !movie && !episodesOpen && lines.length > 1" #source>
                 <USelect v-model="selectedLine" :items="lineOptions" aria-label="播放线路" size="sm" variant="ghost" color="neutral" class="max-w-[45%] min-w-0 px-1" />
@@ -239,7 +253,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
 
           <div class="flex min-w-0" :class="narrowPlayer ? 'mt-3 flex-col' : 'flex-wrap items-center justify-between gap-x-5 gap-y-1'">
             <div role="group" aria-label="播放操作" class="flex min-w-0 items-center" :class="narrowPlayer ? 'justify-between gap-2' : '-ml-2 gap-1 xl:gap-3'">
-              <button type="button" aria-haspopup="dialog" aria-label="换源" :title="'换源 · ' + data.title.sourceName" :class="watchAction" @click="compareOpen = true">
+              <button type="button" aria-haspopup="dialog" aria-label="换源" :title="'换源 · ' + data.title.sourceName" :class="watchAction" @click="openSources">
                 <UIcon name="i-tabler-switch-horizontal" :class="iconSize" />
                 <span v-if="narrowPlayer">换源</span>
                 <span v-else class="max-w-32 truncate xl:max-w-52">{{ data.title.sourceName }}</span>
@@ -303,6 +317,8 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
         <NuxtLink v-if="returnTo && !mobile && !capturing" :to="returnTo" class="mt-4 -ml-2" :class="subtleAction">
           <UIcon name="i-tabler-arrow-back-up" class="size-4" />返回搜索结果
         </NuxtLink>
+        <WatchDetails v-show="!capturing" :title="data.title" :to="titleLink" :docked="hasSidePanel && !hasPlaylist" :reviews="currentSource?.reviews" :resolution="player?.resolution"
+          :speed="player?.streamSpeed" @switch-source="openSources" />
       </div>
       <component :is="mobile ? USlideover : UModal" v-model:open="compareOpen" v-bind="mobile ? { side: 'bottom' as const } : {}"
         title="切换片源" description="比较同一版本的其他来源"
@@ -315,7 +331,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
           body: 'flex min-h-0 flex-col overflow-hidden px-5 py-0 sm:px-6 sm:py-0'
         }">
         <template #body>
-          <SourceSwitcher v-if="compareOpen" :title="data.title" :episode="movie ? undefined : currentEpisode?.title" :episode-count="episodes.length" />
+          <SourceSwitcher v-if="compareOpen" :key="episodeKey" :title="data.title" :movie="movie" :episode="movie ? undefined : currentEpisode?.title" :episode-count="episodes.length" />
         </template>
       </component>
       <USlideover v-model:open="helpOpen" title="播放帮助" :side="mobile ? 'bottom' : 'right'"

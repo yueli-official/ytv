@@ -2,7 +2,8 @@
 import Spotlight from '~/components/public/shared/Spotlight.vue';
 import { trendingChannels } from '~/utils/trending-channels';
 import FilmPoster from '~/components/public/shared/FilmPoster.vue';
-import { circleButton, pageWidth, posterGrid, posterRail, sectionTitle, subtleAction } from '~/styles/public';
+import FilmRail from '~/components/public/shared/FilmRail.vue';
+import { pageWidth, posterGrid, posterRail, sectionTitle, subtleAction } from '~/styles/public';
 
 const { mobile } = usePublicLayout();
 const {
@@ -11,7 +12,6 @@ const {
   trendingPage, trendingType, trendingTag, tags, trending, trendingPending,
   trendingError, refreshTrending, features, selectType, selectTag,
 } = useHomeView();
-const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 </script>
 
 <template>
@@ -38,19 +38,12 @@ const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
     <div :class="pageWidth" class="relative grid min-w-0 gap-6 pt-1 md:gap-9 md:pt-5">
       <HomeContinueWatching />
       <section class="grid min-w-0 gap-3 md:gap-4" aria-labelledby="trending-title">
-        <div class="flex items-center gap-2 md:gap-5">
-          <h2 :class="sectionTitle" id="trending-title">{{ shelfTitle }}</h2>
-          <div class="-mr-2 ml-auto flex items-center gap-2 md:mr-0">
-            <div v-if="canNext || canPrevious" class="hidden gap-2 md:flex">
-              <button data-carousel-previous :aria-label="'上一组' + shelfTitle" :class="circleButton" :disabled="!canPrevious" @click="previous"><UIcon name="i-tabler-chevron-left" class="size-4" /></button>
-              <button data-carousel-next :aria-label="'下一组' + shelfTitle" :class="circleButton" :disabled="!canNext" @click="next"><UIcon name="i-tabler-chevron-right" class="size-4" /></button>
-            </div>
-          </div>
-        </div>
-        <div v-if="trendingPending" :class="posterRail" aria-label="正在更新热门列表">
+        <h2 :class="sectionTitle" id="trending-title">{{ shelfTitle }}</h2>
+        <div v-if="trendingPending" class="grid grid-flow-col gap-3 overflow-hidden md:gap-4" :class="posterRail" aria-label="正在更新热门列表">
           <div v-for="n in 6" :key="n"><USkeleton class="aspect-2/3 rounded-md bg-muted" /><USkeleton class="mt-2 h-5 w-2/3 bg-muted" /></div>
         </div>
-        <div v-else-if="trending.length" ref="rail" :data-douban-grid="anime ? undefined : ''" :class="posterRail" :aria-label="shelfTitle + '搜索'">
+        <FilmRail v-else-if="trending.length" :key="trendingType + ':' + trendingTag + ':' + trendingPage" :label="shelfTitle" poster
+          :data-douban-grid="anime ? undefined : ''" :class="posterRail" :aria-label="shelfTitle + '搜索'">
           <NuxtLink v-for="item in trending" :key="item.id" :to="{ path: '/search', query: { q: item.title } }"
             class="group min-w-0 snap-start rounded-md no-underline focus-visible:-outline-offset-2" :aria-label="`搜索 ${item.title}`" :title="item.title">
             <FilmPoster :title="item.title" :image="item.coverUrl" :score="item.score" :badge="item.isNew ? '新片' : ''">
@@ -58,7 +51,7 @@ const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
             </FilmPoster>
             <h3 class="mt-2 truncate text-[14px] font-semibold text-highlighted group-hover:text-primary md:mt-2.5 md:text-[15px]">{{ item.title }}</h3>
           </NuxtLink>
-        </div>
+        </FilmRail>
         <div v-else class="flex items-center justify-between gap-3 rounded-md bg-muted px-4 py-5 text-sm text-toned">
           <span>{{ trendingError ? shelfTitle + '加载失败' : '这一批没有影片' }}</span>
           <button v-if="trendingError" class="text-primary" @click="refreshTrending()">重试</button>

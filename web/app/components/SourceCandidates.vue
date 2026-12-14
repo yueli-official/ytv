@@ -39,6 +39,7 @@ function candidateLabel(item: SearchCandidate) {
             <span v-if="group.candidates.length > 1" class="text-xs wrap-anywhere text-toned">{{ candidate.remarks || (candidate.episodeCount === 1 ? '正片' : candidate.episodeCount > 1 ? candidate.episodeCount + ' 集' : '查看播放选项') }}</span>
           </span>
           <SourceBadges :recommended="sources.get(candidate.sourceKey)?.recommended" :reviews="sources.get(candidate.sourceKey)?.reviews" :order="order" />
+          <slot name="measurement" :candidate="candidate" />
         </span>
         <UIcon name="i-tabler-chevron-right" class="size-4 shrink-0 text-muted group-hover/line:text-primary" />
       </NuxtLink>
