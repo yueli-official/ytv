@@ -5,7 +5,14 @@ import SourceTrigger from '~/components/public/shared/SourceTrigger.vue';
 import Brand from '~/components/public/shared/Brand.vue';
 import { pageWidth } from '~/styles/public';
 
-defineProps<{ siteName: string; logoUrl?: string; accountActions: readonly AccountMenuAction[] }>();
+defineProps<{ siteName: string; logoUrl?: string }>();
+const { history, wallet, management } = useViewerAccountActions();
+const accountActions = computed<AccountMenuAction[]>(() => [
+  { label: '我的片单', icon: 'i-tabler-movie', to: '/me', shortcut: 'collection' },
+  { ...history, shortcut: 'history' },
+  { ...wallet, shortcut: 'wallet' },
+  ...(management.value ? [management.value] : []),
+]);
 const route = useRoute();
 const navigation = [{ label: '发现', to: '/' }, { label: '播放历史', to: '/history' }, { label: '我的', to: '/me' }];
 </script>
@@ -26,9 +33,9 @@ const navigation = [{ label: '发现', to: '/' }, { label: '播放历史', to: '
         <SearchCommand history-popover :initial-value="route.path === '/search' ? String(route.query.q || '') : ''" />
       </div>
       <div class="flex shrink-0 items-center justify-end gap-2 lg:gap-3">
+        <AccountEntry :actions="accountActions" />
         <YSiteLauncher />
-        <SourceTrigger v-if="route.path !== '/me'" />
-        <AccountEntry v-if="route.path !== '/me'" :actions="accountActions" />
+        <SourceTrigger />
       </div>
     </div>
   </header>

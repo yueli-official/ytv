@@ -6,7 +6,7 @@ const { loggedIn, renewalIssue, login } = useAuth();
 </script>
 
 <template>
-  <ConsumerAccountControl v-if="loggedIn || renewalIssue" :trigger-mode="loggedIn ? 'collapsed' : 'inline'" :context-actions="actions" />
+  <ConsumerAccountControl v-if="loggedIn || renewalIssue" trigger-mode="inline" :context-actions="actions" />
   <button v-else type="button"
     class="inline-flex min-h-8 shrink-0 items-center justify-center rounded-lg bg-(--ytv-accent) px-4 text-sm font-semibold text-(--ytv-on-accent) transition-colors hover:bg-(--ytv-accent-hover) md:min-h-9 md:px-5"
     @click="login()">登录</button>

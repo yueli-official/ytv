@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { UModal, USlideover } from '#components';
-import type { AccountMenuAction } from '@yueli/ui/account-menu/pattern';
 import DesktopHeader from '~/components/public/desktop/Header.vue';
 import MobileHeader from '~/components/public/mobile/Header.vue';
 import MobileNavigation from '~/components/public/mobile/Navigation.vue';
@@ -21,11 +20,6 @@ const { data: siteMeta } = await useAsyncData('ytv-site-meta', () => api.meta())
 const siteName = computed(() => siteMeta.value?.name || 'YTV');
 const { data: branding } = useNuxtData<{ logoUrl: string }>('ytv-branding');
 const logoUrl = computed(() => branding.value?.logoUrl === '/favicon.svg' ? '' : branding.value?.logoUrl);
-const accountActions: readonly AccountMenuAction[] = [
-  { label: '我的', icon: 'i-tabler-user', to: '/me' },
-  { label: '播放历史', icon: 'i-tabler-history', to: '/history' },
-  { label: '控制台', icon: 'i-tabler-layout-dashboard', to: '/manage' },
-];
 </script>
 
 <template>
@@ -33,7 +27,7 @@ const accountActions: readonly AccountMenuAction[] = [
     <a href="#page-content" class="fixed top-2 left-4 z-100 not-focus:sr-only rounded-lg bg-(--ytv-accent) px-3 py-2 text-(--ytv-on-accent)">跳到内容</a>
     <main ref="main" id="main-content" class="min-h-0 min-w-0 flex-1"
       :class="[mobile && 'overflow-y-auto', !immersive && (mobile ? 'pb-9' : 'pb-14')]">
-      <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" :account-actions="accountActions" />
+      <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" />
       <MobileHeader v-else-if="!immersive && !['/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
       <div id="page-content" tabindex="-1"><slot /></div>
     </main>

@@ -1,5 +1,6 @@
 :root { --ytv-accent: #ffc533; --ui-primary: color-mix(in srgb, var(--ytv-accent) 49%, black); }
 :root.dark { --ui-primary: var(--ytv-accent); }
+:root.dark .yueli-account-menu-surface { --yueli-surface-overlay: #1d2027; }
 
 .ytv-public, .ytv-media {
   color-scheme: dark;

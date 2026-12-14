@@ -25,7 +25,15 @@ export function useHorizontalRail() {
 
   watch(rail, (element, _previous, onCleanup) => {
     if (!element) return;
-    const resize = new ResizeObserver(update);
+    let width = element.clientWidth;
+    const resize = new ResizeObserver(() => {
+      if (element.clientWidth !== width) {
+        width = element.clientWidth;
+        // Cancel smooth scrolling to an old pixel offset and let CSS snap to the new grid.
+        element.scrollTo({ left: element.scrollLeft, behavior: "instant" });
+      }
+      update();
+    });
     const mutation = new MutationObserver(update);
     resize.observe(element);
     mutation.observe(element, { childList: true });

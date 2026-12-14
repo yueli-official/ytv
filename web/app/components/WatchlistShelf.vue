@@ -3,6 +3,7 @@ import FilmPoster from '~/components/public/shared/FilmPoster.vue';
 import { collectionTitle, subtleAction, watchlistCaption, watchlistGrid } from '~/styles/public';
 import type { WatchlistItem } from '~/composables/useWatchlist';
 
+const { mobile } = usePublicLayout();
 const { items, issue, ready, has, setSaved, removeSaved } = useWatchlist();
 const mode = ref<'browse' | 'add' | 'manage'>('browse');
 const selected = ref(new Set<string>());
@@ -52,6 +53,9 @@ function removeSelected() {
           {{ mode === 'add' ? '添加影片' : '我的片单' }}
           <span v-if="mode === 'browse' && items.length" class="ml-1 text-sm font-medium whitespace-nowrap text-muted tabular-nums">{{ items.length }} 部</span>
         </h2>
+        <span v-if="!mobile && ready && !issue && !managing" class="mr-auto ml-1 text-xs text-muted">
+          {{ items.length ? '仅保存在此浏览器' : '片单为空，点 + 添加影片到此浏览器' }}
+        </span>
         <div v-if="ready" class="flex shrink-0 items-center gap-1 md:gap-3">
           <template v-if="managing">
             <button type="button" :disabled="!selected.size"
@@ -75,7 +79,7 @@ function removeSelected() {
           </template>
         </div>
       </div>
-      <p v-if="!issue && ready && (picking || managing)" class="mt-1 text-[13px] text-muted">
+      <p v-if="!issue && ready && ((mobile && picking) || managing)" class="mt-1 text-[13px] text-muted">
         <template v-if="managing">选择要移出片单的影片</template>
         <template v-else-if="!items.length">从热门影片中挑几部，保存在此浏览器</template>
         <template v-else>片单共 {{ items.length }} 部，仅保存在此浏览器</template>
@@ -107,6 +111,6 @@ function removeSelected() {
         <p v-if="'sourceKey' in item" class="mt-0.5 truncate text-xs text-muted md:text-[13px]">{{ [item.year, item.sourceName].filter(Boolean).join(' · ') }}</p>
       </li>
     </ul>
-    <p v-if="ready && !issue && !picking && !managing" class="mt-2 text-center text-xs text-muted">片单仅保存在此浏览器</p>
+    <p v-if="mobile && ready && !issue && !picking && !managing" class="mt-2 text-center text-xs text-muted">片单仅保存在此浏览器</p>
   </section>
 </template>

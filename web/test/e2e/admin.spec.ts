@@ -81,7 +81,7 @@ test("administrator can add sources from the bundled Kazumi catalog", async ({ p
   await expect(dialog.getByText(/目录中的 \d+ 个来源都已在当前数据源列表中/u)).toBeVisible();
 });
 
-test("signed-in playback progress is merged into account history", async ({ page }) => {
+test("signed-in playback progress is merged into account history", async ({ page, isMobile }) => {
   await login(page);
   await page.goto("/watch/fixture/ring-sea/0", { waitUntil: "networkidle" });
   const video = page.locator("[data-player-state] video");
@@ -124,9 +124,11 @@ test("signed-in playback progress is merged into account history", async ({ page
   await expect(sources.getByRole("switch").first()).toBeInViewport();
   await page.keyboard.press("Escape");
   await expect(sources).toBeHidden();
-  const settings = page.getByRole("link", { name: /用户设置/ });
+  if (!isMobile) await page.getByRole("button", { name: /用户菜单/ }).click();
+  const action = isMobile ? "link" : "menuitem";
+  const settings = page.getByRole(action, { name: /用户设置/ });
   await expect(settings).toBeVisible();
-  await page.getByRole("region", { name: "站点功能" }).getByRole("link", { name: "播放历史" }).click();
+  await page.getByRole(action, { name: "播放历史", exact: true }).click();
   await expect(page).toHaveURL(/\/history$/u);
   await expect(settings).toBeHidden();
 });

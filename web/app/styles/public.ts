@@ -2,7 +2,7 @@ export const pageWidth = 'mx-auto w-[calc(100%-36px)] sm:w-[92%] max-w-[1640px]'
 export const contentWidth = 'mx-auto w-[calc(100%-36px)] sm:w-[92%] max-w-[1320px]';
 export const displayFace = 'font-(family-name:--ytv-display) font-black tracking-[-.035em]';
 export const sectionTitle = 'text-[21px] leading-tight font-bold tracking-tight text-highlighted md:text-[26px]';
-export const collectionTitle = 'text-base font-semibold text-highlighted';
+export const collectionTitle = 'text-base font-semibold text-highlighted md:text-xl';
 export const pageTitle = 'text-[26px] leading-tight font-bold tracking-tight text-highlighted md:text-[36px]';
 export const primaryButton =
   'inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg bg-(--ytv-accent) px-6 py-2 ' +
@@ -20,7 +20,7 @@ export const progressTrack =
   'block h-[3px] w-full overflow-hidden rounded-full bg-(--ytv-ink)/20 [&>span]:block [&>span]:h-full ' +
   '[&>span]:rounded-full [&>span]:bg-(--ytv-brand)';
 export const posterGrid = 'grid grid-cols-3 gap-x-3 gap-y-6 sm:grid-cols-4 md:gap-x-4 lg:grid-cols-6 lg:gap-y-8 xl:gap-x-5';
-export const watchlistGrid = 'grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 xl:gap-4';
+export const watchlistGrid = 'grid grid-cols-3 gap-x-3 gap-y-5 md:grid-cols-6 md:gap-x-4 xl:gap-x-5';
 export const watchlistCaption = 'mt-2 line-clamp-2 text-sm leading-snug font-medium text-balance break-keep wrap-anywhere text-highlighted group-hover:text-primary';
 export const posterRail =
   'grid auto-cols-[36%] grid-flow-col snap-x snap-mandatory gap-3 overflow-x-auto ' +

@@ -33,11 +33,20 @@ test("local history stays usable when account history is unavailable", async ({ 
   })));
   await page.route("**/api/v1/progress?*", route => route.fulfill({ status: 503, contentType: "application/problem+json", body: JSON.stringify({ status: 503, code: "ytv.unavailable", title: "Unavailable" }) }));
   await page.goto("/", { waitUntil: "networkidle" });
-  await page.getByRole("link", { name: "播放历史", exact: true }).last().click();
-  await expect(page.getByText("账号历史暂时不可用", { exact: true })).toBeVisible();
+  await page.getByRole("navigation").getByRole("link", { name: /历史$/u }).click();
+  await expect(page).toHaveURL(/\/history$/u);
+  await expect(page.getByText(/无法读取.*账号.*播放记录/u)).toBeVisible();
+  const retry = page.getByRole("button", { name: "重试" });
+  await expect(retry).toBeVisible();
   await expect(page.getByRole("heading", { name: "环海之门" })).toBeVisible();
   await expect(page.locator('[data-history-records] a[href="/watch/fixture/ring-sea/0"]').first()).toBeVisible();
   await page.screenshot({ path: info.outputPath("history-fallback.png"), fullPage: true, animations: "disabled" });
+
+  await page.unroute("**/api/v1/progress?*");
+  const restored = page.waitForResponse(r => new URL(r.url()).pathname === "/api/v1/progress");
+  await retry.click();
+  expect((await restored).ok()).toBe(true);
+  await expect(retry).toBeHidden();
 });
 
 test("admin source catalog failure offers retry instead of false empty success", async ({ page }, info) => {
