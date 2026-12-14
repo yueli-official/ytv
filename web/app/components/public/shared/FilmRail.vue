@@ -7,7 +7,7 @@ const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 <template>
   <div class="relative min-w-0">
     <component :is="as || 'div'" ref="rail" v-bind="$attrs"
-      class="film-rail grid min-w-0 grid-flow-col snap-x snap-mandatory gap-3 overscroll-x-contain md:gap-4">
+      class="ytv-horizontal grid min-w-0 grid-flow-col snap-x snap-mandatory gap-3 md:gap-4">
       <slot />
     </component>
     <div v-if="canPrevious || canNext" class="pointer-events-none absolute inset-x-0 top-0 flex items-center"
@@ -25,14 +25,6 @@ const { rail, canPrevious, canNext, previous, next } = useHorizontalRail();
 </template>
 
 <style scoped>
-.film-rail {
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.film-rail::-webkit-scrollbar {
-  display: none;
-  height: 0;
-}
 .rail-arrow {
   display: grid;
   place-items: center;

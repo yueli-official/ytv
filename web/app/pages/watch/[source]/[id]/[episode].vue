@@ -12,6 +12,7 @@ import { browserVisitorID } from "~/utils/visitor";
 import { isSingleFeature, matchingEpisode, titleLines, watchPath } from "~/utils/title-lines";
 import type { PlaybackSelection } from "~/utils/playback-session";
 import type { LocalPlaybackProgress } from "~/utils/local-progress";
+import type { SourceMeasurements } from "~/utils/source-probe";
 
 const { mobile, narrowPlayer } = usePublicLayout();
 const settingsInDock = ref(false);
@@ -19,9 +20,11 @@ const capturing = ref(false);
 const lightsOff = ref(false);
 const helpOpen = ref(false);
 const compareOpen = ref(false);
+const measurements = shallowRef<SourceMeasurements>({});
 const player = ref<{
   play: () => void;
   openAds: () => void;
+  openSources: () => void;
   closeSettings: () => void;
   frameRatio?: number;
   resolution?: string;
@@ -32,6 +35,7 @@ const player = ref<{
   undoSkip: () => void;
 } | null>(null);
 const adBar = useTemplateRef('adBar');
+const sourceReview = useTemplateRef('sourceReview');
 const noticeInView = ref(false);
 // Keep Undo visible when a wide or landscape player pushes the action bar off screen.
 watch(adBar, (bar, _, onCleanup) => {
@@ -47,10 +51,11 @@ const episodesOpen = ref(false);
 const episodesId = useId();
 const playerRegion = ref<HTMLElement | null>(null);
 const portraitRatio = computed(() => mobile.value && player.value?.frameRatio ? Math.min(16 / 9, player.value.frameRatio) : undefined);
-definePageMeta({ key: route => `watch:${route.params.source}:${route.params.id}` });
+// Keep the fullscreen element mounted when a verified source changes the URL.
+definePageMeta({ key: 'watch' });
 const route = useRoute();
 const api = useYtvApi();
-const { loggedIn } = useAuth();
+const { loggedIn, user } = useAuth();
 const sourceKey = computed(() => String(route.params.source || ""));
 const externalId = computed(() => String(route.params.id || ""));
 const episodeKey = computed(() => String(route.params.episode || ""));
@@ -60,7 +65,13 @@ const playbackLink = (episode: string) => ({ ...withSearch(watchPath(sourceKey.v
 const watchTitle = useWatchTitle();
 const { data, pending, error, refresh } = await useAsyncData(
   () => `ytv-watch-title-${sourceKey.value}-${externalId.value}`,
-  () => watchTitle.load(sourceKey.value, externalId.value)
+  () => api.title(sourceKey.value, externalId.value),
+  {
+    getCachedData(key, app, context) {
+      if (app.isHydrating) return app.payload.data[key];
+      if (context.cause === 'initial') return watchTitle.shared(sourceKey.value, externalId.value);
+    }
+  }
 );
 const { sources } = useViewerSourcePreferences();
 const currentSource = computed(() => sources.value.find(source => source.key === sourceKey.value));
@@ -70,6 +81,10 @@ const episodes = computed(() => currentLine.value?.episodes || []);
 const episodeIndex = computed(() => episodes.value.findIndex((item) => item.key === episodeKey.value));
 const movie = computed(() => isSingleFeature(data.value));
 const currentEpisode = computed(() => episodes.value[episodeIndex.value]);
+const switcher = computed(() => data.value && ({
+  title: data.value.title, movie: movie.value, episode: movie.value ? undefined : currentEpisode.value?.title,
+  episodeCount: episodes.value.length
+}));
 const currentEpisodeTitle = computed(() => movie.value ? (currentEpisode.value?.title.replace(/^第\s*1\s*集$/u, "正片") || "正片") : currentEpisode.value?.title || "播放");
 const previousEpisode = computed(() => !movie.value && episodeIndex.value > 0 ? episodes.value[episodeIndex.value - 1] : undefined);
 const nextEpisode = computed(() => !movie.value && episodeIndex.value >= 0 ? episodes.value[episodeIndex.value + 1] : undefined);
@@ -80,7 +95,11 @@ const choices = computed(() => playlist.value?.episodes || []);
 const rangeStart = ref(0);
 const ranges = computed(() => Array.from({ length: Math.ceil(choices.value.length / 50) }, (_, index) => ({ label: `${index * 50 + 1}–${Math.min((index + 1) * 50, choices.value.length)} 集`, value: index * 50 })));
 function showCurrentRange() { rangeStart.value = browsingLine.value ? 0 : Math.max(0, Math.floor(episodeIndex.value / 50)) * 50; }
-watch(episodeKey, () => { browsingLine.value = ''; });
+watch([sourceKey, externalId, episodeKey], () => {
+  browsingLine.value = '';
+  compareOpen.value = false;
+  measurements.value = {};
+});
 watch(episodesOpen, open => { if (!open) browsingLine.value = ''; });
 watch([playlist, episodeIndex], showCurrentRange, { immediate: true });
 async function toggleEpisodes() {
@@ -136,8 +155,8 @@ function toggleTheatre() {
   episodesOpen.value = false;
   theatre.value = !theatre.value;
 }
-async function openSources() {
-  if (document.fullscreenElement) await document.exitFullscreen();
+function openSources() {
+  if (document.fullscreenElement && player.value) return player.value.openSources();
   player.value?.turnLightsOn();
   compareOpen.value = true;
 }
@@ -189,6 +208,9 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
                 @docked="settingsInDock = $event" @capture="capturing = $event" :source-key="sourceKey" :external-id="externalId" :episode-key="episodeKey" :next-episode-key="nextEpisode?.key" :title="data.title.name" :episode-label="currentEpisodeTitle" :poster="data.title.imageUrl"
                 :playlist-title="data.title" :episodes="choices" :line-options="lineOptions" :line-key="currentLine?.key" :playlist-line-key="selectedLine" :movie="movie" :playback-link="playbackLink"
                 @line="selectedLine = $event" @close-playlist="browsingLine = ''" @lights="lightsOff = $event" @ended="nextEpisode && navigateTo(playbackLink(nextEpisode.key), { replace: true })" @started="recordPlaybackStart" @progress="syncProgress">
+                <template #sources>
+                  <SourceSwitcher v-if="switcher" v-bind="switcher" v-model:measurements="measurements" compact />
+                </template>
                 <template #slow>
                   <button type="button" class="min-h-9 px-1 font-semibold text-primary" @click="openSources">测速换源</button>
                 </template>
@@ -259,7 +281,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
                 <span v-else class="max-w-32 truncate xl:max-w-52">{{ data.title.sourceName }}</span>
                 <UIcon v-if="!narrowPlayer" name="i-tabler-chevron-down" class="size-3.5 text-muted" />
               </button>
-              <SourceReviewControl :key="sourceKey" :compact="narrowPlayer" :source-key="sourceKey" :source-name="data.title.sourceName" :reviews="currentSource?.reviews" />
+              <SourceReviewControl ref="sourceReview" :key="JSON.stringify([sourceKey, user?.userKey || user?.sub])" :compact="narrowPlayer" :source-key="sourceKey" :source-name="data.title.sourceName" :reviews="currentSource?.reviews" />
               <USelect v-if="!narrowPlayer && lines.length > 1" v-model="selectedLine" :items="lineOptions" aria-label="播放线路" size="sm" variant="subtle" color="neutral" class="w-26" />
               <WatchlistButton :item="data.title" />
               <button v-if="narrowPlayer" type="button" aria-label="播放帮助" :class="watchAction" @click="helpOpen = true">
@@ -318,7 +340,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
           <UIcon name="i-tabler-arrow-back-up" class="size-4" />返回搜索结果
         </NuxtLink>
         <WatchDetails v-show="!capturing" :title="data.title" :to="titleLink" :docked="hasSidePanel && !hasPlaylist" :reviews="currentSource?.reviews" :resolution="player?.resolution"
-          :speed="player?.streamSpeed" @switch-source="openSources" />
+          :speed="player?.streamSpeed" :reviewed="sourceReview?.hasReview" @review="sourceReview?.openAt($event)" @switch-source="openSources" />
       </div>
       <component :is="mobile ? USlideover : UModal" v-model:open="compareOpen" v-bind="mobile ? { side: 'bottom' as const } : {}"
         title="切换片源" description="比较同一版本的其他来源"
@@ -331,7 +353,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
           body: 'flex min-h-0 flex-col overflow-hidden px-5 py-0 sm:px-6 sm:py-0'
         }">
         <template #body>
-          <SourceSwitcher v-if="compareOpen" :key="episodeKey" :title="data.title" :movie="movie" :episode="movie ? undefined : currentEpisode?.title" :episode-count="episodes.length" />
+          <SourceSwitcher v-if="compareOpen && switcher" v-bind="switcher" v-model:measurements="measurements" />
         </template>
       </component>
       <USlideover v-model:open="helpOpen" title="播放帮助" :side="mobile ? 'bottom' : 'right'"

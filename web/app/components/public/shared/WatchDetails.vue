@@ -6,16 +6,18 @@ import FilmCredits from './FilmCredits.vue';
 import FilmPoster from './FilmPoster.vue';
 import RelatedFilms from './RelatedFilms.vue';
 import Synopsis from './Synopsis.vue';
+import StreamHealth from './StreamHealth.vue';
 
 const props = defineProps<{
   title: SearchCandidate;
   to: RouteLocationRaw;
   docked: boolean;
   reviews?: SourceReviewSummary;
+  reviewed?: boolean;
   resolution?: string;
   speed?: number;
 }>();
-defineEmits<{ switchSource: [] }>();
+defineEmits<{ switchSource: []; review: [button: HTMLElement] }>();
 const votes = computed(() => props.reviews ? sourceVotes(props.reviews, 'default') : []);
 const details = computed(() => [props.title.year, props.title.category, props.title.area, props.title.language, props.title.remarks].filter(Boolean));
 </script>
@@ -51,17 +53,33 @@ const details = computed(() => [props.title.year, props.title.category, props.ti
             测速换源<UIcon name="i-tabler-chevron-right" class="size-4" />
           </button>
         </div>
-        <div v-if="resolution || speed" class="grid grid-cols-2 gap-2 border-b border-(--ytv-line) pb-3 text-[13px] text-muted">
+        <div v-if="resolution || speed != null" class="grid grid-cols-2 gap-2 pb-1 text-[13px] text-muted">
           <div v-if="resolution">当前分辨率<strong class="mt-0.5 block text-base font-semibold text-highlighted tabular-nums">{{ resolution }}</strong></div>
-          <div v-if="speed" title="按最近下载的片段估算，超过 1 秒时原速播放可能卡顿">下载 1 秒视频<strong class="mt-0.5 block text-base font-semibold tabular-nums" :class="speed < 1 ? 'text-primary' : 'text-highlighted'">{{ (1 / speed).toFixed(2) }} 秒</strong></div>
+          <div v-if="speed != null" class="grid justify-items-start gap-1">播放流畅度<StreamHealth :speed="speed" /></div>
         </div>
-        <div v-if="votes.length" class="grid gap-2 text-[13px]">
-          <div v-for="vote in votes" :key="vote.title" class="flex min-w-0 items-center justify-between gap-2" :title="vote.title">
-            <span class="text-toned">{{ vote.leaders.map(item => item.label).join(' / ') }}</span>
-            <span class="shrink-0 text-muted tabular-nums">{{ vote.leaders.length > 1 ? '各 ' : '' }}{{ vote.leaders[0]?.count }} / {{ vote.total }} 票</span>
+        <div class="border-t border-(--ytv-line) pt-1">
+          <div class="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+            <h3 class="flex items-center gap-2 text-sm font-semibold text-highlighted">
+              片源评价<span v-if="reviews?.total" class="text-xs font-normal text-muted">{{ reviews.total }} 人参与</span>
+            </h3>
+            <button type="button" aria-haspopup="dialog" class="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-lg px-1 text-sm font-medium text-primary hover:text-(--ytv-link-hover)"
+              @click="$emit('review', $event.currentTarget as HTMLElement)">
+              <UIcon name="i-tabler-message-star" class="size-4" />{{ reviewed ? '修改评价' : '我来评价' }}
+            </button>
           </div>
+          <div v-if="votes.length" class="grid grid-cols-[fit-content(46%)_1fr_auto] items-center gap-x-3 gap-y-2 pb-1 text-[13px]">
+            <template v-for="vote in votes" :key="vote.title">
+              <span class="text-toned" :title="vote.title">{{ vote.leaders.map(item => item.label).join(' / ') }}</span>
+              <span aria-hidden="true" class="h-1.5 overflow-hidden rounded-full bg-white/10">
+                <span class="block h-full rounded-full bg-(--ytv-brand)" :style="{ width: vote.share + '%' }" />
+              </span>
+              <span class="text-right font-medium text-default tabular-nums" :title="vote.title">
+                {{ vote.leaders.length > 1 ? '各 ' : '' }}{{ vote.share }}%<span class="sr-only">，共 {{ vote.total }} 票</span>
+              </span>
+            </template>
+          </div>
+          <p v-else class="pb-1 text-[13px] text-muted">成为第一个评价的人</p>
         </div>
-        <p v-else class="text-[13px] text-muted">暂无片源评价</p>
       </aside>
     </div>
     </Teleport>

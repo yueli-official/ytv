@@ -9,6 +9,8 @@ const {
 } = toRefs(view);
 const skeleton = useMinimumLoading(showLoading, { delayMs: 100 });
 const retrying = computed(() => pending.value && !!query.value);
+// Video probes contact the provider's CDN directly.
+useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] });
 </script>
 
 <template>

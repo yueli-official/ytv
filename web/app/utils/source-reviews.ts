@@ -31,7 +31,7 @@ export function sourceVotes(reviews: SourceReviewSummary, order: SourceOrder) {
     const leaders = preferred ? [preferred] : votes.filter(item => item.count === high);
     return [{
       title: votes.map(item => item.label + ' ' + item.count + ' 票').join(' · '),
-      leaders, total
+      leaders, total, share: Math.round(leaders[0]!.count * 100 / total)
     }];
   });
 }

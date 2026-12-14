@@ -47,6 +47,17 @@
   .ytv-public :where(*)::selection { background: var(--ytv-accent); color: var(--ytv-on-accent); }
 }
 
+/* Horizontal lists keep native swipe and keyboard scrolling on mobile Chrome and Safari. */
+.ytv-public .ytv-horizontal {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.ytv-public .ytv-horizontal::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
 /* MobileBottomNav owns the safe-area padding. Keep its portal offset in
    sync with the row height while the dock itself occupies a flex row. */
 :root:has(.ytv-public [data-mobile-bottom-nav]) {

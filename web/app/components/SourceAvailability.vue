@@ -18,7 +18,7 @@ const dotClass = {
 </script>
 
 <template>
-  <ul class="flex min-w-0 gap-2 overflow-x-auto pb-1" aria-label="选择播放来源" role="list">
+  <ul class="ytv-horizontal flex min-w-0 gap-2" aria-label="选择播放来源" role="list">
     <li
       v-for="source in sources"
       :key="source.key"

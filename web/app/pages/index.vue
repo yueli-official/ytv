@@ -12,6 +12,15 @@ const {
   trendingPage, trendingType, trendingTag, tags, trending, trendingPending,
   trendingError, refreshTrending, features, selectType, selectTag,
 } = useHomeView();
+const tagList = useTemplateRef<HTMLElement>('tagList');
+watch([tagList, trendingTag], ([list]) => {
+  const active = list?.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if (!list || !active) return;
+  const start = active.offsetLeft;
+  const end = start + active.offsetWidth;
+  if (start < list.scrollLeft) list.scrollLeft = start;
+  else if (end > list.scrollLeft + list.clientWidth) list.scrollLeft = end - list.clientWidth;
+}, { flush: 'post' });
 </script>
 
 <template>
@@ -29,7 +38,7 @@ const {
           <UIcon name="i-tabler-refresh" class="size-4" :class="{ 'motion-safe:animate-spin': trendingPending }" /><span class="max-[340px]:hidden">换一批</span>
         </button>
       </div>
-    <div v-if="tags.length" :key="trendingType" class="flex gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" :aria-label="anime ? '动漫分类' : '剧集分类'">
+    <div v-if="tags.length" ref="tagList" :key="trendingType" class="ytv-horizontal relative flex min-w-0 gap-1.5" role="group" :aria-label="anime ? '动漫分类' : '剧集分类'">
       <button v-for="tag in tags" :key="tag" :aria-pressed="trendingTag === tag" class="min-h-9 shrink-0 rounded-full bg-(--ytv-ink)/5 px-2 text-[13px] focus-visible:-outline-offset-2 min-[360px]:px-3 text-toned hover:text-highlighted aria-pressed:bg-inverted aria-pressed:text-inverted" @click="selectTag(tag)">{{ anime && tag === '热门' ? '年度番剧' : tag }}</button>
     </div>
     </div>

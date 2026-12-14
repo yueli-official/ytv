@@ -1,15 +1,32 @@
+<script lang="ts">
+import type { SearchGroup } from '~/types/ytv';
+import type { SourceMeasurements } from '~/utils/source-probe';
+
+// Share measurements only with the same in-memory search page. A fresh
+// search response (including a retry) gets a new list and fresh measurements.
+const pageSamples = new WeakMap<SearchGroup[], Map<string, SourceMeasurements>>();
+function samplesFor(groups: SearchGroup[]) {
+  const page = toRaw(groups);
+  let samples = pageSamples.get(page);
+  if (!samples) {
+    samples = shallowReactive(new Map<string, SourceMeasurements>());
+    pageSamples.set(page, samples);
+  }
+  return samples;
+}
+</script>
+
 <script setup lang="ts">
 import { primaryButton } from '~/styles/public';
 import type { SearchNavigation } from '~/composables/useSearchReturn';
 import { releaseGroups } from '~/utils/title-releases';
-import type { SearchGroup } from "~/types/ytv";
+import { useSourceProbe } from '~/composables/useSourceProbe';
 
 const { sources } = useViewerSourcePreferences();
 const sourceDetails = computed(() => new Map(sources.value.map(source => [source.key, source])));
 
 const props = defineProps<{ groups: SearchGroup[]; search?: SearchNavigation; compact?: boolean }>();
 const selectedYear = ref(new Map<string, string>());
-watch(() => props.groups, () => selectedYear.value.clear());
 const results = computed(() => props.groups.map(entry => {
   const editions = releaseGroups(entry);
   const group = editions.find(item => item.year === selectedYear.value.get(entry.key)) ?? editions[0]!;
@@ -19,7 +36,52 @@ function titleLink(source: string, id: string) {
   return { path: `/title/${encodeURIComponent(source)}/${encodeURIComponent(id)}`, state: props.search ? searchHistory(props.search) : {} };
 }
 
-function sourceCount(group: SearchGroup) { return new Set(group.candidates.map(item => item.sourceKey)).size; }
+const { testing, stopProbe, runProbe } = useSourceProbe();
+const activeList = ref('');
+const auto = useState('ytv-auto-test-search', () => false);
+const savingData = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+const samples = computed(() => samplesFor(props.groups));
+let automatic = false;
+const editionId = (group: SearchGroup) => JSON.stringify([group.key, group.year]);
+function measure(group: SearchGroup, quick = false) {
+  const id = editionId(group);
+  activeList.value = id;
+  automatic = quick;
+  const page = samples.value;
+  page.set(id, {});
+  // Search has no selected episode. Sample each edition's first listed video.
+  void runProbe(group.candidates, title => title.episodes[0], (key, result) => {
+    page.set(id, { ...page.get(id), [key]: result });
+  }, quick);
+}
+function startAuto(explicit = false) {
+  const first = results.value[0]?.group;
+  if (!first?.candidates.length || !auto.value || savingData || document.hidden || testing.value) return;
+  if (explicit || !samples.value.has(editionId(first))) measure(first, true);
+}
+function toggleAuto() {
+  auto.value = !auto.value;
+  if (auto.value) startAuto(true);
+  else if (automatic) stopProbe();
+}
+function selectYear(group: SearchGroup, year: string) {
+  if (group.year === year) return;
+  if (activeList.value === editionId(group)) stopProbe();
+  selectedYear.value.set(group.key, year);
+}
+function onVisibility() {
+  if (document.hidden) stopProbe();
+}
+onMounted(() => {
+  document.addEventListener('visibilitychange', onVisibility);
+  startAuto();
+});
+onBeforeUnmount(() => document.removeEventListener('visibilitychange', onVisibility));
+watch(() => props.groups, () => {
+  stopProbe();
+  selectedYear.value.clear();
+  startAuto();
+});
 const failedPosters = ref(new Set<string>());
 function posterFor(group: SearchGroup) {
   return group.candidates.find(item => item.imageUrl && !failedPosters.value.has(item.imageUrl))?.imageUrl;
@@ -45,7 +107,7 @@ function detailMeta(group: SearchGroup, multiple: boolean) {
         <img :src="posterFor(group)" referrerpolicy="no-referrer" alt="" class="absolute -top-1/4 -left-1/4 h-full w-full object-cover opacity-25 blur-3xl [mask-image:linear-gradient(-25deg,transparent_30%,black)]" />
       </div>
       <NuxtLink v-if="group.candidates[0]" :to="titleLink(group.candidates[0].sourceKey, group.candidates[0].externalId)"
-        :aria-label="`查看 ${group.title}`" :class="index > 0 && 'row-span-2'" class="group relative grid aspect-2/3 place-items-center overflow-hidden rounded-xl bg-elevated shadow-md ring-1 ring-(--ytv-ink)/10 ring-inset">
+        :aria-label="`查看 ${group.title}`" class="group relative grid aspect-2/3 place-items-center overflow-hidden rounded-xl bg-elevated shadow-md ring-1 ring-(--ytv-ink)/10 ring-inset">
         <img v-if="posterFor(group)" :key="posterFor(group)" :src="posterFor(group)" :alt="`${group.title} 海报`"
           class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.04] motion-reduce:transition-none"
           :loading="index === 0 ? 'eager' : 'lazy'" referrerpolicy="no-referrer" @error="failPoster(posterFor(group)!)">
@@ -63,7 +125,7 @@ function detailMeta(group: SearchGroup, multiple: boolean) {
         <div v-if="editions.length > 1" class="mt-2.5 flex flex-wrap gap-1.5" role="group" :aria-label="group.title + ' 版本'">
           <button v-for="edition in editions" :key="edition.year" type="button" :aria-pressed="edition.year === group.year"
             class="inline-flex min-h-8 items-center rounded-lg bg-(--ytv-ink)/6 px-2.5 text-[12px] font-medium text-toned hover:text-highlighted aria-pressed:bg-inverted aria-pressed:text-inverted md:min-h-10 md:px-4 md:text-sm"
-            @click="selectedYear.set(group.key, edition.year)">{{ edition.year || '年份未知' }} {{ edition.category }}</button>
+            @click="selectYear(group, edition.year)">{{ edition.year || '年份未知' }} {{ edition.category }}</button>
         </div>
         <p v-if="detailMeta(group, editions.length > 1)" class="mt-2.5 text-xs leading-relaxed wrap-anywhere text-muted md:text-[13px]">{{ detailMeta(group, editions.length > 1) }}</p>
         <p v-if="summaryFor(group)" class="mt-2 hidden max-w-[52rem] text-sm leading-relaxed wrap-anywhere text-toned sm:line-clamp-2"
@@ -76,17 +138,20 @@ function detailMeta(group: SearchGroup, multiple: boolean) {
           <WatchlistButton :item="group.candidates[0]" />
         </div>
       </div>
-      <details v-if="group.candidates.length" :open="!compact && group.candidates.length <= 3"
-        :class="index === 0 ? 'col-span-full border-t border-(--ytv-line) pt-2' : 'col-start-2 self-end open:col-span-full open:col-start-1 open:row-start-3'"
-        class="group/sources min-w-0">
-        <summary class="flex min-h-10 w-full list-none items-center gap-2 rounded-lg py-1 text-sm font-semibold text-highlighted hover:text-primary">
-          <UIcon name="i-tabler-broadcast" class="size-4 shrink-0" />
-          <span>选择来源 · {{ sourceCount(group) }} 个</span>
-          <span v-if="index === 0 && compact" class="truncate text-xs font-normal text-muted">{{ group.candidates[0]?.sourceName }}</span>
-          <UIcon name="i-tabler-chevron-down" class="ml-auto size-4 shrink-0 group-open/sources:rotate-180" />
-        </summary>
-        <SourceCandidates :key="group.year" :group="group" :sources="sourceDetails" :title-link="titleLink" :wide="index === 0" />
-      </details>
+      <SearchSources v-if="group.candidates.length" :key="editionId(group)" :group="group" :sources="sourceDetails" :title-link="titleLink"
+        :first="index === 0" :compact="compact" :measurements="samples.get(editionId(group)) || {}"
+        :testing="activeList === editionId(group) ? testing : ''" @measure="measure(group)" @stop="stopProbe">
+        <div v-if="index === 0" class="flex min-h-10 items-center gap-2 text-xs leading-5 text-muted md:gap-4">
+          <span>{{ savingData ? '省流量模式下仅手动测速' : '仅测首条，每源采样 1 秒，会消耗流量' }}</span>
+          <button v-if="!savingData" type="button" role="switch" aria-label="自动测速" :aria-checked="auto"
+            class="group ml-auto inline-flex min-h-10 shrink-0 items-center gap-2 font-medium text-toned md:order-first md:ml-0" @click="toggleAuto">
+            自动测速
+            <span aria-hidden="true" class="flex h-5 w-8 items-center rounded-full bg-(--ytv-ink)/20 p-0.5 group-aria-checked:bg-primary">
+              <span class="size-4 rounded-full bg-white transition-transform group-aria-checked:translate-x-3 group-aria-checked:bg-(--ytv-on-accent)" />
+            </span>
+          </button>
+        </div>
+      </SearchSources>
     </article>
   </div>
 </template>

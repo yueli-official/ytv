@@ -9,6 +9,18 @@ const stored = ref<SourceReview>();
 const draft = reactive({ quality: '', ads: '' });
 const editing = ref(false);
 const open = ref(false);
+const cardButton = shallowRef<HTMLElement>();
+function openAt(button: HTMLElement) {
+  if (saving.value) return;
+  cardButton.value = button;
+  open.value = true;
+}
+function returnFocus(event: Event) {
+  if (!cardButton.value) return;
+  event.preventDefault();
+  cardButton.value.focus({ preventScroll: true });
+  cardButton.value = undefined;
+}
 watch(open, visible => {
   if (visible) void openReview();
   else cancelEditing();
@@ -18,6 +30,7 @@ const saving = ref(false);
 const error = ref('');
 const saved = ref('');
 const hasReview = computed(() => Boolean(stored.value?.quality || stored.value?.ads));
+defineExpose({ openAt, hasReview });
 const changed = computed(() => draft.quality !== stored.value?.quality || draft.ads !== stored.value?.ads);
 const withdrawing = computed(() => hasReview.value && !draft.quality && !draft.ads);
 const storedLabels = computed(() => [
@@ -38,24 +51,32 @@ const groups = computed(() => questions.map(group => {
   return { ...group, options, voted: options.filter(option => option.count > 0), total: options.reduce((sum, option) => sum + option.count, 0) };
 }));
 
-async function openReview() {
-  if (loading.value || saving.value) return;
+async function readReview() {
+  if (loading.value || saving.value || stored.value) return;
+  loading.value = true;
+  try {
+    stored.value = (await api.sourceReview(props.sourceKey)).review;
+    if (open.value) editReview(stored.value);
+  } catch (e) {
+    error.value = ytvFailureMessage(e, '读取你的评价失败，请重试。');
+  } finally {
+    loading.value = false;
+  }
+}
+watch(() => props.reviews?.total, total => {
+  if (total) void readReview();
+}, { immediate: true });
+function editReview(review: SourceReview) {
+  draft.quality = review.quality;
+  draft.ads = review.ads;
+  editing.value = true;
+}
+function openReview() {
+  if (saving.value) return;
   error.value = '';
   saved.value = '';
-  if (!stored.value) {
-    loading.value = true;
-    try {
-      stored.value = (await api.sourceReview(props.sourceKey)).review;
-    } catch (e) {
-      error.value = ytvFailureMessage(e, '读取你的评价失败，请重试。');
-      return;
-    } finally {
-      loading.value = false;
-    }
-  }
-  draft.quality = stored.value.quality;
-  draft.ads = stored.value.ads;
-  editing.value = open.value;
+  if (stored.value) editReview(stored.value);
+  else void readReview();
 }
 
 function cancelEditing() {
@@ -87,8 +108,8 @@ async function submit() {
 
 <template>
   <section aria-label="评价当前来源" class="min-w-0 shrink-0 text-sm">
-    <UPopover v-model:open="open" :portal="false" :dismissible="!saving"
-      :content="{ side: compact ? 'bottom' : 'top', align: compact ? 'center' : 'start', collisionPadding: 12, sideOffset: 10 }"
+    <UPopover v-model:open="open" :reference="cardButton" :portal="false" :dismissible="!saving"
+      :content="{ side: cardButton ? 'top' : compact ? 'bottom' : 'top', align: cardButton ? 'end' : compact ? 'center' : 'start', collisionPadding: 12, sideOffset: 10, onCloseAutoFocus: returnFocus }"
       :ui="{ content: 'ytv-public z-50 max-h-[min(85dvh,var(--reka-popover-content-available-height))] w-[min(360px,calc(100vw-24px))] overflow-y-auto rounded-2xl bg-muted p-5 text-sm text-default shadow-2xl ring-white/10' }">
       <button type="button" aria-label="片源评价" :title="'评价 ' + sourceName"
         class="inline-flex items-center justify-center gap-1.5 font-medium text-toned hover:bg-white/6 hover:text-highlighted aria-expanded:text-primary"

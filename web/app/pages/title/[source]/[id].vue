@@ -110,7 +110,7 @@ watch(title, () => { choicesOpen.value = false; });
               </NuxtLink>
               <USelect v-if="mobile && lines.length > 1" :model-value="line?.key" :items="lines.map(l => ({ label: l.name, value: l.key }))"
                 aria-label="播放线路" variant="ghost" class="ml-auto max-w-[55%] text-[13px]" @update:model-value="value => view.selectLine(String(value))" />
-              <div v-else-if="lines.length > 1" role="group" aria-label="播放线路" class="ml-auto flex max-w-full items-center gap-1 overflow-x-auto">
+              <div v-else-if="lines.length > 1" role="group" aria-label="播放线路" class="ml-auto flex max-w-full flex-wrap items-center gap-1">
                 <button v-for="item in lines" :key="item.key" type="button" :aria-pressed="line?.key === item.key"
                   class="min-h-10 shrink-0 rounded-full px-3 text-sm font-medium text-muted hover:text-highlighted focus-visible:-outline-offset-2 aria-pressed:bg-(--ytv-ink)/7 aria-pressed:text-highlighted"
                   @click="view.selectLine(item.key)">{{ item.name }}</button>
