@@ -14,7 +14,7 @@ const route = useRoute();
       <NuxtLink to="/search" aria-label="搜索影视" class="inline-flex size-9 items-center justify-center rounded-full hover:bg-(--ytv-ink)/6">
         <UIcon name="i-tabler-search" class="size-5" />
       </NuxtLink>
-      <SourceTrigger compact />
+      <SourceTrigger v-if="route.path !== '/me'" compact />
       <YSiteLauncher />
       <div v-if="!loggedIn && route.path === '/'" class="ml-2 [&_button]:min-h-9 [&_button]:rounded-full [&_button]:px-4"><AccountEntry /></div>
     </div>

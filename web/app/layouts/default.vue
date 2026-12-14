@@ -34,7 +34,7 @@ const accountActions: readonly AccountMenuAction[] = [
     <main ref="main" id="main-content" class="min-h-0 min-w-0 flex-1"
       :class="[mobile && 'overflow-y-auto', !immersive && (mobile ? 'pb-9' : 'pb-14')]">
       <DesktopHeader v-if="!mobile" :site-name="siteName" :logo-url="logoUrl" :account-actions="accountActions" />
-      <MobileHeader v-else-if="!immersive && !['/me', '/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
+      <MobileHeader v-else-if="!immersive && !['/search', '/history'].includes(route.path)" :site-name="siteName" :logo-url="logoUrl" />
       <div id="page-content" tabindex="-1"><slot /></div>
     </main>
     <MobileNavigation v-if="mobile" />

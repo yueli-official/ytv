@@ -109,8 +109,26 @@ test("signed-in playback progress is merged into account history", async ({ page
     return response.ok;
   });
   expect(seeded).toBe(true);
+  // Exercise a horizontally scrollable history with both local and signed-in progress.
+  await page.evaluate(() => localStorage.setItem("ytv-progress-v2:fixture:frost-line:0", JSON.stringify({
+    titleName: "霜线", episodeTitle: "正片", position: 18, duration: 100, completed: false, updatedAt: Date.now()
+  })));
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "继续观看" })).toBeVisible();
+
+  await page.getByRole("link", { name: "我的", exact: true }).click();
+  const history = page.getByRole("list", { name: "继续观看列表" });
+  await expect(history.getByRole("link").nth(1)).toBeAttached();
+  await page.getByRole("button", { name: /来源设置/ }).click();
+  const sources = page.getByRole("dialog", { name: "来源设置" });
+  await expect(sources.getByRole("switch").first()).toBeInViewport();
+  await page.keyboard.press("Escape");
+  await expect(sources).toBeHidden();
+  const settings = page.getByRole("link", { name: /用户设置/ });
+  await expect(settings).toBeVisible();
+  await page.getByRole("region", { name: "站点功能" }).getByRole("link", { name: "播放历史" }).click();
+  await expect(page).toHaveURL(/\/history$/u);
+  await expect(settings).toBeHidden();
 });
 
 test("administrator persists the public site profile", async ({ page }) => {

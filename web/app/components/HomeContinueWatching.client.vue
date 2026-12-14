@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { circleButton, progressTrack, sectionTitle, subtleAction } from '~/styles/public';
+import { circleButton, collectionTitle, progressTrack, sectionTitle, subtleAction } from '~/styles/public';
 import type { LocalPlaybackProgress } from '~/utils/local-progress';
 import { browserProgress, mergeViewerProgress } from '~/utils/viewer-progress';
 import { nextInSeries, watchPath } from '~/utils/title-lines';
@@ -80,7 +80,7 @@ onMounted(async () => {
 <template>
   <section v-if="items.length" data-continue-watching class="group/history grid min-w-0 gap-2 md:gap-4" aria-labelledby="continue-watching-title">
     <div class="flex items-center gap-3">
-      <h2 id="continue-watching-title" :class="sectionTitle">
+      <h2 id="continue-watching-title" :class="personal ? collectionTitle : sectionTitle">
         继续观看
       </h2>
       <NuxtLink to="/history" :class="subtleAction" class="ml-auto -mr-2 md:mr-0">全部记录<UIcon name="i-tabler-chevron-right" class="size-4" /></NuxtLink>
@@ -97,9 +97,10 @@ onMounted(async () => {
         : 'sm:auto-cols-[calc((100%-1rem)/2)] lg:auto-cols-[calc((100%-2rem)/3)] xl:auto-cols-[calc((100%-3rem)/4)] min-[1680px]:auto-cols-[calc((100%-4rem)/5)]']"
       aria-label="继续观看列表">
       <li v-for="item in items" :key="posterKey(item)" class="min-w-0 snap-start">
+        <!-- Keep the absolutely positioned screen-reader label inside this card when the rail scrolls. -->
         <NuxtLink :to="watchPath(item.sourceKey, item.externalId, item.episodeKey)"
           :aria-description="item.source" :title="[item.title, item.episode, item.source].filter(Boolean).join(' · ')"
-          class="group flex items-center gap-3 rounded-xl bg-(--ytv-panel) p-2 pr-3 transition-colors hover:bg-elevated focus-visible:-outline-offset-2 md:gap-3.5 md:pr-4">
+          class="group relative flex items-center gap-3 rounded-xl bg-(--ytv-panel) p-2 pr-3 transition-colors hover:bg-elevated focus-visible:-outline-offset-2 md:gap-3.5 md:pr-4">
           <span class="grid aspect-2/3 w-12 shrink-0 place-items-center overflow-hidden rounded-md bg-white/5 md:w-14">
             <img v-if="posterFor(item)" :src="posterFor(item)" alt="" decoding="async" referrerpolicy="no-referrer"
               class="size-full object-cover" @error="failPoster(item)">
@@ -107,7 +108,7 @@ onMounted(async () => {
           </span>
           <div class="min-w-0 flex-1">
             <span v-if="personal && item.source" class="mb-0.5 block truncate text-[11px] text-muted">{{ item.source }}</span>
-            <h3 class="truncate text-base leading-tight font-bold text-highlighted">{{ item.title }}</h3>
+            <h3 class="truncate leading-tight text-highlighted" :class="personal ? 'text-sm font-medium' : 'text-base font-bold'">{{ item.title }}</h3>
             <div class="mt-1 flex items-center gap-1 text-xs text-toned tabular-nums">
               <span v-if="item.episode" class="truncate">{{ item.next ? '接着看' + item.episode : item.episode }}</span>
               <span v-if="!item.next" class="shrink-0">{{ item.episode ? '· ' : '' }}{{ timeLabel(item) }}</span>

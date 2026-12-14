@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import FilmPoster from '~/components/public/shared/FilmPoster.vue';
-import { sectionTitle, subtleAction, watchlistCaption, watchlistGrid } from '~/styles/public';
+import { collectionTitle, subtleAction, watchlistCaption, watchlistGrid } from '~/styles/public';
 import type { WatchlistItem } from '~/composables/useWatchlist';
 
 const { items, issue, ready, has, setSaved, removeSaved } = useWatchlist();
@@ -32,9 +32,13 @@ async function setMode(value: typeof mode.value) {
   mode.value = value;
   selected.value.clear();
   await nextTick();
-  heading.value?.focus({ preventScroll: true });
-  heading.value?.scrollIntoView({ block: 'nearest' });
+  focusList('nearest');
 }
+function focusList(block: ScrollLogicalPosition = 'start') {
+  heading.value?.focus({ preventScroll: true });
+  heading.value?.scrollIntoView({ block });
+}
+defineExpose({ focusList });
 function removeSelected() {
   if (selected.value.size && removeSaved(selected.value)) setMode('browse');
 }
@@ -44,9 +48,9 @@ function removeSelected() {
   <section class="grid min-w-0 gap-3 md:gap-4" aria-labelledby="watchlist-title" @keydown.esc="mode !== 'browse' && setMode('browse')">
     <div class="min-w-0" :class="managing && 'sticky top-0 z-20 self-start bg-(--ytv-canvas) pt-1 pb-2'">
       <div class="flex min-w-0 items-center justify-between gap-2">
-        <h2 id="watchlist-title" ref="heading" tabindex="-1" class="min-w-0 scroll-mt-4 outline-none" :class="sectionTitle">
+        <h2 id="watchlist-title" ref="heading" tabindex="-1" class="min-w-0 scroll-mt-4 outline-none" :class="collectionTitle">
           {{ mode === 'add' ? '添加影片' : '我的片单' }}
-          <span v-if="mode === 'browse' && items.length" class="ml-1 text-sm font-medium whitespace-nowrap text-muted tabular-nums md:text-base">{{ items.length }} 部</span>
+          <span v-if="mode === 'browse' && items.length" class="ml-1 text-sm font-medium whitespace-nowrap text-muted tabular-nums">{{ items.length }} 部</span>
         </h2>
         <div v-if="ready" class="flex shrink-0 items-center gap-1 md:gap-3">
           <template v-if="managing">
