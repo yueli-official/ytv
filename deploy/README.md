@@ -23,4 +23,4 @@ Leave `YTV_BOOTSTRAP_ADMIN_SUBS` unset for first deployment. The first signed-in
 
 For an existing database, compare applied migration bytes and back up before applying only new migrations. Do not rerun initial database/client provisioning. Save the paired release manifest, dependency receipt, artifact digests, candidate and live checks, and run `verify_release.py` with the current Workspace baseline. Preserve the previous image IDs and proxy configuration for rollback; do not automatically roll back a database.
 
-Current deployment evidence: [2026-10-23 movie upgrade](../docs/deployment-20261023-movie.md).
+Current deployment evidence: [2026-12-15 月离TV 首页与播放升级](../docs/deployment-20261215-cinema.md).
