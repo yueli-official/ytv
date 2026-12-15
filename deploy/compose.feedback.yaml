@@ -1,0 +1,10 @@
+# Overlay for compose.production.yaml. The TV API stays off the feedback network.
+services:
+  ytv-web:
+    networks: [default, feedback]
+    environment:
+      YUELI_FEEDBACK_BASE: http://platform-feedback:8098
+networks:
+  feedback:
+    external: true
+    name: ${FEEDBACK_NETWORK:?set FEEDBACK_NETWORK}

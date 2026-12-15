@@ -22,6 +22,7 @@ const helpOpen = ref(false);
 const compareOpen = ref(false);
 const measurements = shallowRef<SourceMeasurements>({});
 const player = ref<{
+  feedback: () => void;
   play: () => void;
   openAds: () => void;
   openSources: () => void;
@@ -358,7 +359,11 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
       </component>
       <USlideover v-model:open="helpOpen" title="播放帮助" :side="mobile ? 'bottom' : 'right'"
         :ui="{ content: ['ytv-public bg-default text-default', mobile ? 'max-h-[88dvh] rounded-t-2xl' : 'w-full max-w-[480px]'].join(' ') }">
-        <template #body><PlaybackHelp /></template>
+        <template #body>
+          <UButton v-if="player" class="mb-5" block icon="i-tabler-messages" variant="soft" trailing-icon="i-tabler-chevron-right"
+            @click="helpOpen = false; player?.feedback()">反馈播放问题</UButton>
+          <PlaybackHelp />
+        </template>
       </USlideover>
     </template>
     <NuxtLink v-if="mobile && (pending || error)" :to="titleLink" class="mx-[18px]" :class="subtleAction">

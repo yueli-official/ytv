@@ -4,6 +4,7 @@ import TrendingSearches from '~/components/public/shared/TrendingSearches.vue';
 
 const { mobile } = usePublicLayout();
 const view = useSearchView();
+const feedback = useSiteFeedback();
 const {
   query, page, sourceKeys, data, pending, error, showLoading, verificationSources, sourceSettingsOpen
 } = toRefs(view);
@@ -112,5 +113,10 @@ useHead({ meta: [{ name: 'referrer', content: 'no-referrer' }] });
         <UButton label="下一页" icon="i-tabler-chevron-right" trailing color="neutral" variant="soft" :disabled="!data.hasNext" :to="data.hasNext ? view.pageLink(page + 1) : undefined" />
       </nav>
     </template>
+    <div v-if="query && !skeleton && !showLoading" class="mt-5 flex justify-center">
+      <button type="button" :class="subtleAction" @click="feedback({ area: 'search' })">
+        <UIcon name="i-tabler-message-circle" class="size-4" />反馈搜索问题
+      </button>
+    </div>
   </div>
 </template>

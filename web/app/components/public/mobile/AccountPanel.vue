@@ -5,6 +5,7 @@ import AccountEntry from '~/components/public/shared/AccountEntry.vue';
 
 const emit = defineEmits<{ watchlist: [] }>();
 const { user, loggedIn, logout } = useAuth();
+const feedback = useSiteFeedback();
 const { accountOrigin, history, wallet, management } = useViewerAccountActions();
 const avatar = computed(() => accountMediaUrl(user.value?.avatar, accountOrigin));
 const { data: siteMeta } = useNuxtData<{ name: string }>('ytv-site-meta');
@@ -18,6 +19,7 @@ const actions = computed<AccountMenuAction[]>(() => [
     description: sourcesReady.value ? `已选 ${selected.value.length} 个片源` : undefined,
     onSelect: () => { sourceSettingsOpen.value = true; },
   },
+  { label: '意见反馈', icon: 'i-tabler-messages', onSelect: () => feedback() },
   ...(management.value ? [{ ...management.value, description: '管理当前站点的内容' }] : []),
 ]);
 const accountActions = [

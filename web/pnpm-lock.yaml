@@ -2030,8 +2030,8 @@ packages:
     peerDependencies:
       '@nuxt/icon': ^2.4.1
       '@nuxt/ui': ^4.11.2
-      '@yueli/http-runtime': ^0.3.0
-      '@yueli/nuxt-runtime': ^0.2.0
+      '@yueli/http-runtime': ^0.4.0
+      '@yueli/nuxt-runtime': ^0.3.0
       '@yueli/ui': 0.18.0-preview.20261208.admin.3
       nuxt: ^4.5.1
       vue: 3.5.46
@@ -2039,7 +2039,7 @@ packages:
   '@yueli/nuxt-runtime@file:vendor/source/nuxt-runtime':
     resolution: {directory: vendor/source/nuxt-runtime, type: directory}
     peerDependencies:
-      '@yueli/http-runtime': '>=0.2.2 <0.4.0'
+      '@yueli/http-runtime': ^0.4.0
       nuxt: ^4.5.1
       vue: 3.5.46
 

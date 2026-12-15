@@ -1,5 +1,15 @@
 # YTV production release
 
+## 站点意见反馈
+
+反馈入口覆盖桌面账号菜单与页脚、移动端「我的」、搜索结果和播放器的帮助、设置、失败恢复。反馈由 Web 同源转发给 Admin。现有片源评价、广告处理和播放记录各自独立。
+
+同批次固定并验证 Foundation 的反馈组件、网关与 [Identity 反馈入口](../../identity/nuxt/README.md#意见反馈)后再构建。按 [Admin 接入说明](../../admin/docs/site-feedback.md) 注册 `tv`，确认身份受众和回调地址与当前环境匹配。将 TV 专用凭据放在服务端 `web.env` 的 `YUELI_FEEDBACK_SITE_TOKEN`，反向代理入口按真实代理地址设置 `YUELI_FEEDBACK_TRUSTED_PROXY_IPS`，由可信代理覆盖 `X-Real-IP`。公开地址 `NUXT_PUBLIC_YTV_BASE` 与登记 origin 一致。
+
+部署配置同时使用 `-f compose.production.yaml -f compose.feedback.yaml`，将 `FEEDBACK_NETWORK` 指向与 Admin 约定的内部网络。仅 Web 加入该网络，服务基址由覆盖文件设置。反向代理允许同源 POST 的 JSON 请求体达到 21 MiB，提交超时超过 120 秒。禁止缓存、记录请求体、查询码或授权头。
+
+验收应在播放中打开面板，检查播放时间冻结、全屏不退出、无勾选时不发送详情。搜索不发送搜索词。匿名回执与账号历史分离，登录在新标签完成，回到草稿后手动确认署名。
+
 ## 2026-12-14 播放页、站点信息与来源
 
 - Web 与 API 一起更新。本站公开地址在构建时由 `NUXT_PUBLIC_YTV_BASE` 指定，运行时可由 `NUXT_PUBLIC_PUBLIC_BASE` 设置，生产默认值为 `https://tv.yuelili.com`。核对首页、影片、分集的原始 HTML 标题、简介、规范链接，以及 `/robots.txt` 和 `/sitemap.xml` 中的域名。站点地图收录首页和首页目录中的公开影片，影片页提供分集入口。保留后台自定义站名和简介，默认缩写 YTV 在搜索和分享中显示为月离TV。

@@ -28,6 +28,20 @@ import { audioBalanceTarget, createAudioBalance, type AudioBalanceMode } from '~
 const props = withDefaults(defineProps<{ dock?: string; noticeInView: boolean; sourceKey: string; externalId: string; episodeKey: string; nextEpisodeKey?: string; title: string; episodeLabel: string; poster?: string; playlistTitle?: TitleResponse['title']; episodes?: TitleResponse['episodes']; lineOptions?: {label: string; value: string}[]; lineKey?: string; playlistLineKey?: string; movie?: boolean; playbackLink?: (key: string) => RouteLocationRaw }>(), { episodes: () => [], lineOptions: () => [] });
 const emit = defineEmits<{ capture: [active: boolean]; docked: [visible: boolean]; ended: []; started: [selection: PlaybackSelection]; progress: [record: LocalPlaybackProgress]; line: [key: string]; closePlaylist: []; lights: [off: boolean] }>();
 const { mobile, narrowPlayer } = usePublicLayout();
+const launchFeedback = useSiteFeedback();
+const feedbackPortal = useTemplateRef<HTMLElement>('feedbackPortal');
+function feedback() {
+  const details: Record<string, string | number | boolean> = { fullscreen: !!document.fullscreenElement };
+  // Capture stable catalogue keys only. Never pass a source URL, title text or stream identifier.
+  if (/^[a-zA-Z0-9_-]{1,48}$/.test(props.sourceKey)) details.source = props.sourceKey;
+  if (/^[a-zA-Z0-9_-]{1,48}$/.test(props.externalId)) details.video = props.externalId;
+  const position = props.episodes.findIndex(item => item.key === props.episodeKey);
+  if (!props.movie && position >= 0) details.episode = position + 1;
+  if (currentMedia && Number.isFinite(currentMedia.currentTime)) details.seconds = Math.max(0, Math.floor(currentMedia.currentTime));
+  panelOpen.value = false;
+  launchFeedback({ area: 'playback', details, labels: { source: props.playlistTitle?.sourceName || '' } },
+    document.fullscreenElement ? feedbackPortal.value ?? undefined : undefined);
+}
 const settings = ref(defaultPlayerSettings());
 const storageError = ref('');
 const sections = {
@@ -340,6 +354,7 @@ function remember(record: LocalPlaybackProgress) {
   if (!previous || previous.updatedAt <= record.updatedAt) episodeProgress.set(record.episodeKey, record);
 }
 defineExpose({
+  feedback,
   play, openAds, openSources, inlineSkipSeconds, episodeProgress, frameRatio, resolution, streamSpeed,
   closeSettings() { clearTimeout(panelTimer); panelOpen.value = false; },
   undoSkip,
@@ -525,6 +540,14 @@ const episodeButton =
             <span class="mr-auto">{{ section.title }}</span>
             <UIcon name="i-tabler-chevron-right" class="max-[641px]:hidden size-4 text-white/55" />
           </component>
+          <component :is="'media-menu-item'" slot="picture-settings"
+            class="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-white hover:bg-white/15 focus-visible:bg-white/15 sm:min-h-10 sm:px-3 sm:text-sm"
+            @select="feedback">
+            <UIcon name="i-tabler-messages" class="size-5" />
+            <span>反馈播放问题</span>
+          </component>
+          <div ref="feedbackPortal" data-interactive class="ytv-public absolute inset-0 z-90 empty:pointer-events-none empty:hidden select-text touch-auto"
+            @keydown.stop @keyup.stop @click.stop @pointerdown.stop @pointerup.stop />
           <button v-if="fullscreenActive && playbackLink && nextEpisodeKey" slot="next-episode" type="button" :class="episodeButton" aria-label="下一集" title="下一集" @click="switchEpisode(nextEpisodeKey)">
             <UIcon name="i-tabler-player-skip-forward-filled" class="size-5" />
           </button>
@@ -605,6 +628,7 @@ const episodeButton =
               <div class="flex flex-wrap justify-center gap-2">
                 <UButton label="重新连接" icon="i-tabler-refresh" @click="retryPlayback" />
                 <slot name="recovery" />
+                <UButton label="反馈播放问题" color="neutral" variant="soft" @click="feedback" />
               </div>
             </div>
           </div>

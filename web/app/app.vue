@@ -17,9 +17,11 @@ useHead(() => ({
 
 <template>
   <UApp :locale="zh_cn" :toaster="null">
-    <NuxtLayout>
-      <NuxtPage />
-    </NuxtLayout>
+    <ConsumerSiteFeedback site="tv" :areas="{ search: 'search' }">
+      <NuxtLayout>
+        <NuxtPage />
+      </NuxtLayout>
+    </ConsumerSiteFeedback>
     <FeedbackToastRegion />
   </UApp>
 </template>

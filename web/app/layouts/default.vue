@@ -5,6 +5,7 @@ import MobileHeader from '~/components/public/mobile/Header.vue';
 import MobileNavigation from '~/components/public/mobile/Navigation.vue';
 import { pageWidth } from '~/styles/public';
 import { publicName } from '../../shared/seo';
+const launch = useSiteFeedback();
 
 const route = useRoute();
 useWatchlist().listen();
@@ -46,6 +47,7 @@ const logoUrl = computed(() => branding.value?.logoUrl === '/favicon.svg' ? '' :
       <div class="flex shrink-0 items-center gap-6">
         <NuxtLink to="/history" class="hover:text-highlighted">播放历史</NuxtLink>
         <button @click="sourceSettingsOpen = true" class="hover:text-highlighted">选择来源</button>
+        <button type="button" class="hover:text-highlighted" @click="launch()">意见反馈</button>
       </div>
     </footer>
     <component :is="mobile ? USlideover : UModal" :open="sourceSettingsOpen" :dismissible="!saving" :close="!saving" @update:open="!saving && (sourceSettingsOpen = $event)" v-bind="mobile ? { side: 'bottom' as const } : {}"
