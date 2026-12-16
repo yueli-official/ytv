@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { AccountLoginButton } from "@yueli/ui/account-menu/pattern";
 import type { NuxtError } from "#app";
 import { FailureNotice } from "@yueli/ui/feedback/pattern";
 import { ytvFailureFeedback } from "~/utils/ytv-failure";
@@ -24,7 +25,7 @@ const advice = computed(() => {
       <FailureNotice impact="basic" :message="advice" :reference="feedback.technical.traceId || error.data?.traceId"
         :recovery="missing ? undefined : feedback.recovery" />
       <div class="flex flex-wrap gap-2">
-        <UButton v-if="status === 401" icon="i-tabler-login" label="登录后继续" @click="login(error.data?.returnTo)" />
+        <AccountLoginButton prominent v-if="status === 401" label="登录后继续" @click="login(error.data?.returnTo)" />
         <UButton v-if="status >= 500 || status === 429" icon="i-tabler-refresh" label="重新加载" @click="reloadNuxtApp({ path: error.data?.returnTo, force: true })" />
         <UButton color="neutral" variant="outline" label="返回影视首页" @click="clearError({ redirect: '/' })" />
       </div>

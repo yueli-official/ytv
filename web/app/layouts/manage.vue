@@ -16,7 +16,6 @@ const navigation = computed<readonly AdminNavigationItem[]>(() => [
 ]);
 
 const currentLabel = computed(() => navigation.value.find((item) => item.active)?.label || "管理后台");
-const { loggedIn: headerLoggedIn } = useAuth();
 </script>
 
 <template>
@@ -36,7 +35,7 @@ const { loggedIn: headerLoggedIn } = useAuth();
     data-ytv-admin-shell
   >
     <template #topbar-right>
-      <ConsumerManageAccountControl :trigger-mode="headerLoggedIn ? 'collapsed' : 'inline'" home-to="" show-appearance />
+      <ConsumerManageAccountControl home-to="" show-appearance />
     </template>
     <slot />
   </YAdminConsoleLayout>

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import AccountEntry from '~/components/public/shared/AccountEntry.vue';
 import SourceTrigger from '~/components/public/shared/SourceTrigger.vue';
 import Brand from '~/components/public/shared/Brand.vue';
 defineProps<{ siteName: string; logoUrl?: string }>();
@@ -16,7 +15,7 @@ const route = useRoute();
       </NuxtLink>
       <SourceTrigger v-if="route.path !== '/me'" compact />
       <YSiteLauncher />
-      <div v-if="!loggedIn && route.path === '/'" class="ml-2 [&_button]:min-h-9 [&_button]:rounded-full [&_button]:px-4"><AccountEntry /></div>
+      <ConsumerAccountControl v-if="!loggedIn && route.path === '/'" class="ml-2" prominent />
     </div>
   </header>
 </template>

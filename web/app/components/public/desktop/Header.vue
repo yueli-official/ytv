@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { AccountMenuAction } from '@yueli/ui/account-menu/pattern';
-import AccountEntry from '~/components/public/shared/AccountEntry.vue';
 import SourceTrigger from '~/components/public/shared/SourceTrigger.vue';
 import Brand from '~/components/public/shared/Brand.vue';
 import { pageWidth } from '~/styles/public';
@@ -33,9 +32,9 @@ const navigation = [{ label: '发现', to: '/' }, { label: '播放历史', to: '
         <SearchCommand history-popover :initial-value="route.path === '/search' ? String(route.query.q || '') : ''" />
       </div>
       <div class="flex shrink-0 items-center justify-end gap-2 lg:gap-3">
-        <AccountEntry :actions="accountActions" />
-        <YSiteLauncher />
         <SourceTrigger />
+        <YSiteLauncher />
+        <ConsumerAccountControl prominent :context-actions="accountActions" />
       </div>
     </div>
   </header>

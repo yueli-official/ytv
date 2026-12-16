@@ -2,8 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 test("anonymous source preference stays in the browser", async ({ page }) => {
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   const settingsButton = page.getByRole("button", { name: "来源设置" });
+  await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible();
   await settingsButton.click();
   const drawer = page.getByRole("dialog", { name: "来源设置" });
   await expect(drawer).toBeVisible();
@@ -15,7 +16,7 @@ test("anonymous source preference stays in the browser", async ({ page }) => {
     await first.click();
     await drawer.getByRole("button", { name: "保存", exact: true }).click();
     await expect(drawer).toBeHidden();
-    await page.reload({ waitUntil: "networkidle" });
+    await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByRole("button", { name: "来源设置" }).click();
     await expect(page.getByRole("dialog", { name: "来源设置" }).getByRole("switch").first()).toHaveAttribute("aria-checked", before === "true" ? "false" : "true");
   }
@@ -28,12 +29,17 @@ test("browse-first homepage exposes recovery without horizontal page overflow", 
   });
   page.on("pageerror", (error) => errors.push(error.message));
 
-  await page.goto("/", { waitUntil: "networkidle" });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("link", { name: "YTV 首页" })).toBeVisible();
-  await expect(page.locator("#main-content").getByRole("search").getByLabel("搜索想看的影视")).toBeVisible();
+  const search = page.locator("#main-content").getByRole("search").getByLabel("搜索想看的影视");
+  const compact = await page.evaluate(() => window.matchMedia("(max-width: 767px)").matches);
+  const openSearch = page.getByRole("link", { name: "搜索影视", exact: true });
+  if (compact) await expect(openSearch).toBeVisible();
+  else await expect(search).toBeVisible();
+  await expect(page.getByRole("button", { name: "登录", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "豆瓣热门" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "来源更新" })).toBeVisible();
-  expect(await page.locator("[data-poster-grid] li").count()).toBeGreaterThanOrEqual(6);
+  await expect.poll(() => page.locator("[data-poster-grid] li").count()).toBeGreaterThanOrEqual(6);
 
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(dimensions.width).toBe(dimensions.viewport);
@@ -42,6 +48,12 @@ test("browse-first homepage exposes recovery without horizontal page overflow", 
   const accessibility = await new AxeBuilder({ page }).analyze();
   expect(accessibility.violations.filter((item) => ["serious", "critical"].includes(item.impact || ""))).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath("home.png"), fullPage: true });
+  if (compact) {
+    await openSearch.click();
+    await expect(page).toHaveURL(/\/search$/u);
+    await expect(search).toBeVisible();
+    expect(errors).toEqual([]);
+  }
 });
 
 test("search query is route state", async ({ page, isMobile }) => {
