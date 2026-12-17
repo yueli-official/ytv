@@ -341,6 +341,7 @@ const toolAction = 'inline-flex size-10 shrink-0 items-center justify-center rou
           <UIcon name="i-tabler-arrow-back-up" class="size-4" />返回搜索结果
         </NuxtLink>
         <WatchDetails v-show="!capturing" :title="data.title" :to="titleLink" :docked="hasSidePanel && !hasPlaylist" :reviews="currentSource?.reviews" :resolution="player?.resolution"
+          :episode-key="currentEpisode?.key || ''" :discussion-label="movie ? '影评' : currentEpisodeTitle + '讨论'"
           :speed="player?.streamSpeed" :reviewed="sourceReview?.hasReview" @review="sourceReview?.openAt($event)" @switch-source="openSources" />
       </div>
       <component :is="mobile ? USlideover : UModal" v-model:open="compareOpen" v-bind="mobile ? { side: 'bottom' as const } : {}"

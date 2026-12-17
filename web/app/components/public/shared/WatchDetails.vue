@@ -10,6 +10,8 @@ import StreamHealth from './StreamHealth.vue';
 
 const props = defineProps<{
   title: SearchCandidate;
+  episodeKey: string;
+  discussionLabel: string;
   to: RouteLocationRaw;
   docked: boolean;
   reviews?: SourceReviewSummary;
@@ -83,6 +85,8 @@ const details = computed(() => [props.title.year, props.title.category, props.ti
       </aside>
     </div>
     </Teleport>
+    <ConsumerComments v-if="episodeKey" class="mt-6 border-t border-(--ytv-line) pt-5"
+      :resource-key="JSON.stringify([title.sourceKey, title.externalId, episodeKey])" :heading="discussionLabel" />
     <RelatedFilms v-if="title.category" :key="JSON.stringify([title.sourceKey, title.externalId])" :title="title" />
   </div>
 </template>

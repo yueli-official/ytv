@@ -1,0 +1,10 @@
+# The TV site key is injected through web.env.
+services:
+  ytv-web:
+    networks: [default, comments]
+    environment:
+      YUELI_COMMENTS_BASE: http://platform-comments:8099
+networks:
+  comments:
+    external: true
+    name: ${COMMENTS_NETWORK:?set COMMENTS_NETWORK}
