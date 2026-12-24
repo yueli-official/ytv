@@ -13,18 +13,18 @@
     "@yueli/traffic-nuxt": "file:vendor/source/traffic-nuxt",
     "@yueli/ui": "file:vendor/source/ui",
     "anime4k-webgpu": "1.0.0",
-    "nuxt": "4.7.0",
+    "nuxt": "4.7.1",
     "tailwindcss": "4.3.1",
     "vue": "3.5.46",
     "vue-router": "5.1.0",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.12.1",
     "@playwright/test": "1.61.1",
     "@types/node": "24.13.3",
     "typescript": "6.0.3",
-    "vitest": "4.1.10",
+    "vitest": "4.1.12",
     "vue-tsc": "3.3.7"
   },
   "engines": {
@@ -42,7 +42,12 @@
     ],
     "overrides": {
       "vue": "3.5.46",
-      "vue-router": "5.1.0"
+      "vue-router": "5.1.0",
+      "esbuild@0.27.7": "0.28.2",
+      "tar@>=7 <8.0.2": "8.2.0",
+      "minimatch@>=7 <11.0.10": "11.0.22",
+      "postcss-selector-parser@>=6 <6.1.6": "6.1.6",
+      "semver@>=7 <7.8.6": "7.8.6"
     }
   },
   "private": true,
