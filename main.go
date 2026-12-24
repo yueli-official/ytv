@@ -55,7 +55,6 @@ func main() {
 		EnableCORS:  true,
 		APIPrefix:   "/api/v1",
 		Middlewares: mw,
-		SPAPath:     "./frontend/dist",
 	}, func(api *gin.RouterGroup) {
 
 		api.Use((cachecontrol.Default()), ratelimit.Default())

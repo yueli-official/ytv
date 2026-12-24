@@ -10,5 +10,4 @@ web/test
 web/.nuxt
 web/.output
 web/node_modules
-frontend
 preview
