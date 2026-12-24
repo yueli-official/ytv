@@ -10,7 +10,7 @@ require (
 	github.com/chromedp/chromedp v0.14.2
 	github.com/gogf/gf/v2 v2.10.3
 	github.com/lib/pq v1.12.3
-	github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa
+	github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a
 	golang.org/x/net v0.64.0
 )
 

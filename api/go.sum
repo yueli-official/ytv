@@ -85,8 +85,8 @@ github.com/rogpeppe/go-internal v1.14.1 h1:UQB4HGPB6osV0SQTLymcB4TgvyWu6ZyliaW0t
 github.com/rogpeppe/go-internal v1.14.1/go.mod h1:MaRKkUm5W0goXpeCfT7UZI6fk/L7L7so1lCWt35ZSgc=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa h1:2rBH7lr7F/iqFExbeKQuVhauTsM6pkg9BkxtDtjNYGg=
-github.com/yueli-official/foundation/go v0.5.2-0.20261129174313-78ce81713dfa/go.mod h1:YdLw+3+tS7xdffW6xgwDZ5bVIkqhRZYDgTQA+fPgK3w=
+github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a h1:OET7lKauCehd1ViteqE1ic4u8aOs0aAvIGraS1uMvJY=
+github.com/yueli-official/foundation/go v0.5.2-0.20261224082012-a57e15ef258a/go.mod h1:uj/4neK9zBMalYsLzcyIpHiRs6igOB4R1Ox/eVdfxag=
 github.com/yuin/goldmark v1.4.13/go.mod h1:6yULJ656Px+3vBD8DxQVa3kxgyrAnzto9xy5taEt/CY=
 go.opentelemetry.io/auto/sdk v1.2.1 h1:jXsnJ4Lmnqd11kwkBV2LgLoFMZKizbCi5fNZ/ipaZ64=
 go.opentelemetry.io/auto/sdk v1.2.1/go.mod h1:KRTj+aOaElaLi+wW1kO/DZRXwkF4C5xPbEe3ZiIhN7Y=
